@@ -28,7 +28,22 @@ alphabet = pyhmmer.easel.Alphabet.amino()
     help="Path to output file",
 )
 @click.option("--cpus", type=int, help="number of cpu core to run HMMER with")
-def main(hmm, input_file, e_value, t_value, output_file, cpus):
+@click.option(
+    "--F1", "f1", type=float, help="MSV filter P-value threshold (HMMER default 0.02)"
+)
+@click.option(
+    "--F2",
+    "f2",
+    type=float,
+    help="Viterbi filter P-value threshold (HMMER default 1e-3)",
+)
+@click.option(
+    "--F3",
+    "f3",
+    type=float,
+    help="Forward filter P-value threshold (HMMER default 1e-5)",
+)
+def main(hmm, input_file, e_value, t_value, output_file, cpus, f1, f2, f3):
     t1 = time.time()
 
     hmm = Path(hmm)
@@ -44,6 +59,7 @@ def main(hmm, input_file, e_value, t_value, output_file, cpus):
         kw["T"] = t_value
     elif e_value:
         kw["E"] = e_value
+    kw.update({k: v for k, v in (("F1", f1), ("F2", f2), ("F3", f3)) if v is not None})
 
     # Stream profiles into hmmsearch rather than holding them all (KOfam: 4.4 -> 1.4 GB peak).
     with ExitStack() as stack, open(output_file, "wb") as out_fh:

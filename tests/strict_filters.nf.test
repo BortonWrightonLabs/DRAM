@@ -1,0 +1,48 @@
+nextflow_pipeline {
+
+    name "Stricter HMMER filters (--hmm_strict_filters_dbs)"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // The mini databases are too small to show a speedup or a lost hit, so
+    // this checks that the option runs and publishes annotations, not its effect.
+    test("Stricter filters on the HMM databases") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam,canthyd"
+                // canthyd: typed name differs from its db_name (cant_hyd); vog is skipped with a warning
+                hmm_strict_filters_dbs = "kofam, CANTHYD,vog"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            ["kofam_id", "cant_hyd_id"].each { column ->
+                assert annotations.columnNames.contains(column)
+                assert annotations.columns[column].any { it }
+            }
+        }
+    }
+
+    test("An unknown database name stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                hmm_strict_filters_dbs = "kofm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("--hmm_strict_filters_dbs: unknown database(s) kofm. Valid names: kofam, camper,") }
+        }
+    }
+}

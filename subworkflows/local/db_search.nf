@@ -56,6 +56,12 @@ def mmseqsDatabases() {
     ['kegg', 'pfam', 'camper', 'methyl', 'canthyd', 'merops', 'uniref', 'card', 'tcdb', 'viral']
 }
 
+// The HMM databases searched with bin/hmm_search.py, by the name users type in --anno_dbs.
+// --hmm_strict_filters_dbs is checked against this. dbCAN runs its own search.
+def hmmDatabases() {
+    ['kofam', 'camper', 'canthyd', 'fegenie', 'sulfur', 'metals', 'dram_db', 'vog']
+}
+
 // A comma-separated list of database names, lowercased; empty or 'none' gives [].
 def parseDbList(value) {
     (value?.tokenize(',')?.collect { db -> db.trim().toLowerCase() } ?: []).findAll { db -> db && db != 'none' }
@@ -167,6 +173,19 @@ workflow DB_SEARCH {
         if (rounds_dbs.contains(name)) { rounds_searched << name }
         rounds_dbs.contains(name)
     }
+    // HM 06: opt-in stricter HMMER filters for the listed HMM searches.
+    filters_dbs = parseDbList(params.hmm_strict_filters_dbs)
+    unknown_filters_dbs = filters_dbs - hmmDatabases()
+    if (unknown_filters_dbs) {
+        error("--hmm_strict_filters_dbs: unknown database(s) ${unknown_filters_dbs.join(', ')}. Valid names: ${hmmDatabases().join(', ')}, or none.")
+    }
+    filters_searched = []
+    // Whether an HMM search uses stricter filters (ext.strict_filters_args in
+    // conf/modules.config). Records each one, so the rest can be warned about below.
+    filtersOn = { name ->
+        if (filters_dbs.contains(name)) { filters_searched << name }
+        filters_dbs.contains(name)
+    }
     use_gpu_kegg = gpu_dbs.contains('kegg')
     use_gpu_camper = gpu_dbs.contains('camper')
     use_gpu_methyl = gpu_dbs.contains('methyl')
@@ -198,7 +217,7 @@ workflow DB_SEARCH {
     }
     // KOFAM annotation
     if (use_kofam) {
-        HMM_KOFAM(ch_hmm_queries, params.kofam_e_value, DB_CHANNEL_SETUP.out.ch_kofam_db, ch_kofam_list, true, kofam_name)
+        HMM_KOFAM(ch_hmm_queries, params.kofam_e_value, DB_CHANNEL_SETUP.out.ch_kofam_db, ch_kofam_list, true, kofam_name, filtersOn.call('kofam'))
         ch_hmm_formatted = HMM_KOFAM.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
@@ -251,7 +270,7 @@ workflow DB_SEARCH {
     // CAMPER annotation
     if (use_camper) {
         // HMM
-        HMM_CAMPER(ch_hmm_queries, params.camper_e_value, DB_CHANNEL_SETUP.out.ch_camper_hmm_db, ch_camper_hmm_list, false, camper_name)
+        HMM_CAMPER(ch_hmm_queries, params.camper_e_value, DB_CHANNEL_SETUP.out.ch_camper_hmm_db, ch_camper_hmm_list, false, camper_name, filtersOn.call('camper'))
         ch_hmm_formatted = HMM_CAMPER.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
 
@@ -267,7 +286,7 @@ workflow DB_SEARCH {
     }
     // FeGenie annotation
     if (use_fegenie) {
-        HMM_FEGENIE(ch_hmm_queries, params.fegenie_e_value, DB_CHANNEL_SETUP.out.ch_fegenie_db, default_sheet, false, fegenie_name)
+        HMM_FEGENIE(ch_hmm_queries, params.fegenie_e_value, DB_CHANNEL_SETUP.out.ch_fegenie_db, default_sheet, false, fegenie_name, filtersOn.call('fegenie'))
         ch_hmm_formatted = HMM_FEGENIE.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
@@ -295,13 +314,13 @@ workflow DB_SEARCH {
         formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
 
         //HMM
-        HMM_CANTHYD(ch_hmm_queries, params.canthyd_e_value, DB_CHANNEL_SETUP.out.ch_canthyd_hmm_db, ch_canthyd_hmm_list, false, canthyd_name)
+        HMM_CANTHYD(ch_hmm_queries, params.canthyd_e_value, DB_CHANNEL_SETUP.out.ch_canthyd_hmm_db, ch_canthyd_hmm_list, false, canthyd_name, filtersOn.call('canthyd'))
         ch_hmm_formatted = HMM_CANTHYD.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
     // Sulfur annotation
     if (use_sulfur) {
-        HMM_SULFUR(ch_hmm_queries, params.sulfur_e_value, DB_CHANNEL_SETUP.out.ch_sulfur_db, default_sheet, false, sulfur_name)
+        HMM_SULFUR(ch_hmm_queries, params.sulfur_e_value, DB_CHANNEL_SETUP.out.ch_sulfur_db, default_sheet, false, sulfur_name, filtersOn.call('sulfur'))
         ch_hmm_formatted = HMM_SULFUR.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
@@ -331,7 +350,7 @@ workflow DB_SEARCH {
     }
     // Metals annotation
     if (use_metals) {
-        HMM_METALS(ch_hmm_queries, params.metals_e_value, DB_CHANNEL_SETUP.out.ch_metals_db, default_sheet, false, metals_name)
+        HMM_METALS(ch_hmm_queries, params.metals_e_value, DB_CHANNEL_SETUP.out.ch_metals_db, default_sheet, false, metals_name, filtersOn.call('metals'))
         ch_hmm_formatted = HMM_METALS.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
@@ -390,13 +409,13 @@ workflow DB_SEARCH {
     }
     // DRAM DB annotation
     if (use_dram_db) {
-        HMM_DRAM_DB(ch_hmm_queries, "", DB_CHANNEL_SETUP.out.ch_dram_db, ch_dram_db_hmm_list, false, dram_db_name)
+        HMM_DRAM_DB(ch_hmm_queries, "", DB_CHANNEL_SETUP.out.ch_dram_db, ch_dram_db_hmm_list, false, dram_db_name, filtersOn.call('dram_db'))
         ch_hmm_formatted = HMM_DRAM_DB.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
     // VOGdb annotation
     if (use_vog) {
-        HMM_VOG(ch_hmm_queries, params.vog_e_value, DB_CHANNEL_SETUP.out.ch_vogdb_db, default_sheet, false, vogdb_name)
+        HMM_VOG(ch_hmm_queries, params.vog_e_value, DB_CHANNEL_SETUP.out.ch_vogdb_db, default_sheet, false, vogdb_name, filtersOn.call('vog'))
         ch_hmm_formatted = HMM_VOG.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }
@@ -418,6 +437,9 @@ workflow DB_SEARCH {
             : gpu_dbs.contains(name) ? 'it searches on GPU, which has its own prefilter'
             : 'it is not searched in this run (check --anno_dbs)'
         log.warn("--mmseqs_sensitivity_rounds_dbs: ignoring ${name}: ${reason}.")
+    }
+    (filters_dbs - filters_searched).each { name ->
+        log.warn("--hmm_strict_filters_dbs: ignoring ${name}: it is not searched in this run (check --anno_dbs).")
     }
 
     fastas = formattedOutputChannels.map { it[1] }.toList()
