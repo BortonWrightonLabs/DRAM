@@ -10,6 +10,7 @@ workflow HMM_SEARCH_WORKFLOW {
     hmm_info
     ec_from_info
     db_name
+    strict_filters  // boolean: search with stricter HMMER filters
 
     main:
     buckets = bucketSearchBatches(queries,
@@ -17,9 +18,9 @@ workflow HMM_SEARCH_WORKFLOW {
         batchMaxBytes(params.search_batch_max_size))
     target = database.map { searchTarget(it) }
 
-    SEARCH_SMALL(buckets.small.combine(target), e_value, database, hmm_info, ec_from_info, db_name)
-    SEARCH_MEDIUM(buckets.medium.combine(target), e_value, database, hmm_info, ec_from_info, db_name)
-    SEARCH_LARGE(buckets.large.combine(target), e_value, database, hmm_info, ec_from_info, db_name)
+    SEARCH_SMALL(buckets.small.combine(target), e_value, database, hmm_info, ec_from_info, db_name, strict_filters)
+    SEARCH_MEDIUM(buckets.medium.combine(target), e_value, database, hmm_info, ec_from_info, db_name, strict_filters)
+    SEARCH_LARGE(buckets.large.combine(target), e_value, database, hmm_info, ec_from_info, db_name, strict_filters)
 
     formatted = SEARCH_SMALL.out.formatted_hits
         .mix(SEARCH_MEDIUM.out.formatted_hits, SEARCH_LARGE.out.formatted_hits)

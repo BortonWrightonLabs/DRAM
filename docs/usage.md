@@ -345,6 +345,33 @@ process {
 
 `ext.args` on `MMSEQS_SEARCH` adds any other options to the `mmseqs search` step for non-Pfam databases, whether or not rounds are on. MMseqs2 rejects a flag given twice (`Duplicate parameter`), so change the rounds through `ext.sensitivity_rounds_args`, not by repeating `-s` in `ext.args`.
 
+## Optional stricter HMMER filters
+
+`--hmm_strict_filters_dbs kofam` searches the listed HMM databases with stricter HMMER filter thresholds (`--F1 0.002 --F2 1e-4`). It's off by default (`none`).
+
+HMMER passes each gene–profile pair through three filters before the full score (MSV, Viterbi, Forward), with P-value thresholds F1, F2 and F3 (defaults 0.02, 1e-3, 1e-5). Stricter thresholds send fewer pairs on to the slower stages. The filter scores are estimates, so now and then a real hit scores low early and is dropped.
+
+The trade-off, measured on KOfam with 3 genomes (4,845 genes with a KO), 6 threads:
+
+| Filters | CPU time saved | KOs lost | KOs gained | KOs changed |
+|---|---|---|---|---|
+| `--F1 0.005` | 10% | 4 | 0 | 1 |
+| `--F1 0.002 --F2 1e-4` (the default for this option) | 20% | 6 | 0 | 1 |
+| `--F1 0.001 --F2 1e-5 --F3 1e-6` | 26% | 7 | 0 | 1 |
+
+KOfam is where this pays off: it takes most of the HMM search time. The other HMM databases (VOG, FeGenie, metals, sulfur, CAMPER, CANT-HYD, DRAM_DB) take much less, and the trade-off wasn't measured on them. Metals keeps weaker hits (`--metals_e_value 1e-3`), which stricter filters are more likely to drop. dbCAN runs its own search and isn't affected. A listed database not in `--anno_dbs` is skipped with a warning. An unknown name stops the run.
+
+The thresholds come from `ext.strict_filters_args` on `HMM_SEARCH` in `conf/modules.config`. To try others, override it in your own config; the closure can read `db_name` (note that CANT-HYD's `db_name` is `cant_hyd` and VOG's is `vogdb`). The measured trade-off above applies only to the default thresholds.
+
+```groovy
+process {
+    withName: HMM_SEARCH {
+        // KOfam uses the strictest measured filters; the rest keep the default
+        ext.strict_filters_args = { db_name == 'kofam' ? '--F1 0.001 --F2 1e-5 --F3 1e-6' : '--F1 0.002 --F2 1e-4' }
+    }
+}
+```
+
 ## Important Core Nextflow Options
 
 Nextflow provides many command-line options to control how the pipeline is run. Below are some of the most important ones for DRAM2 users. You will also notice that all Nextflow options can be seen by running:

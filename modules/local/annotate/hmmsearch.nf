@@ -19,6 +19,7 @@ process HMM_SEARCH {
     path( hmm_info_path )
     val (ec_from_info )
     val (db_name)
+    val (strict_filters)  // search with task.ext.strict_filters_args (stricter HMMER filters)
 
     output:
     tuple val(sample_names), path("*___formatted_${db_name}_hits.csv"), emit: formatted_hits, optional: true
@@ -27,6 +28,10 @@ process HMM_SEARCH {
     def args = task.ext.args ?: ""
     def ec_flag = ec_from_info ? "--ec_from_info" : ""
     def cutoff_flag = e_value ? "--e_value ${e_value}" : ""
+    def filter_args = strict_filters ? task.ext.strict_filters_args : ''
+    if (strict_filters && !filter_args) {
+        error("--hmm_strict_filters_dbs lists ${db_name}, but ext.strict_filters_args is empty for its search (see conf/modules.config)")
+    }
 
     sample_names.withIndex().collect { input_fasta, index ->
         def fasta = query_fastas[index]
@@ -35,7 +40,7 @@ process HMM_SEARCH {
     hmm_search.py \\
         --hmm  ${database_loc} \\
         --input_file ${fasta} \\
-        ${cutoff_flag} \\
+        ${cutoff_flag} ${filter_args} \\
         --output_file ${input_fasta}_hmmsearch.out \\
         --cpus ${task.cpus}
 
