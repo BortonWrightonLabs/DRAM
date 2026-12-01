@@ -361,13 +361,13 @@ The trade-off, measured on KOfam with 3 genomes (4,845 genes with a KO), 6 threa
 
 KOfam is where this pays off: it takes most of the HMM search time. The other HMM databases (VOG, FeGenie, metals, sulfur, CAMPER, CANT-HYD, DRAM_DB) take much less, and the trade-off wasn't measured on them. Metals keeps weaker hits (`--metals_e_value 1e-3`), which stricter filters are more likely to drop. dbCAN runs its own search and isn't affected. A listed database not in `--anno_dbs` is skipped with a warning. An unknown name stops the run.
 
-The thresholds come from `ext.strict_filters_args` on `HMM_SEARCH` in `conf/modules.config`. To try others, override it in your own config; the closure can read `db_name` (note that CANT-HYD's `db_name` is `cant_hyd` and VOG's is `vogdb`). The measured trade-off above applies only to the default thresholds.
+The thresholds come from `ext.strict_filters_args` on `HMM_SEARCH` in `conf/modules.config`. To try others, override it in your own config; the closure can read `db_label`, the search's column prefix (note that CANT-HYD's is `cant_hyd_hmm`, CAMPER's `camper_hmm` and VOG's `vogdb`). The measured trade-off above applies only to the default thresholds.
 
 ```groovy
 process {
     withName: HMM_SEARCH {
         // KOfam uses the strictest measured filters; the rest keep the default
-        ext.strict_filters_args = { db_name == 'kofam' ? '--F1 0.001 --F2 1e-5 --F3 1e-6' : '--F1 0.002 --F2 1e-4' }
+        ext.strict_filters_args = { db_label == 'kofam' ? '--F1 0.001 --F2 1e-5 --F3 1e-6' : '--F1 0.002 --F2 1e-4' }
     }
 }
 ```

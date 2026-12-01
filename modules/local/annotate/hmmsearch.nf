@@ -18,11 +18,11 @@ process HMM_SEARCH {
     path( database_loc )
     path( hmm_info_path )
     val (ec_from_info )
-    val (db_name)
+    val (db_label)  // names the output files and columns (${db_label}_id, ...)
     val (strict_filters)  // search with task.ext.strict_filters_args (stricter HMMER filters)
 
     output:
-    tuple val(sample_names), path("*___formatted_${db_name}_hits.csv"), emit: formatted_hits, optional: true
+    tuple val(sample_names), path("*___formatted_${db_label}_hits.csv"), emit: formatted_hits, optional: true
 
     script:
     def args = task.ext.args ?: ""
@@ -30,7 +30,7 @@ process HMM_SEARCH {
     def cutoff_flag = e_value ? "--e_value ${e_value}" : ""
     def filter_args = strict_filters ? task.ext.strict_filters_args : ''
     if (strict_filters && !filter_args) {
-        error("--hmm_strict_filters_dbs lists ${db_name}, but ext.strict_filters_args is empty for its search (see conf/modules.config)")
+        error("--hmm_strict_filters_dbs lists ${db_label}, but ext.strict_filters_args is empty for its search (see conf/modules.config)")
     }
 
     sample_names.withIndex().collect { input_fasta, index ->
@@ -49,8 +49,8 @@ process HMM_SEARCH {
         --hmm_info_path ${hmm_info_path} \\
         ${ec_flag} \\
         --gene_locs ${prodigal_locs_tsv} \\
-        --db_name ${db_name} \\
-        --output "${input_fasta}___formatted_${db_name}_hits.csv"
+        --db_name ${db_label} \\
+        --output "${input_fasta}___formatted_${db_label}_hits.csv"
         """
     }.join('\n')
 }

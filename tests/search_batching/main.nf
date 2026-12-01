@@ -15,8 +15,8 @@ workflow DATABASE_TESTS {
     def info = fixture.resolve('info.tsv')
     HMM_KOFAM(hmm_queries, 1e-15, channel.value(fixture.resolve('target.hmm')), info, true, 'kofam', false)
     HMM_EMPTY(channel.empty(), 1e-15, channel.value(fixture.resolve('target.hmm')), info, false, 'empty', false)
-    MMSEQS_KEGG(mmseqs_queries, channel.value(fixture.resolve('target')), 60, 350, info, 'kegg', false)
-    MMSEQS_CAMPER(mmseqs_queries, channel.value(fixture.resolve('target')), 60, 350, info, 'camper', false)
+    MMSEQS_KEGG(mmseqs_queries, channel.value(fixture.resolve('target')), 60, 350, info, 'kegg', 'kegg', false)
+    MMSEQS_CAMPER(mmseqs_queries, channel.value(fixture.resolve('target')), 60, 350, info, 'camper', 'camper_mmseqs', false)
 
     HMM_KOFAM.out.formatted_hits.map { name, result ->
         assert result.text.trim() == "${name}:kofam"
@@ -27,7 +27,7 @@ workflow DATABASE_TESTS {
         name
     }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
     MMSEQS_CAMPER.out.mmseqs_search_formatted_out.map { name, result ->
-        assert result.text.trim() == "${name}:camper"
+        assert result.text.trim() == "${name}:camper_mmseqs"
         name
     }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
     MMSEQS_KEGG.out.mmseqs_search_raw_out.toList().subscribe { assert it.size() == 5 }

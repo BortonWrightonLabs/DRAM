@@ -23,7 +23,7 @@ nextflow_pipeline {
             assert workflow.success
             def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
             // the mini CAMPER database has no OWC hits, so it has no columns to check
-            ["uniref_id", "cant_hyd_id"].each { column ->
+            ["uniref_id", "cant_hyd_mmseqs_id"].each { column ->
                 assert annotations.columnNames.contains(column)
                 assert annotations.columns[column].any { it }
             }

@@ -1,0 +1,29 @@
+nextflow_pipeline {
+
+    name "Each search writes its own columns"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // CANT-HYD is searched with MMseqs2 and with HMMs. Sharing cant_hyd_* columns,
+    // the combine step kept one search's hit at random. The mini CANT-HYD HMMs have no
+    // hits on the test genomes (even at E-value 10), so only the MMseqs2 side shows here;
+    // DB_SEARCH stops the run if two searches share a label.
+    test("CANT-HYD's MMseqs2 hits have their own columns") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "canthyd"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            assert annotations.columns["cant_hyd_mmseqs_id"].any { it }
+            assert !annotations.columnNames.contains("cant_hyd_id")
+        }
+    }
+}

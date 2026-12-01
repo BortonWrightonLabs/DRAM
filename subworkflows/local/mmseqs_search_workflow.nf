@@ -10,7 +10,8 @@ workflow MMSEQS_SEARCH_WORKFLOW {
     bit_score_threshold
     rbh_bit_score_threshold
     descriptions
-    db_name
+    db_name  // the database file
+    db_label  // names the output files and columns
     sensitivity_rounds  // boolean: search in sensitivity rounds
 
     main:
@@ -19,16 +20,16 @@ workflow MMSEQS_SEARCH_WORKFLOW {
         batchMaxBytes(params.search_batch_max_size))
     target = database.map { searchTarget(it) }
 
-    SEARCH_SMALL(buckets.small.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, sensitivity_rounds)
-    SEARCH_MEDIUM(buckets.medium.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, sensitivity_rounds)
-    SEARCH_LARGE(buckets.large.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, sensitivity_rounds)
+    SEARCH_SMALL(buckets.small.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, db_label, sensitivity_rounds)
+    SEARCH_MEDIUM(buckets.medium.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, db_label, sensitivity_rounds)
+    SEARCH_LARGE(buckets.large.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, db_label, sensitivity_rounds)
 
     raw = SEARCH_SMALL.out.mmseqs_search_raw_out
         .mix(SEARCH_MEDIUM.out.mmseqs_search_raw_out, SEARCH_LARGE.out.mmseqs_search_raw_out)
-        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_name}.tsv") }
+        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_label}.tsv") }
     formatted = SEARCH_SMALL.out.mmseqs_search_formatted_out
         .mix(SEARCH_MEDIUM.out.mmseqs_search_formatted_out, SEARCH_LARGE.out.mmseqs_search_formatted_out)
-        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_name}_formatted.csv") }
+        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_label}_formatted.csv") }
 
     emit:
     mmseqs_search_raw_out = raw
@@ -42,7 +43,8 @@ workflow MMSEQS_SEARCH_GPU_WORKFLOW {
     bit_score_threshold
     rbh_bit_score_threshold
     descriptions
-    db_name
+    db_name  // the database file
+    db_label  // names the output files and columns
 
     main:
     buckets = bucketSearchBatches(queries,
@@ -50,16 +52,16 @@ workflow MMSEQS_SEARCH_GPU_WORKFLOW {
         batchMaxBytes(params.search_batch_max_size))
     target = database.map { searchTarget(it) }
 
-    SEARCH_GPU_SMALL(buckets.small.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name)
-    SEARCH_GPU_MEDIUM(buckets.medium.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name)
-    SEARCH_GPU_LARGE(buckets.large.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name)
+    SEARCH_GPU_SMALL(buckets.small.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, db_label)
+    SEARCH_GPU_MEDIUM(buckets.medium.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, db_label)
+    SEARCH_GPU_LARGE(buckets.large.combine(target), database, bit_score_threshold, rbh_bit_score_threshold, descriptions, db_name, db_label)
 
     raw = SEARCH_GPU_SMALL.out.mmseqs_search_raw_out
         .mix(SEARCH_GPU_MEDIUM.out.mmseqs_search_raw_out, SEARCH_GPU_LARGE.out.mmseqs_search_raw_out)
-        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_name}.tsv") }
+        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_label}.tsv") }
     formatted = SEARCH_GPU_SMALL.out.mmseqs_search_formatted_out
         .mix(SEARCH_GPU_MEDIUM.out.mmseqs_search_formatted_out, SEARCH_GPU_LARGE.out.mmseqs_search_formatted_out)
-        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_name}_formatted.csv") }
+        .flatMap { names, files -> unpackBatchOutputs(names, files, "___mmseqs_${db_label}_formatted.csv") }
 
     emit:
     mmseqs_search_raw_out = raw
