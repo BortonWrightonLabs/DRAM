@@ -155,20 +155,15 @@ Configure database paths in `databases.config` and choose a runtime with `-profi
 
 ## Resource caps and job arrays
 
-DRAM chooses first-attempt, unbatched CPU, memory, and time requests from the defaults below, subject to resource caps and overrides. CALL_GENES, TRNA_SCAN, RRNA_SCAN, HMM_SEARCH, MMSEQS_SEARCH, and QUAST vary their requests according to input size. Mixed runs are separated into small (at most 200 MiB), medium (over 200 MiB through 1 GiB), and large (over 1 GiB) task classes.
+DRAM chooses first-attempt CPU, memory, and time requests from the resource labels in `conf/base.config`, subject to resource caps and overrides. CALL_GENES, TRNA_SCAN, RRNA_SCAN, HMM_SEARCH, MMSEQS_SEARCH, and QUAST vary their requests according to input size. Mixed runs are separated into small, medium, and large task classes by `--resource_class_small_max_size` and `--resource_class_medium_max_size`.
 
-Set `--resource_class_small_max_size '200.MB'` and `--resource_class_medium_max_size '1.GB'` to change the inclusive upper limits of the small and medium classes. Larger inputs use the large class. Both limits must be positive, and the medium limit must exceed the small limit. Nextflow size units are binary: `200.MB` means 200 MiB.
+`--resource_class_small_max_size` and `--resource_class_medium_max_size` set the inclusive upper limits of the small and medium classes. Larger inputs use the large class. Both limits must be positive, and the medium limit must exceed the small limit. Nextflow size units are binary: `200.MB` means 200 MiB.
 
 Class thresholds control which resource requests an input receives. The independent `*_batch_size` and `*_batch_max_size` parameters control how many inputs share a task and which inputs may join a batch. To change CPU, memory, or time requests within a class, override the resource labels from `conf/base.config` in your custom config.
 
 Workload size is stored as per-sample channel metadata rather than re-read by every downstream database. DRAM measures the final decompressed/renamed input FASTA once for CALL_GENES, TRNA_SCAN, and RRNA_SCAN. After gene calling, it separately measures the called protein FASTA for every HMM/MMseqs search and the filtered FASTA for consumers such as QUAST and antiSMASH. Files, collections, and directory contents within one input are summed recursively. Auxiliary description files and metadata tables are not included. HMM and MMseqs searches are also sized by their database; see [Search resources](#search-resources).
 
-| Processes | Small | Medium | Large |
-| --- | --- | --- | --- |
-| CALL_GENES | 1 CPU, 4 GB, 1 hour + 15 minutes × `call_batch_size` | 1 CPU, 36 GB, 1 hour + 8 hours × `call_batch_size` | 1 CPU, 200 GB, 1 hour + 168 hours × `call_batch_size` |
-| TRNA_SCAN, RRNA_SCAN, and QUAST | 4 CPUs, 12 GB, 4 hours | 6 CPUs, 36 GB, 8 hours | 24 CPUs, 200 GB, 168 hours |
-
-Prodigal, which CALL_GENES runs, uses one CPU.
+Each class's requests are in `conf/base.config`, under the labels listed in [Overriding labels and process resources](#overriding-labels-and-process-resources).
 
 ### Search resources
 
