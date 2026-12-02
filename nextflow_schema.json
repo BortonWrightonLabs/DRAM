@@ -51,11 +51,15 @@
                 },
                 "format_kegg": {
                     "type": "boolean",
-                    "description": "Format KEGG database for use in DRAM. Standalone operation, will exit after completion."
+                    "description": "Format KEGG database for use in DRAM. With --mmseqs_split_memory, its index is split for machines with less memory. Standalone operation, will exit after completion."
                 },
                 "format_mmseqs_gpu": {
                     "type": "boolean",
                     "description": "Format an existing protein MMseqs database for GPU searches. Standalone operation."
+                },
+                "format_mmseqs_split": {
+                    "type": "boolean",
+                    "description": "Build a split index for an existing protein MMseqs database, for searches on machines with less memory than its full index. Writes <name>_split/, which links to the original database files. Standalone operation."
                 }
             }
         },
@@ -655,10 +659,10 @@
             }
         },
         "format_mmseqs_gpu_options": {
-            "title": "Format MMseqs GPU Database Options",
+            "title": "Format MMseqs Database Options",
             "type": "object",
             "fa_icon": "fas fa-database",
-            "description": "Options for converting an existing protein MMseqs database into a GPU-padded database with a subset-2 index.",
+            "description": "Options for --format_mmseqs_gpu (a GPU-padded database with a subset-2 index) and --format_mmseqs_split (a split index that needs less memory).",
             "properties": {
                 "mmseqs_db_path": {
                     "type": "string",
@@ -670,6 +674,11 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9._-]+$",
                     "description": "Database prefix without the .mmsdb suffix, such as kegg or uniref."
+                },
+                "mmseqs_split_memory": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
+                    "description": "Memory each chunk of a split index may use, for example '40.GB', with --format_mmseqs_split or --format_kegg. A search also holds the parts every chunk shares, so it can need more: DRAM reads that from the index."
                 }
             }
         },

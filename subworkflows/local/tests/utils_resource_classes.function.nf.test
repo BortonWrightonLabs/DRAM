@@ -218,7 +218,23 @@ nextflow_function {
         }
         then {
             assert function.success
-            assert function.result == [bytes: 12L, small: true]
+            assert function.result == [bytes: 12L, indexed: true, small: true]
+        }
+    }
+
+    test("Search target with a split index needs the shared entries and the largest chunk") {
+        function "searchTarget"
+        when {
+            function {
+                """
+                input[0] = file("${projectDir}/subworkflows/local/tests/search_fixtures/mmseqs_split_db")
+                """
+            }
+        }
+        then {
+            assert function.success
+            // 70 bytes in two pieces: shared 20 (entry 7 shares entry 5's bytes), chunks 20 and 30
+            assert function.result == [bytes: 50L, indexed: true, small: true]
         }
     }
 
@@ -233,7 +249,7 @@ nextflow_function {
         }
         then {
             assert function.success
-            assert function.result == [bytes: 5L, small: true]
+            assert function.result == [bytes: 5L, indexed: false, small: true]
         }
     }
 }

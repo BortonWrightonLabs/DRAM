@@ -121,20 +121,23 @@ class KeggFormattingTests(unittest.TestCase):
             mmseqs.write_text(
                 "#!/usr/bin/env python\nimport sys\nfrom pathlib import Path\n"
                 "if sys.argv[1] == 'createdb':\n"
-                "    Path(sys.argv[3]).write_text('mock database')\n"
+                "    for suffix in ['', '.dbtype', '.index', '_h', '_h.dbtype', '_h.index']:\n"
+                "        Path(sys.argv[3] + suffix).write_text('mock database')\n"
                 "elif sys.argv[1] == 'createindex':\n"
-                "    Path(sys.argv[3]).mkdir()\n"
+                "    Path(sys.argv[2] + '.idx').write_text(' '.join(sys.argv))\n"
             )
             mmseqs.chmod(0o755)
             (project / "main.nf").write_text(f"""
 include {{ CAT_KEGG_PEP }} from '{ROOT}/modules/local/database/cat_kegg_pep.nf'
 include {{ FORMAT_KEGG_DB }} from '{ROOT}/modules/local/database/format_kegg_db.nf'
 include {{ FORMAT_KEGG_DB as FORMAT_DIRECT }} from '{ROOT}/modules/local/database/format_kegg_db.nf'
-params.threads = 1
+include {{ MMSEQS_INDEX }} from '{ROOT}/modules/local/database/mmseqs_index.nf'
 workflow {{
     CAT_KEGG_PEP(file('{organism.parent}'))
     FORMAT_KEGG_DB(CAT_KEGG_PEP.out.kegg_pep, CAT_KEGG_PEP.out.kegg_kff, '')
     FORMAT_DIRECT(file('{pep_gz}'), file('{kff_gz}'), '20260528')
+    // as --format_kegg --mmseqs_split_memory 2.GB does
+    MMSEQS_INDEX(FORMAT_DIRECT.out.kegg_database, 'kegg', 'kegg', 2.GB, true)
 }}
 """)
             environment = dict(
@@ -142,7 +145,7 @@ workflow {{
                 NXF_HOME=os.environ.get("NXF_HOME", str(Path.home() / ".nextflow")),
             )
             result = subprocess.run(
-                ["nextflow", "run", "main.nf", "-ansi-log", "false", "--threads", "1"],
+                ["nextflow", "run", "main.nf", "-ansi-log", "false"],
                 cwd=project,
                 env=environment,
                 capture_output=True,
@@ -150,7 +153,24 @@ workflow {{
                 timeout=120,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            fastas = list(project.glob("work/*/*/kegg/kegg.mod.fa"))
+            indexed = [
+                d
+                for d in project.glob("work/*/*/kegg")
+                if "createindex" in (d.parent / ".command.sh").read_text()
+            ]
+            self.assertEqual(len(indexed), 1, result.stdout + result.stderr)
+            index = indexed[0]
+            # copies, not links, so the result outlives the formatting task's work directory
+            self.assertFalse((index / "kegg.mmsdb").is_symlink())
+            self.assertGreater((index / "kegg.mmsdb").stat().st_size, 0)
+            # the real mmseqs may come first on PATH; the trace shows what createindex got
+            script = (index.parent / ".command.sh").read_text()
+            self.assertIn("--split-memory-limit 2048M", script)
+            fastas = [
+                f
+                for f in project.glob("work/*/*/kegg/kegg.mod.fa")
+                if f.parent != index
+            ]
             self.assertEqual(len(fastas), 2, result.stdout + result.stderr)
             for fasta in fastas:
                 self.assertEqual(
