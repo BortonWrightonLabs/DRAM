@@ -108,7 +108,7 @@ The Nextflow driver must remain running while it submits and monitors tasks. Fol
 
 `--input_fasta`
 
-Directory containing assembly FASTAs. The default filename pattern is `*.f*`; change it with `--fasta_fmt`, quoting wildcard patterns on the command line. See [Parameters API](params_doc.md) for more information.
+Directory containing assembly FASTAs. Choose which files are read with `--fasta_fmt`, quoting wildcard patterns on the command line. See [Parameters API](params_doc.md) for more information.
 
 `--outdir`
 
@@ -116,7 +116,7 @@ This is the desired output directory.
 
 `--input_genes`
 
-Directory containing predicted protein FASTAs (`*.faa` by default). Gene identifiers must be unique across samples for downstream processing; use `--rename` if needed. Change the filename pattern with `--genes_fmt`. Supply matching nucleotide gene FASTAs when required by selected annotation tools; see `genes_fna_fmt` in the Parameters API. See [Parameters API](params_doc.md) for more information.
+Directory containing predicted protein FASTAs. Gene identifiers must be unique across samples for downstream processing; use `--rename` if needed. Change the filename pattern with `--genes_fmt`. Supply matching nucleotide gene FASTAs when required by selected annotation tools; see `genes_fna_fmt` in the Parameters API. See [Parameters API](params_doc.md) for more information.
 
 
 `--annotations`
@@ -171,27 +171,15 @@ Workload size is stored as per-sample channel metadata rather than re-read by ev
 
 HMM_SEARCH and MMSEQS_SEARCH requests come from both the input's class and the database. A database is *small* when what the search holds is under 4 GiB: an MMseqs database's `.idx` index when it has one, otherwise the whole database. Small databases (MEROPS, CAMPER, CANT-HYD, CARD, TCDB, viral, and the small HMM sets) search in seconds; KOfam, VOG, Pfam, KEGG, and UniRef are big.
 
-| | Small database | Big database (input class small / medium / large) |
-| --- | --- | --- |
-| CPUs, HMM | 1 | 6 / 12 / 24 |
-| CPUs, MMseqs | 2 | 6 / 12 / 24 |
-| Memory, HMM | 4 / 8 / 32 GB by input class | 4 / 8 / 32 GB |
-| Memory, MMseqs | index (or database) size + 1 GB per CPU + 4 GB | same |
-| Time | 1 hour + ¼ of the big-database rate × `search_batch_size` | 1 hour + 1 / 2 / 24 hours × `search_batch_size` |
+The requests are set by `process_hmm_search` and `process_mmseqs_search` in `conf/base.config`. Small databases get few CPUs and a shorter time limit; big databases scale CPUs with the input class. HMM memory follows the input, because profiles are streamed. MMseqs memory follows the index (or database) size, plus an allowance per CPU and headroom. Time is a fixed base plus a per-input rate times `search_batch_size`.
 
-MMseqs2 maps its whole index into memory, so the request follows the index: KEGG asks for about 206 GiB and UniRef about 411 GiB; the default `--max_memory` of 512 GB fits both. MMseqs2 judges memory from the machine, not the job's limit, and with too little memory it stalls until the time limit instead of failing. So before searching, each MMseqs task checks its memory against the index and stops with an error naming the size if it is too small. Raise `--max_memory` above the index size, or point the database parameter at a copy of the database without its `.idx*` files: without an index, DRAM passes `--split-memory-limit` and MMseqs2 splits the search to fit, which is slower but needs far less memory (KEGG ran in 40 GB).
+MMseqs2 maps its whole index into memory, so the request follows the index: KEGG asks for about 206 GiB and UniRef about 411 GiB, so `--max_memory` has to be above that. MMseqs2 judges memory from the machine, not the job's limit, and with too little memory it stalls until the time limit instead of failing. So before searching, each MMseqs task checks its memory against the index and stops with an error naming the size if it is too small. Raise `--max_memory` above the index size, or point the database parameter at a copy of the database without its `.idx*` files: without an index, DRAM passes `--split-memory-limit` and MMseqs2 splits the search to fit, which is slower but needs far less memory (KEGG ran in 40 GB).
 
 On a retry, search tasks grow only what ran out: memory doubles after exit code 137 (killed, usually out of memory), and time doubles after 140 or 143 (time limit). CPUs stay the same.
 
 With `--job_array_size`, Nextflow evaluates an array job's own request without task inputs, so search arrays ask for the `--max_cpus`, `--max_memory`, and `--max_time` caps. Each task inside the array still sizes itself.
 
-The following parameters cap a single task's request:
-
-- `--max_cpus 24`
-- `--max_memory '512.GB'`
-- `--max_time '168.h'`
-
-These are upper limits only; raising them does not increase a process request. A cluster configuration can override label resources when larger or smaller defaults are required.
+`--max_cpus`, `--max_memory` and `--max_time` cap a single task's request. These are upper limits only; raising them does not increase a process request. A cluster configuration can override label resources when larger or smaller defaults are required.
 
 Set `--job_array_size` to enable job arrays for bucketed CALL_GENES, TRNA_SCAN, RRNA_SCAN, HMM_SEARCH, and MMSEQS_SEARCH tasks on an executor that supports arrays. Values `0` and `1` disable arrays; values of `2` or greater specify the maximum number of tasks per array. Do not enable this parameter with an unsupported executor. Gene calling, tRNA scanning, and rRNA scanning remain separate process families, so each can fail, retry, and receive site-specific overrides independently.
 
@@ -210,16 +198,7 @@ Resource labels group tasks under the policies in `conf/base.config`. Override t
 | `process_gpu` | GPU tasks; also configures GPU/container access |
 | `process_array` | Tasks eligible for `job_array_size` |
 
-Generic labels provide fixed first-attempt defaults for other processes:
-
-| Label | CPUs | Memory | Time |
-| --- | --- | --- | --- |
-| `process_tiny` | 1 | 1 GB | 1 hour |
-| `process_single` | 1 | 12 GB | 4 hours |
-| `process_small` | 4 | 12 GB | 4 hours |
-| `process_medium` | 6 | 36 GB | 8 hours |
-| `process_big` | 12 | 72 GB | 16 hours |
-| `process_huge` | 24 | 200 GB | 168 hours |
+Generic labels (`process_tiny`, `process_single`, `process_small`, `process_medium`, `process_big`, `process_huge`) give other processes fixed first-attempt requests, set in `conf/base.config`.
 
 The semantic search labels apply to searches in every size class. Overriding `process_medium` does not change a search's medium class; override `process_hmm_search` or `process_mmseqs_search` instead.
 
@@ -320,7 +299,7 @@ For every batching option, Nextflow caches and retries an entire batch task. A f
 
 ## Optional MMseqs2 sensitivity rounds
 
-`--mmseqs_sensitivity_rounds_dbs kegg` searches the listed MMseqs databases in rising sensitivity rounds (`--start-sens 1 --sens-steps 3 -s 5.7`). MMseqs2 first searches every gene at low sensitivity, then sends only the genes still without a hit to the next, more sensitive round, ending at the default `-s 5.7`. It's off by default (`none`).
+`--mmseqs_sensitivity_rounds_dbs kegg` searches the listed MMseqs databases in rising sensitivity rounds (`--start-sens 1 --sens-steps 3 -s 5.7`). MMseqs2 first searches every gene at low sensitivity, then sends only the genes still without a hit to the next, more sensitive round, ending at the default `-s 5.7`. It's opt-in.
 
 This is the approach the [MMseqs2 user guide](https://mmseqs.com/latest/userguide.pdf) recommends under "How to find the best hit the fastest way". The guide says it can speed up best-hit searches 4–10 times. It also says there's a small chance the best hit is missed, because hits found at low sensitivity share more highly conserved k-mers, and that a higher start sensitivity (`--start-sens 4`) reduces this effect. To try that, set `ext.sensitivity_rounds_args` (below).
 
@@ -347,7 +326,7 @@ process {
 
 ## Optional stricter HMMER filters
 
-`--hmm_strict_filters_dbs kofam` searches the listed HMM databases with stricter HMMER filter thresholds (`--F1 0.002 --F2 1e-4`). It's off by default (`none`).
+`--hmm_strict_filters_dbs kofam` searches the listed HMM databases with stricter HMMER filter thresholds (`--F1 0.002 --F2 1e-4`). It's opt-in.
 
 HMMER passes each gene–profile pair through three filters before the full score (MSV, Viterbi, Forward), with P-value thresholds F1, F2 and F3 (defaults 0.02, 1e-3, 1e-5). Stricter thresholds send fewer pairs on to the slower stages. The filter scores are estimates, so now and then a real hit scores low early and is dropped.
 
@@ -425,7 +404,7 @@ The Refinements, run together as one [dram-rules](https://github.com/BortonWrigh
 - `--visualize` writes heatmaps and tables of each rule's Presence or Coverage to `VISUALIZE/<sheet>/`.
 - `--traits` does the same for the built-in traits sheet, in `TRAITS/`.
 
-Sheets: `--ecos` picks built-in ecosystem sheets (`ag`, `aquatic`, `bgc`, `eng_sys`, `gut`, or `none`) for both visualize and summarize; when left out, visualize uses gut and summarize all five. `--topics` picks topic Summarize Sheets (`assim`, `cell`, `energy`, `env`, `default` for all four, or `none`). `--sum_custom`, `--viz_custom` and `--traits_custom` add your own sheets, comma separated. Each Summary Collection workbook has one worksheet per sheet, named after the `--topics` or `--ecos` name, or the custom file's name without its extension, so with `--summarize` those `--sum_custom` and `--viz_custom` names must be valid Excel worksheet names, unique regardless of case, or Refine stops with a usage error before running; the `.tsv` names the worksheet in a `sheet` column. `--descriptions` adds Description Tables (`gene_id`, `description`) for the Gene IDs in those derived summaries. `--mapping` adds per-sample abundances to visualize and traits; with `--annotate` they are also added to `raw-annotations.tsv` as `sample:<name>` columns (Sample Columns), after every other column, which dram-rules reads in place of a mapping file. tRNAs from `--qc` count as genes in every Refinement.
+Sheets: `--ecos` picks built-in ecosystem sheets (`ag`, `aquatic`, `bgc`, `eng_sys`, `gut`, or `none`) for both visualize and summarize. `--topics` picks topic Summarize Sheets (`assim`, `cell`, `energy`, `env`, `default` for all four, or `none`). `--sum_custom`, `--viz_custom` and `--traits_custom` add your own sheets, comma separated. Each Summary Collection workbook has one worksheet per sheet, named after the `--topics` or `--ecos` name, or the custom file's name without its extension, so with `--summarize` those `--sum_custom` and `--viz_custom` names must be valid Excel worksheet names, unique regardless of case, or Refine stops with a usage error before running; the `.tsv` names the worksheet in a `sheet` column. `--descriptions` adds Description Tables (`gene_id`, `description`) for the Gene IDs in those derived summaries. `--mapping` adds per-sample abundances to visualize and traits; with `--annotate` they are also added to `raw-annotations.tsv` as `sample:<name>` columns (Sample Columns), after every other column, which dram-rules reads in place of a mapping file. tRNAs from `--qc` count as genes in every Refinement.
 
 `--sum_ecos`, `--sum_topics`, `--viz_rules_system`, `--viz_rules_tsv`, `--viz_mapping_file`, `--trait_rules_tsv`, `--product`, `--adjectives` and `--distill_*` still work but are deprecated.
 

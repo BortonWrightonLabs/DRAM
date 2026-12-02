@@ -58,6 +58,8 @@ Rely on things that stay correct on their own over things someone has to remembe
 1. We now need to add this process to the correct part in our pipeline to be called and ran. If it is in an already established step such as Annotate, we might go to `subworkflows/local/annotate.nf` and find the right spot in that code and add it. Though we might need to add a new subworkflow and add that to our `workflows/dram.nf`
 1. We also need to add any new parameters to our `nextflow.config` with a default. And then add the equivalent parameter to our `nextflow_schema.json` with help text. The `nextflow_schema.json` is how our `--help` CLI option is populated as well as what our parameters page on our docs is built from. It also allows us to add sanity checks and validation for all relevant parameters.
 
+   Don't copy a parameter's default, or the values in `conf/base.config`, into hand-written docs such as `docs/usage.md`. Readthedocs builds the parameter page from `nextflow_schema.json` on every build (`.readthedocs.yaml` runs `scripts/pre_docs_install.sh`), so the schema's `default` and `description` are the one place for them. In prose, name the parameter and say what it does; for resources, point to the label in `conf/base.config`. A copied value goes stale the next time the default changes.
+
 ## Contribution workflow
 
 1. Branch off `dev`.
