@@ -31,7 +31,7 @@ workflow CALL {
     // uniform, allowing supported executors to safely construct job arrays.
     ch_fasta_by_resource = bucketFastaBatches(ch_fasta,
         params.call_batch_size as int,
-        batchMaxBytes(params.call_batch_max_size))
+        batchMaxBytes(params.call_batch_max_size ?: params.resource_class_small_max_size))
 
     CALL_GENES_SMALL(ch_fasta_by_resource.small)
     CALL_GENES_MEDIUM(ch_fasta_by_resource.medium)

@@ -59,7 +59,7 @@ workflow COLLECT_RNA {
     } else {
         ch_fasta_by_resource = bucketFastaBatches(ch_fasta,
             params.rna_batch_size as int,
-            batchMaxBytes(params.rna_batch_max_size))
+            batchMaxBytes(params.rna_batch_max_size ?: params.resource_class_small_max_size))
 
         // Keep the scanners separate so failures, retries, and overrides remain isolated.
         TRNA_SCAN_SMALL(ch_fasta_by_resource.small)

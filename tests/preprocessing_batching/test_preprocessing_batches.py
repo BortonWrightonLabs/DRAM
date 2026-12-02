@@ -143,10 +143,12 @@ trace {{
         self.assertEqual(len(rows), 12)
         for row in rows:
             resource = (Path(row["workdir"]) / "test_resources.txt").read_text().strip()
+            # 1 h + a per-genome rate x batch size 2 (small: 15 min calling, 30 min RNA).
+            small_time = "1h 30m" if "CALL_" in row["name"] else "2h"
             expected_time = (
-                "8h"
+                small_time
                 if "_SMALL" in row["name"]
-                else ("16h" if "_MEDIUM" in row["name"] else "7d")
+                else ("17h" if "_MEDIUM" in row["name"] else "7d")
             )
             self.assertEqual(resource, f"1|1 GB|{expected_time}")
         result = self.run_nextflow("main.nf", *args, "-resume")
