@@ -66,6 +66,14 @@ elif tool == "mmseqs":
         assert option("--threads") == "1"
         Path(args[1] + ".index").write_text(sample(args[1]) + "\n")
     elif args[0] == "search":
+        # what the search saw: its options, and whether the target's index was staged
+        with open("mock_search.txt", "a") as handle:
+            handle.write(
+                " ".join(args)
+                + "\nindex staged: "
+                + str(any(Path().glob("*.idx*")))
+                + "\n"
+            )
         names = Path(args[1]).read_text().split()
         assert Path(args[1] + ".index").exists()
         assert Path(args[2]).exists()

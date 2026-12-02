@@ -58,15 +58,18 @@ process MMSEQS_SEARCH {
 
     # MMseqs2 sizes itself from the machine's RAM, not this job's limit. With an
     # index bigger than the job it thrashes until the time limit instead of
-    # failing, so check first. --split-memory-limit can't prevent that: the
-    # index's stored split wins.
+    # failing, and --split-memory-limit can't prevent that: the index's stored
+    # split wins. So when the index doesn't fit, unlink it here (the work
+    # directory holds only symlinks) and let MMseqs2 build its k-mer table in
+    # pieces that fit: slower, but in a fraction of the memory.
     split_args="${split_args}"
     if [ -e "${target_db}.idx" ]; then
-        split_args=""
         index_bytes=\$(stat -Lc '%s' "${target_db}.idx")
         if [ ${memory_bytes} -gt 0 ] && [ ${memory_bytes} -lt "\${index_bytes}" ]; then
-            echo "ERROR: ${target_db}.idx is \$((index_bytes / 1073741824)) GiB, but this task has ${task.memory}. MMseqs2 would hang instead of failing. Raise --max_memory above the index size, or search a copy of the database without its .idx files (slower, fits in less memory)." >&2
-            exit 1
+            echo "WARNING: ${target_db}.idx is \$((index_bytes / 1073741824)) GiB, but this task has ${task.memory}. Searching without the index (slower). Raise --max_memory above the index size to use it." >&2
+            rm -f -- ${target_db}.idx ${target_db}.idx.*
+        else
+            split_args=""
         fi
     fi
 

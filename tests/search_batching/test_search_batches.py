@@ -180,6 +180,30 @@ trace {{
                 (Path(row["workdir"]) / "test_resources.txt").read_text(),
             )
 
+    def test_index_bigger_than_task_memory_searches_without_it(self):
+        target = self.fixtures / "target"
+        with (target / "kegg.mmsdb.idx").open("wb") as handle:
+            handle.truncate(int(1.5 * 1024**3))  # over the 1 GB max_memory
+        (target / "kegg.mmsdb.idx.index").write_text("index\n")
+        for max_memory, uses_index in [("1.GB", False), ("2.GB", True)]:
+            with self.subTest(max_memory=max_memory):
+                result = self.run_nextflow("main.nf", "--max_memory", max_memory)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                kegg = [r for r in self.trace() if ":MMSEQS_KEGG:SEARCH_" in r["name"]]
+                self.assertTrue(kegg)
+                for row in kegg:
+                    work = Path(row["workdir"])
+                    search = (work / "mock_search.txt").read_text()
+                    self.assertIn(f"index staged: {uses_index}", search)
+                    self.assertEqual(
+                        "--split-memory-limit" in search, not uses_index, search
+                    )
+                    warned = (
+                        "Searching without the index"
+                        in (work / ".command.err").read_text()
+                    )
+                    self.assertEqual(warned, not uses_index)
+
     def test_member_failure_fails_batch(self):
         result = self.run_nextflow(
             "main.nf", "--search_batch_size", "2", fail_sample="beta"
