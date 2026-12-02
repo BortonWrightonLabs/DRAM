@@ -9,7 +9,7 @@ workflow HMM_SEARCH_WORKFLOW {
     database
     hmm_info
     ec_from_info
-    db_name
+    db_label  // names the output files and columns
     strict_filters  // boolean: search with stricter HMMER filters
 
     main:
@@ -18,13 +18,13 @@ workflow HMM_SEARCH_WORKFLOW {
         batchMaxBytes(params.search_batch_max_size))
     target = database.map { searchTarget(it) }
 
-    SEARCH_SMALL(buckets.small.combine(target), e_value, database, hmm_info, ec_from_info, db_name, strict_filters)
-    SEARCH_MEDIUM(buckets.medium.combine(target), e_value, database, hmm_info, ec_from_info, db_name, strict_filters)
-    SEARCH_LARGE(buckets.large.combine(target), e_value, database, hmm_info, ec_from_info, db_name, strict_filters)
+    SEARCH_SMALL(buckets.small.combine(target), e_value, database, hmm_info, ec_from_info, db_label, strict_filters)
+    SEARCH_MEDIUM(buckets.medium.combine(target), e_value, database, hmm_info, ec_from_info, db_label, strict_filters)
+    SEARCH_LARGE(buckets.large.combine(target), e_value, database, hmm_info, ec_from_info, db_label, strict_filters)
 
     formatted = SEARCH_SMALL.out.formatted_hits
         .mix(SEARCH_MEDIUM.out.formatted_hits, SEARCH_LARGE.out.formatted_hits)
-        .flatMap { names, files -> unpackBatchOutputs(names, files, "___formatted_${db_name}_hits.csv") }
+        .flatMap { names, files -> unpackBatchOutputs(names, files, "___formatted_${db_label}_hits.csv") }
 
     emit:
     formatted_hits = formatted

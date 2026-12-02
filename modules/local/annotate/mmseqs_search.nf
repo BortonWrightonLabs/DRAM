@@ -20,13 +20,14 @@ process MMSEQS_SEARCH {
     val( bit_score_threshold)
     val( rbh_bit_score_threshold )
     path( db_descriptions, stageAs: "db_descriptions.tsv" )
-    val( db_name )
+    val( db_name )  // the database file: ${db_name}.mmsdb (Pfam: .mmspro)
+    val( db_label )  // names the output files and columns (${db_label}_id, ...)
     val( sensitivity_rounds )  // search in rounds with task.ext.sensitivity_rounds_args (non-Pfam only)
 
 
     output:
-    tuple val(sample_names), path("mmseqs_out/*___mmseqs_${db_name}.tsv"), emit: mmseqs_search_raw_out, optional: true
-    tuple val(sample_names), path("mmseqs_out/*___mmseqs_${db_name}_formatted.csv"), emit: mmseqs_search_formatted_out, optional: true
+    tuple val(sample_names), path("mmseqs_out/*___mmseqs_${db_label}.tsv"), emit: mmseqs_search_raw_out, optional: true
+    tuple val(sample_names), path("mmseqs_out/*___mmseqs_${db_label}_formatted.csv"), emit: mmseqs_search_formatted_out, optional: true
     //tuple val( input_fasta ), path("mmseqs_out/${input_fasta}___mmseqs_rbh_${db_name}.tsv "), emit: mmseqs_search_rbh_formatted_out, optional: true
 
     script:
@@ -43,10 +44,10 @@ process MMSEQS_SEARCH {
     def split_args = memory_bytes ? "--split-memory-limit ${(long) (memory_bytes * 0.8 / (1024 * 1024))}M" : ''
     def descriptions = sample_names.withIndex().collect { input_fasta, index ->
         """
-    if [ ! -s "mmseqs_out/${input_fasta}___mmseqs_${db_name}.tsv" ]; then
-        echo "The file mmseqs_out/${input_fasta}___mmseqs_${db_name}.tsv is empty. Skipping further processing."
+    if [ ! -s "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" ]; then
+        echo "The file mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv is empty. Skipping further processing."
     else
-        mmseqs_add_descriptions.py "${input_fasta}" "${db_name}" "db_descriptions.tsv" "${bit_score_threshold}" "${gene_locations[index]}" "mmseqs_out/${input_fasta}___mmseqs_${db_name}.tsv" "mmseqs_out/${input_fasta}___mmseqs_${db_name}_formatted.csv"
+        mmseqs_add_descriptions.py "${input_fasta}" "${db_label}" "db_descriptions.tsv" "${bit_score_threshold}" "${gene_locations[index]}" "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" "mmseqs_out/${input_fasta}___mmseqs_${db_label}_formatted.csv"
     fi
         """
     }.join('\n')
@@ -94,7 +95,7 @@ process MMSEQS_SEARCH {
         mmseqs rmdb mmseqs_out/hits.mmsdb
     fi
 
-    split_mmseqs_batch.sh mmseqs_out/batch_hits.tsv batch_samples.txt "mmseqs_out" "___mmseqs_${db_name}.tsv"
+    split_mmseqs_batch.sh mmseqs_out/batch_hits.tsv batch_samples.txt "mmseqs_out" "___mmseqs_${db_label}.tsv"
     rm mmseqs_out/batch_hits.tsv
     ${descriptions}
     """

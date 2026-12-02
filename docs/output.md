@@ -7,6 +7,7 @@ This is a work in progress, but here is an updated list of output files for DRAM
 <summary><strong>ANNOTATE/</strong></summary>
 
 - `raw-annotations.tsv` — Initial gene annotations; with `--mapping`, one `sample:<name>` column per sample at the end (empty for genes the mapping leaves out)  
+  Each search's columns start with its database, e.g. `kofam_id`. CAMPER and CANT-HYD are searched twice, with MMseqs2 and with HMMs, and each search has its own columns: `camper_mmseqs_*` and `camper_hmm_*`, `cant_hyd_mmseqs_*` and `cant_hyd_hmm_*`.  
 - `raw_rrna_scan.tsv` — rRNA scan results  
 - `collected_rrnas.tsv` — Filtered rRNAs  
 - `collected_trnas.tsv` — Filtered tRNAs  
