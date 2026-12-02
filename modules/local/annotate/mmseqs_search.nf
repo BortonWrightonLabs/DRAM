@@ -63,10 +63,15 @@ process MMSEQS_SEARCH {
     # directory holds only symlinks) and let MMseqs2 build its k-mer table in
     # pieces that fit: slower, but in a fraction of the memory.
     split_args="${split_args}"
-    if [ -e "${target_db}.idx" ]; then
-        index_bytes=\$(stat -Lc '%s' "${target_db}.idx")
+    # createindex writes <db>.idx, as one file or several (.idx.0, .idx.1, ...): count them all.
+    if compgen -G "${target_db}.idx*" > /dev/null; then
+        index_bytes=\$(stat -Lc '%s' ${target_db}.idx* | awk '{ total += \$1 } END { print total }')
+        # A split index (--format_mmseqs_split) is searched a piece at a time: it needs what it was built for.
+        if [ -s "${target_db}.dram_split_memory" ]; then
+            index_bytes=\$(cat "${target_db}.dram_split_memory")
+        fi
         if [ ${memory_bytes} -gt 0 ] && [ ${memory_bytes} -lt "\${index_bytes}" ]; then
-            echo "WARNING: ${target_db}.idx is \$((index_bytes / 1073741824)) GiB, but this task has ${task.memory}. Searching without the index (slower). Raise --max_memory above the index size to use it." >&2
+            echo "WARNING: ${target_db}.idx needs \$((index_bytes / 1073741824)) GiB, but this task has ${task.memory}. Searching without the index (slower). Raise --max_memory above that, or build a split index with --format_mmseqs_split." >&2
             rm -f -- ${target_db}.idx ${target_db}.idx.*
         else
             split_args=""

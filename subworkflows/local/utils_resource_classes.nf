@@ -63,10 +63,15 @@ def resourceClass(bytes) {
  * extra CPUs would only sit reserved.
  */
 def searchTarget(database) {
-    def index = database.isDirectory()
-        ? database.listFiles().findAll { it.isFile() && it.name.endsWith('.idx') }.max { it.size() }
-        : null
-    def bytes = index ? index.size() as long : resourceBytes(database)
+    // createindex writes <db>.idx, as one file or several (.idx.0, .idx.1, ...): total each database's.
+    def indexes = database.isDirectory()
+        ? database.listFiles().findAll { it.isFile() && it.name =~ /\.idx(\.|$)/ }.groupBy { it.name.replaceFirst(/\.idx(\..*)?$/, '') }
+        : [:]
+    def index = indexes.max { name, files -> files.sum { it.size() } }
+    // A split index (--format_mmseqs_split) records the memory it was built for.
+    def split_memory = index ? database.resolve(index.key + '.dram_split_memory') : null
+    def bytes = split_memory?.isFile() ? split_memory.text.trim() as long
+        : index ? index.value.sum { it.size() } as long : resourceBytes(database)
     // 4 GiB separates the seconds-long searches (MEROPS index 3.1 GiB, the HMM
     // sets under 100 MiB) from KOfam, VOG, Pfam, KEGG and UniRef.
     return [bytes: bytes, small: bytes < 4L * 1024L * 1024L * 1024L]

@@ -218,7 +218,23 @@ nextflow_function {
         }
         then {
             assert function.success
-            assert function.result == [bytes: 12L, small: true]
+            // every <db>.idx* file: the 12-byte .idx and its 2-byte .idx.index
+            assert function.result == [bytes: 14L, small: true]
+        }
+    }
+
+    test("Search target with a split index uses the memory it was built for") {
+        function "searchTarget"
+        when {
+            function {
+                """
+                input[0] = file("${projectDir}/subworkflows/local/tests/search_fixtures/mmseqs_split_db")
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == [bytes: 7L, small: true]
         }
     }
 

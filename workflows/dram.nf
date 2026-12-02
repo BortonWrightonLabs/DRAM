@@ -16,6 +16,7 @@ include { REFINE                 } from "../modules/local/refine/refine.nf"
 include { CAT_KEGG_PEP           } from "../modules/local/database/cat_kegg_pep.nf"
 include { FORMAT_KEGG_DB         } from "../modules/local/database/format_kegg_db.nf"
 include { MMSEQS_GPU_DATABASE    } from "../modules/local/database/mmseqs_gpu_database.nf"
+include { MMSEQS_SPLIT_INDEX     } from "../modules/local/database/mmseqs_split_index.nf"
 include { MERGE                  } from "../subworkflows/local/merge.nf"
 include { ANNOTATE               } from "../subworkflows/local/annotate.nf"
 include { QC                     } from "../subworkflows/local/qc.nf"
@@ -160,12 +161,19 @@ workflow DRAM {
     // Single step commands
     //
 
-    if (params.format_mmseqs_gpu) {
+    if (params.format_mmseqs_gpu || params.format_mmseqs_split) {
+        def step = params.format_mmseqs_gpu ? '--format_mmseqs_gpu' : '--format_mmseqs_split'
+        if (params.format_mmseqs_gpu && params.format_mmseqs_split) {
+            error("Choose one of --format_mmseqs_gpu and --format_mmseqs_split.")
+        }
         if (!params.mmseqs_db_path) {
-            error("--mmseqs_db_path is required with --format_mmseqs_gpu.")
+            error("--mmseqs_db_path is required with ${step}.")
         }
         if (!params.mmseqs_db_name) {
-            error("--mmseqs_db_name is required with --format_mmseqs_gpu.")
+            error("--mmseqs_db_name is required with ${step}.")
+        }
+        if (params.format_mmseqs_split && !params.mmseqs_split_memory) {
+            error("--mmseqs_split_memory is required with --format_mmseqs_split, for example '40.GB'.")
         }
         if (!(params.mmseqs_db_name ==~ /[A-Za-z0-9._-]+/)) {
             error("--mmseqs_db_name may contain only letters, numbers, periods, underscores, and hyphens.")
@@ -176,7 +184,11 @@ workflow DRAM {
             error("MMseqs database directory not found at ${params.mmseqs_db_path}.")
         }
 
-        MMSEQS_GPU_DATABASE(mmseqs_db_f, params.mmseqs_db_name)
+        if (params.format_mmseqs_gpu) {
+            MMSEQS_GPU_DATABASE(mmseqs_db_f, params.mmseqs_db_name)
+        } else {
+            MMSEQS_SPLIT_INDEX(mmseqs_db_f, params.mmseqs_db_name, nextflow.util.MemoryUnit.of(params.mmseqs_split_memory))
+        }
 
     } else if (params.format_kegg){
         if ( params.kegg_pep_root_dir ) {

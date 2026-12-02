@@ -173,6 +173,16 @@ The requests are set by `process_hmm_search` and `process_mmseqs_search` in `con
 
 MMseqs2 maps its whole index into memory, so the request follows the index: KEGG asks for about 206 GiB and UniRef about 411 GiB, so `--max_memory` has to be above that. MMseqs2 judges memory from the machine, not the job's limit, and with too little memory it stalls until the time limit instead of failing. So before searching, each MMseqs task checks its memory against the index. If the index doesn't fit, the task searches without it, with a warning in its log: DRAM passes `--split-memory-limit` from the task's memory and MMseqs2 builds its k-mer table in pieces that fit. That is slower but needs far less memory (KEGG peaked at 27–32 GB, UniRef at about 35 GB). On a machine smaller than the index, such as a laptop with the local executor, set `--max_memory` below the machine's memory: the request is capped there and the search takes this path. Searching without the index also makes sensitivity rounds (below) rebuild the k-mer table every round, so they only pay off with several genomes per search.
 
+To keep an index on such a machine, build a split one once. MMseqs2 then searches it a piece at a time, each piece within the memory you choose:
+
+```bash
+nextflow run BortonWrightonLabs/DRAM -profile singularity --format_mmseqs_split \
+    --mmseqs_db_path /path/to/databases/kegg --mmseqs_db_name kegg \
+    --mmseqs_split_memory '40.GB' --max_memory '54.GB' --outdir /path/to/databases
+```
+
+This writes `kegg_split/` in `--outdir`: links to the original database files, a new index about as large as the original, and a note of the memory it was built for. Point the database parameter at it (`--kegg_db /path/to/databases/kegg_split/`). Search tasks then request that memory, plus headroom for MMseqs2's own buffers, instead of the whole index, and use the index when they have at least that much. Keep the original database where it is: the links point to it.
+
 On a retry, search tasks grow only what ran out: memory doubles after exit code 137 (killed, usually out of memory), and time doubles after 140 or 143 (time limit). CPUs stay the same.
 
 With `--job_array_size`, Nextflow evaluates an array job's own request without task inputs, so search arrays ask for the `--max_cpus`, `--max_memory`, and `--max_time` caps. Each task inside the array still sizes itself.
