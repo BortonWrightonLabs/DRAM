@@ -165,7 +165,10 @@ Workload size is stored as per-sample channel metadata rather than re-read by ev
 
 | Processes | Small | Medium | Large |
 | --- | --- | --- | --- |
-| CALL_GENES, TRNA_SCAN, RRNA_SCAN, and QUAST | 4 CPUs, 12 GB, 4 hours | 6 CPUs, 36 GB, 8 hours | 24 CPUs, 200 GB, 168 hours |
+| CALL_GENES | 1 CPU, 4 GB, 1 hour + 15 minutes × `call_batch_size` | 1 CPU, 36 GB, 1 hour + 8 hours × `call_batch_size` | 1 CPU, 200 GB, 1 hour + 168 hours × `call_batch_size` |
+| TRNA_SCAN, RRNA_SCAN, and QUAST | 4 CPUs, 12 GB, 4 hours | 6 CPUs, 36 GB, 8 hours | 24 CPUs, 200 GB, 168 hours |
+
+Prodigal, which CALL_GENES runs, uses one CPU.
 
 ### Search resources
 

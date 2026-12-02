@@ -143,11 +143,18 @@ trace {{
         self.assertEqual(len(rows), 12)
         for row in rows:
             resource = (Path(row["workdir"]) / "test_resources.txt").read_text().strip()
-            expected_time = (
-                "8h"
-                if "_SMALL" in row["name"]
-                else ("16h" if "_MEDIUM" in row["name"] else "7d")
-            )
+            if "CALL_" in row["name"]:
+                expected_time = (
+                    "1h 30m"
+                    if "_SMALL" in row["name"]
+                    else ("17h" if "_MEDIUM" in row["name"] else "7d")
+                )
+            else:
+                expected_time = (
+                    "8h"
+                    if "_SMALL" in row["name"]
+                    else ("16h" if "_MEDIUM" in row["name"] else "7d")
+                )
             self.assertEqual(resource, f"1|1 GB|{expected_time}")
         result = self.run_nextflow("main.nf", *args, "-resume")
         self.assertEqual(result.returncode, 0, result.stdout)
