@@ -49,6 +49,7 @@ include { RUNDBCAN_EASYSUBSTRATE                        } from '../../modules/nf
 include { RUNDBCAN_CAZYMEANNOTATION                     } from '../../modules/nf-core/rundbcan/cazymeannotation/main'
 
 include {checkDBVersion                                 } from '../../subworkflows/local/utils_pipeline_setup.nf'
+include { resourceClass } from './utils_resource_classes.nf'
 
 // The MMseqs2 databases, by the name users type in --anno_dbs and the *_dbs
 // options. The GPU flags and the sensitivity-rounds check both read this.
@@ -248,9 +249,9 @@ workflow DB_SEARCH {
         if (params.save_cgc && call) {
             ch_dbcan_inputs = ch_called_proteins
                 .join(ch_gene_gff, by: [0])
-                .multiMap { name, called_proteins, _protein_bytes, gene_gff ->
+                .multiMap { name, called_proteins, protein_bytes, gene_gff ->
                     proteins:
-                        tuple([id: name], called_proteins)
+                        tuple([id: name, resource_class: resourceClass(protein_bytes)], called_proteins)
 
                     gff:
                         tuple([id: name], gene_gff, "prodigal")
@@ -267,9 +268,9 @@ workflow DB_SEARCH {
                 log.warn("dbCAN CGC can only be ran with raw fasta files and not already called genes due to input constraints, failling back to CAZyme Annotation")
             }
             ch_dbcan_inputs = ch_called_proteins
-                .multiMap { name, called_proteins, _protein_bytes->
+                .multiMap { name, called_proteins, protein_bytes ->
                     proteins:
-                        tuple([id: name], called_proteins)
+                        tuple([id: name, resource_class: resourceClass(protein_bytes)], called_proteins)
                 }
             RUNDBCAN_CAZYMEANNOTATION(
                 ch_dbcan_inputs.proteins,
