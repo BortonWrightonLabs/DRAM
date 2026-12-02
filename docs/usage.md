@@ -253,7 +253,7 @@ To retain size-based CPU/memory requests while changing only search wall time, u
 ```groovy
 process {
     withLabel: 'process_mmseqs_search' {
-        time = { (resource_class == 'small' ? 12.h : resource_class == 'medium' ? 24.h : 48.h) * params.search_batch_size * task.attempt }
+        time = { (1.h + (resource_class == 'small' ? 2.h : resource_class == 'medium' ? 4.h : 48.h) * params.search_batch_size) * task.attempt }
         // In a job array's own request task inputs are absent; read them with delegate.get('target') if you use them.
     }
 }
@@ -285,19 +285,19 @@ nextflow -c cluster.config,databases.config,resources.config config /path/to/DRA
 
 This checks config loading but does not validate every selector against running tasks or apply a run's `-params-file`. Check actual CPU/memory/time requests in the execution trace and the task's `work/.../.command.run` submission script after a small run.
 
-## Optional gene-calling and RNA batching
+## Gene-calling and RNA batching
 
-`--call_batch_size 10` runs Prodigal sequentially for up to ten input FASTAs in one CALL_GENES task. `--rna_batch_size 10` similarly groups up to ten FASTAs per task, but tRNAscan-SE and Barrnap still run in separate tasks. Both parameters default to `1`, which preserves one task per input and streams inputs as they become ready.
+`--call_batch_size` runs Prodigal sequentially for up to that many input FASTAs in one CALL_GENES task. `--rna_batch_size` similarly groups FASTAs per task, but tRNAscan-SE and Barrnap still run in separate tasks. Set either to `1` for one task per input, which streams inputs as they become ready.
 
-`--call_batch_max_size '1.GB'` and `--rna_batch_max_size '1.GB'` set the largest individual FASTA allowed to join the corresponding batch. An input above its limit runs alone. Inputs at or below the limit may be grouped up to the configured batch size even when their combined size exceeds the limit. A batch's resource class is the class of its largest member.
+`--call_batch_max_size` and `--rna_batch_max_size` set the largest individual FASTA allowed to join the corresponding batch. An input above its limit runs alone. Inputs at or below the limit may be grouped up to the configured batch size even when their combined size exceeds the limit. A batch's resource class is the class of its largest member.
 
-When either batch size is greater than one, that stage waits for all its inputs and sorts them by sample name to produce deterministic batches. Wall time is multiplied by the configured batch capacity and then limited by `max_time`; CPU and memory are not multiplied. Outputs are restored to the existing per-sample channels and filenames.
+When either batch size is greater than one, that stage waits for all its inputs and sorts them by sample name to produce deterministic batches. Wall time is a fixed base plus a per-input rate times the configured batch size (see `conf/base.config`), then limited by `max_time`; CPU and memory are not multiplied. Outputs are restored to the existing per-sample channels and filenames.
 
-## Optional search batching
+## Search batching
 
-`--search_batch_size 10` puts up to ten inputs against one database in a single task. The default, `1`, runs one task per input per database and streams inputs as they become ready. HMM searches run one after another inside the task. MMseqs searches run once for the whole batch: the inputs' proteins form one query database, so the target database is loaded once, and hits are split back to each input. MMseqs E-values depend only on the target database, so each input gets the same hits it would alone. Every input keeps its own gene locations and output filenames.
+`--search_batch_size` puts up to that many inputs against one database in a single task. `1` runs one task per input per database and streams inputs as they become ready. HMM searches run one after another inside the task. MMseqs searches run once for the whole batch: the inputs' proteins form one query database, so the target database is loaded once, and hits are split back to each input. MMseqs E-values depend only on the target database, so each input gets the same hits it would alone. Every input keeps its own gene locations and output filenames.
 
-`--search_batch_max_size '1.GB'` (the default) is the largest individual query input allowed to join a batch. Inputs at or below the limit can be grouped up to `search_batch_size`, regardless of their combined size. An input above the limit runs alone. Database size is never considered. These options affect HMM and MMseqs searches only.
+`--search_batch_max_size` is the largest individual query input allowed to join a batch. Inputs at or below the limit can be grouped up to `search_batch_size`, regardless of their combined size. An input above the limit runs alone. Database size is never considered. These options affect HMM and MMseqs searches only.
 
 When batching is enabled, each database workflow waits for its input channel to finish and sorts by sample name before packing. This makes batch membership independent of task completion order, at the cost of delaying searches until all queries are ready. A batch's resource class comes from its largest individual protein query, whose size was measured once before database fan-out. The combined size of the batch, database size, and generated MMseqs index size do not affect its class; the database sets the rest of the request (see [Search resources](#search-resources)).
 
@@ -314,7 +314,7 @@ nextflow run BortonWrightonLabs/DRAM -r dev \
 
 Here each array contains up to 100 tasks, and each task searches up to ten inputs. Arrays still contain independently scheduled tasks; batching reduces the number of tasks themselves.
 
-For every batching option, Nextflow caches and retries an entire batch task. A failed member fails the task, and retrying it repeats the other members too; retries occur only when the configured error strategy permits them. Changing the input set or batching parameters can change membership and reduce cache reuse. Per-sample output channels and published filenames are preserved. Start with small batches and increase them only when scheduler overhead is a demonstrated problem.
+For every batching option, Nextflow caches and retries an entire batch task. A failed member fails the task, and retrying it repeats the other members too; retries occur only when the configured error strategy permits them. Changing the input set or batching parameters can change membership and reduce cache reuse. Per-sample output channels and published filenames are preserved. Larger batches cut per-task scheduler overhead but run fewer tasks in parallel, which slows small runs.
 
 ## Optional MMseqs2 sensitivity rounds
 
