@@ -39,10 +39,7 @@ process MMSEQS_SPLIT_INDEX {
         esac
     done
 
-    # set -e stops here if createindex fails; which files it writes is MMseqs2's business.
-    mmseqs createindex "\${output_dir}/${db_name}.mmsdb" mmseqs_tmp --split-memory-limit ${split_mb}M --threads ${task.cpus}
-
-    # DRAM's own note, outside MMseqs2's file names: searches need this, not the whole index (mmseqs_search.nf).
-    echo ${split_memory.toBytes()} > "\${output_dir}/${db_name}.mmsdb.dram_split_memory"
+    # Searches size themselves from the index's own entry list (indexMemory() in utils_resource_classes.nf).
+    mmseqs createindex "\${output_dir}/${db_name}.mmsdb" mmseqs_tmp --split-memory-limit ${split_mb}M --threads ${task.cpus} ${task.ext.args ?: ''}
     """
 }

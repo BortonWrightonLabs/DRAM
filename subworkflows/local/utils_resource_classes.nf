@@ -56,23 +56,61 @@ def resourceClass(bytes) {
 }
 
 /*
+ * Memory one search needs from an MMseqs2 index, given its `<db>.idx.index`.
+ * A split index (createindex --split-memory-limit or --split) holds several
+ * chunks of the k-mer table; a search holds the shared entries plus one chunk.
+ * An unsplit index comes out as its whole size.
+ *
+ * The .idx.index layout is MMseqs2's documented database index (ID, offset,
+ * length per line), but these are observed in MMseqs2 18, not documented.
+ * tests/split_index.nf.test checks them on a real index and fails if they change:
+ * - chunk-specific entries repeat as id + 1000 * chunk;
+ * - offsets run across the data pieces (<db>.idx, or .idx.0, .idx.1, ...) in order;
+ * - the length column keeps only the low 32 bits, so sizes come from the gap to the next offset;
+ * - entries can point at the same bytes, which are counted once.
+ * Anything unexpected falls back to the whole index, which asks for too much, not too little.
+ */
+def indexMemory(index) {
+    def data = index.name - ~/\.index$/
+    def pieces = index.parent.listFiles().findAll { it.isFile() && (it.name == data || it.name ==~ /${java.util.regex.Pattern.quote(data)}\.\d+/) }
+    long total = pieces.sum(0L) { it.size() } as long
+    try {
+        def entries = index.readLines().findAll { it }.collect { line ->
+            def fields = line.split('\t')
+            [id: fields[0] as long, offset: fields[1] as long]
+        }
+        def offsets = (entries*.offset as Set).sort() + [total]
+        def span = [offsets[0..-2], offsets[1..-1]].transpose().collectEntries { start, end -> [(start): end - start] }
+        def chunked = entries.findAll { it.id >= 1000 }.collect { it.id % 1000 } as Set
+        long shared = 0L
+        def chunks = [:].withDefault { 0L }
+        entries.unique { it.offset }.each {
+            if (chunked.contains(it.id % 1000)) {
+                chunks[it.id.intdiv(1000)] += span[it.offset]
+            } else {
+                shared += span[it.offset]
+            }
+        }
+        long needed = shared + (chunks.values().max() ?: 0L)
+        return needed > 0 && needed <= total ? needed : total
+    } catch (Exception e) {
+        return total
+    }
+}
+
+/*
  * Size of a search target, for sizing search tasks by database rather than
- * only by genome. `bytes` is what the search has to hold: an MMseqs2
- * database's `.idx` when it has one (MMseqs2 maps the whole index), otherwise
- * the whole database. `small` marks databases whose searches take seconds, so
- * extra CPUs would only sit reserved.
+ * only by genome. `bytes` is what one search has to hold: for an MMseqs2
+ * database with an index, the index (one chunk of it, if split: indexMemory);
+ * otherwise the whole database. `indexed` says whether there is an index.
+ * `small` marks databases whose searches take seconds, so extra CPUs would only sit reserved.
  */
 def searchTarget(database) {
-    // createindex writes <db>.idx, as one file or several (.idx.0, .idx.1, ...): total each database's.
     def indexes = database.isDirectory()
-        ? database.listFiles().findAll { it.isFile() && it.name =~ /\.idx(\.|$)/ }.groupBy { it.name.replaceFirst(/\.idx(\..*)?$/, '') }
-        : [:]
-    def index = indexes.max { name, files -> files.sum { it.size() } }
-    // A split index (--format_mmseqs_split) records the memory it was built for.
-    def split_memory = index ? database.resolve(index.key + '.dram_split_memory') : null
-    def bytes = split_memory?.isFile() ? split_memory.text.trim() as long
-        : index ? index.value.sum { it.size() } as long : resourceBytes(database)
+        ? database.listFiles().findAll { it.isFile() && it.name.endsWith('.idx.index') }
+        : []
+    def bytes = indexes ? indexes.collect { indexMemory(it) }.max() as long : resourceBytes(database)
     // 4 GiB separates the seconds-long searches (MEROPS index 3.1 GiB, the HMM
     // sets under 100 MiB) from KOfam, VOG, Pfam, KEGG and UniRef.
-    return [bytes: bytes, small: bytes < 4L * 1024L * 1024L * 1024L]
+    return [bytes: bytes, indexed: !indexes.isEmpty(), small: bytes < 4L * 1024L * 1024L * 1024L]
 }

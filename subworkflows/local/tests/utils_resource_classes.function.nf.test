@@ -218,12 +218,11 @@ nextflow_function {
         }
         then {
             assert function.success
-            // every <db>.idx* file: the 12-byte .idx and its 2-byte .idx.index
-            assert function.result == [bytes: 14L, small: true]
+            assert function.result == [bytes: 12L, indexed: true, small: true]
         }
     }
 
-    test("Search target with a split index uses the memory it was built for") {
+    test("Search target with a split index needs the shared entries and the largest chunk") {
         function "searchTarget"
         when {
             function {
@@ -234,7 +233,8 @@ nextflow_function {
         }
         then {
             assert function.success
-            assert function.result == [bytes: 7L, small: true]
+            // 70 bytes in two pieces: shared 20 (entry 7 shares entry 5's bytes), chunks 20 and 30
+            assert function.result == [bytes: 50L, indexed: true, small: true]
         }
     }
 
@@ -249,7 +249,7 @@ nextflow_function {
         }
         then {
             assert function.success
-            assert function.result == [bytes: 5L, small: true]
+            assert function.result == [bytes: 5L, indexed: false, small: true]
         }
     }
 }

@@ -40,8 +40,16 @@ process MMSEQS_SEARCH {
     }
     def target_db = db_name == 'pfam' ? "${db_name}.mmspro" : "${db_name}.mmsdb"
     def memory_bytes = task.memory ? task.memory.toBytes() : 0L
-    // Without an index, MMseqs2 builds one in memory; this lets it split the target to fit.
-    def split_args = memory_bytes ? "--split-memory-limit ${(long) (memory_bytes * 0.8 / (1024 * 1024))}M" : ''
+    // MMseqs2 sizes itself from the machine's RAM, not this job's limit. With an index bigger than
+    // the job it thrashes until the time limit instead of failing, and --split-memory-limit can't
+    // prevent that (the index's own split wins). So use the index only if this task holds what one
+    // search needs (searchTarget(): the index, or one chunk of a split index). Otherwise ignore it
+    // (MMSEQS_IGNORE_INDEX, documented) and let MMseqs2 build its k-mer table in pieces that fit.
+    def use_index = target.indexed && memory_bytes >= (target.bytes as long)
+    def split_args = memory_bytes && !use_index ? "--split-memory-limit ${(long) (memory_bytes * 0.8 / (1024 * 1024))}M" : ''
+    def ignore_index = target.indexed && !use_index ? """
+    echo "WARNING: one search of ${target_db}'s index needs ${((target.bytes as long) / 1073741824).round(1)} GiB, but this task has ${task.memory}. Searching without the index (slower). Raise --max_memory, or build a split index with --format_mmseqs_split." >&2
+    export MMSEQS_IGNORE_INDEX=1""" : ''
     def descriptions = sample_names.withIndex().collect { input_fasta, index ->
         """
     if [ ! -s "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" ]; then
@@ -56,27 +64,7 @@ process MMSEQS_SEARCH {
     ln -s ${mmseqs_database}/* ./
     mkdir -p mmseqs_out/tmp
 
-    # MMseqs2 sizes itself from the machine's RAM, not this job's limit. With an
-    # index bigger than the job it thrashes until the time limit instead of
-    # failing, and --split-memory-limit can't prevent that: the index's stored
-    # split wins. So when the index doesn't fit, unlink it here (the work
-    # directory holds only symlinks) and let MMseqs2 build its k-mer table in
-    # pieces that fit: slower, but in a fraction of the memory.
-    split_args="${split_args}"
-    # createindex writes <db>.idx, as one file or several (.idx.0, .idx.1, ...): count them all.
-    if compgen -G "${target_db}.idx*" > /dev/null; then
-        index_bytes=\$(stat -Lc '%s' ${target_db}.idx* | awk '{ total += \$1 } END { print total }')
-        # A split index (--format_mmseqs_split) is searched a piece at a time: it needs what it was built for.
-        if [ -s "${target_db}.dram_split_memory" ]; then
-            index_bytes=\$(cat "${target_db}.dram_split_memory")
-        fi
-        if [ ${memory_bytes} -gt 0 ] && [ ${memory_bytes} -lt "\${index_bytes}" ]; then
-            echo "WARNING: ${target_db}.idx needs \$((index_bytes / 1073741824)) GiB, but this task has ${task.memory}. Searching without the index (slower). Raise --max_memory above that, or build a split index with --format_mmseqs_split." >&2
-            rm -f -- ${target_db}.idx ${target_db}.idx.*
-        else
-            split_args=""
-        fi
-    fi
+${ignore_index}
 
     # One query database for the whole batch. E-values depend only on the
     # target, so hits match per-sample searches; qsetid maps them back.
@@ -84,7 +72,7 @@ process MMSEQS_SEARCH {
     printf '%s\\n' ${sample_names.join(' ')} > batch_samples.txt
 
     if [ "${db_name}" != "pfam" ]; then
-        mmseqs search query.mmsdb ${db_name}.mmsdb mmseqs_out/hits.mmsdb mmseqs_out/tmp --threads ${task.cpus} \${split_args} ${rounds_args} ${task.ext.args ?: ''}
+        mmseqs search query.mmsdb ${db_name}.mmsdb mmseqs_out/hits.mmsdb mmseqs_out/tmp --threads ${task.cpus} ${split_args} ${rounds_args} ${task.ext.args ?: ''}
 
         # Filter to only hits with minimum bit score
         mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score_threshold} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
@@ -98,7 +86,7 @@ process MMSEQS_SEARCH {
         mmseqs rmdb mmseqs_out/best.mmsdb
     else
         # Profile search
-        mmseqs search query.mmsdb ${db_name}.mmspro mmseqs_out/hits.mmsdb mmseqs_out/tmp -k 5 -s 7 --threads ${task.cpus} \${split_args}
+        mmseqs search query.mmsdb ${db_name}.mmspro mmseqs_out/hits.mmsdb mmseqs_out/tmp -k 5 -s 7 --threads ${task.cpus} ${split_args}
         mmseqs convertalis query.mmsdb ${db_name}.mmspro mmseqs_out/hits.mmsdb mmseqs_out/batch_hits.tsv --threads ${task.cpus} --format-mode 4 --format-output "qsetid,query,target,fident,alnlen,mismatch,gapopen,qstart,qend,tstart,tend,evalue,bits,theader"
         mmseqs rmdb mmseqs_out/hits.mmsdb
     fi
