@@ -723,35 +723,33 @@
                 "call_batch_size": {
                     "type": "integer",
                     "minimum": 1,
-                    "default": 1,
+                    "default": 10,
                     "hidden": true,
                     "description": "Maximum FASTA inputs processed sequentially per CALL_GENES task. 1 disables batching."
                 },
                 "call_batch_max_size": {
                     "type": "string",
-                    "default": "1.GB",
                     "pattern": "^[1-9][0-9]*\\.?\\s*(K|M|G|T)?B$",
                     "hidden": true,
-                    "description": "Largest individual FASTA that may join a CALL_GENES batch. Larger inputs run alone; combined batch size is ignored."
+                    "description": "Largest individual FASTA that may join a CALL_GENES batch. Larger inputs run alone; combined batch size is ignored. Defaults to --resource_class_small_max_size."
                 },
                 "rna_batch_size": {
                     "type": "integer",
                     "minimum": 1,
-                    "default": 1,
+                    "default": 10,
                     "hidden": true,
                     "description": "Maximum FASTA inputs processed sequentially per tRNA or rRNA scan task. 1 disables batching."
                 },
                 "rna_batch_max_size": {
                     "type": "string",
-                    "default": "1.GB",
                     "pattern": "^[1-9][0-9]*\\.?\\s*(K|M|G|T)?B$",
                     "hidden": true,
-                    "description": "Largest individual FASTA that may join an RNA-scan batch. Larger inputs run alone; combined batch size is ignored."
+                    "description": "Largest individual FASTA that may join an RNA-scan batch. Larger inputs run alone; combined batch size is ignored. Defaults to --resource_class_small_max_size."
                 },
                 "search_batch_size": {
                     "type": "integer",
                     "minimum": 1,
-                    "default": 1,
+                    "default": 10,
                     "hidden": true,
                     "description": "Maximum inputs searched against one database per HMM/MMseqs task (HMM: one after another; MMseqs: one combined search). 1 disables batching. Can be combined with job arrays."
                 },
