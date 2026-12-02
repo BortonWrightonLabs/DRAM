@@ -181,7 +181,9 @@ nextflow run BortonWrightonLabs/DRAM -profile singularity --format_mmseqs_split 
     --mmseqs_split_memory '40.GB' --max_memory '54.GB' --outdir /path/to/databases
 ```
 
-This writes `kegg_split/` in `--outdir`: links to the original database files and a new index about as large as the original. Point the database parameter at it (`--kegg_db /path/to/databases/kegg_split/`). DRAM reads from the index how much memory one chunk needs, so search tasks request that, plus headroom for MMseqs2's own buffers, instead of the whole index. This also works for an index you split yourself with `mmseqs createindex --split-memory-limit`. Keep the original database where it is: the links point to it.
+This writes `kegg_split/` in `--outdir`: links to the original database files and a new index about as large as the original. Point the database parameter at it (`--kegg_db /path/to/databases/kegg_split/`). DRAM reads from the index how much memory one chunk needs, so search tasks request that, plus headroom for MMseqs2's own buffers, instead of the whole index. This also works for an index you split yourself with `mmseqs createindex --split-memory-limit`. `--format_kegg` takes `--mmseqs_split_memory` too, to build KEGG with a split index in one step.
+
+To save space, `kegg_split/` holds symbolic links to the original database's files rather than copies. If either folder is moved, or the original deleted, copy the linked files into `kegg_split/` or update the links.
 
 On a retry, search tasks grow only what ran out: memory doubles after exit code 137 (killed, usually out of memory), and time doubles after 140 or 143 (time limit). CPUs stay the same.
 

@@ -16,7 +16,7 @@ include { REFINE                 } from "../modules/local/refine/refine.nf"
 include { CAT_KEGG_PEP           } from "../modules/local/database/cat_kegg_pep.nf"
 include { FORMAT_KEGG_DB         } from "../modules/local/database/format_kegg_db.nf"
 include { MMSEQS_GPU_DATABASE    } from "../modules/local/database/mmseqs_gpu_database.nf"
-include { MMSEQS_SPLIT_INDEX     } from "../modules/local/database/mmseqs_split_index.nf"
+include { MMSEQS_INDEX           } from "../modules/local/database/mmseqs_index.nf"
 include { MERGE                  } from "../subworkflows/local/merge.nf"
 include { ANNOTATE               } from "../subworkflows/local/annotate.nf"
 include { QC                     } from "../subworkflows/local/qc.nf"
@@ -187,7 +187,8 @@ workflow DRAM {
         if (params.format_mmseqs_gpu) {
             MMSEQS_GPU_DATABASE(mmseqs_db_f, params.mmseqs_db_name)
         } else {
-            MMSEQS_SPLIT_INDEX(mmseqs_db_f, params.mmseqs_db_name, nextflow.util.MemoryUnit.of(params.mmseqs_split_memory))
+            // links to the original files: an index needs its database beside it, and this saves the space
+            MMSEQS_INDEX(mmseqs_db_f, params.mmseqs_db_name, "${params.mmseqs_db_name}_split", nextflow.util.MemoryUnit.of(params.mmseqs_split_memory), false)
         }
 
     } else if (params.format_kegg){
@@ -206,6 +207,9 @@ workflow DRAM {
 
         kegg_download_date = params.kegg_download_date ?: ""
         FORMAT_KEGG_DB( kegg_pep_f, kegg_kff_f, kegg_download_date )
+        // copies, not links: FORMAT_KEGG_DB's files are in its work directory. Split if --mmseqs_split_memory is set.
+        MMSEQS_INDEX( FORMAT_KEGG_DB.out.kegg_database, 'kegg', 'kegg',
+            params.mmseqs_split_memory ? nextflow.util.MemoryUnit.of(params.mmseqs_split_memory) : null, true )
 
     } else if (params.merge_annotations){
         MERGE()

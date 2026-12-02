@@ -51,7 +51,7 @@
                 },
                 "format_kegg": {
                     "type": "boolean",
-                    "description": "Format KEGG database for use in DRAM. Standalone operation, will exit after completion."
+                    "description": "Format KEGG database for use in DRAM. With --mmseqs_split_memory, its index is split for machines with less memory. Standalone operation, will exit after completion."
                 },
                 "format_mmseqs_gpu": {
                     "type": "boolean",
@@ -59,7 +59,7 @@
                 },
                 "format_mmseqs_split": {
                     "type": "boolean",
-                    "description": "Build a split index for an existing protein MMseqs database, for searches on machines with less memory than its full index. Standalone operation."
+                    "description": "Build a split index for an existing protein MMseqs database, for searches on machines with less memory than its full index. Writes <name>_split/, which links to the original database files. Standalone operation."
                 }
             }
         },
@@ -678,7 +678,7 @@
                 "mmseqs_split_memory": {
                     "type": "string",
                     "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
-                    "description": "Memory one piece of the split index may use, for example '40.GB'. Searches whose task memory is at least this use the index; smaller tasks search without it."
+                    "description": "Memory each chunk of a split index may use, for example '40.GB', with --format_mmseqs_split or --format_kegg. A search also holds the parts every chunk shares, so it can need more: DRAM reads that from the index."
                 }
             }
         },
