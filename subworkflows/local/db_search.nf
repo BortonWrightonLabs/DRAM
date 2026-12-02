@@ -67,6 +67,20 @@ def parseDbList(value) {
     (value?.tokenize(',')?.collect { db -> db.trim().toLowerCase() } ?: []).findAll { db -> db && db != 'none' }
 }
 
+// Unknown names in the *_dbs options stop the run. Called from PIPELINE_INITIALISATION, before any
+// input is read: an error raised once channels are running can be hidden by another one.
+def checkSearchDbOptions() {
+    [
+        ['--mmseqs_sensitivity_rounds_dbs', params.mmseqs_sensitivity_rounds_dbs, mmseqsDatabases()],
+        ['--hmm_strict_filters_dbs', params.hmm_strict_filters_dbs, hmmDatabases()],
+    ].each { option, value, valid ->
+        def unknown = parseDbList(value) - valid
+        if (unknown) {
+            error("${option}: unknown database(s) ${unknown.join(', ')}. Valid names: ${valid.join(', ')}, or none.")
+        }
+    }
+}
+
 // The MMseqs2 databases this run searches on GPU. Pfam has no GPU database.
 def mmseqsGpuDatabases() {
     workflow.profile.contains('gpu') ? mmseqsDatabases() - 'pfam' - parseDbList(params.mmseqs_gpu_exclude_dbs) : []
@@ -162,10 +176,6 @@ workflow DB_SEARCH {
     gpu_dbs = mmseqsGpuDatabases()
     // MM 10: opt-in sensitivity rounds for the listed CPU MMseqs2 searches.
     rounds_dbs = parseDbList(params.mmseqs_sensitivity_rounds_dbs)
-    unknown_rounds_dbs = rounds_dbs - mmseqsDatabases()
-    if (unknown_rounds_dbs) {
-        error("--mmseqs_sensitivity_rounds_dbs: unknown database(s) ${unknown_rounds_dbs.join(', ')}. Valid names: ${mmseqsDatabases().join(', ')}, or none.")
-    }
     rounds_searched = []
     // Whether a CPU search runs in rounds (flags: ext.sensitivity_rounds_args in
     // conf/modules.config). Records each one, so the rest can be warned about below.
@@ -175,10 +185,6 @@ workflow DB_SEARCH {
     }
     // HM 06: opt-in stricter HMMER filters for the listed HMM searches.
     filters_dbs = parseDbList(params.hmm_strict_filters_dbs)
-    unknown_filters_dbs = filters_dbs - hmmDatabases()
-    if (unknown_filters_dbs) {
-        error("--hmm_strict_filters_dbs: unknown database(s) ${unknown_filters_dbs.join(', ')}. Valid names: ${hmmDatabases().join(', ')}, or none.")
-    }
     filters_searched = []
     // Whether an HMM search uses stricter filters (ext.strict_filters_args in
     // conf/modules.config). Records each one, so the rest can be warned about below.
