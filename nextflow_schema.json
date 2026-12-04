@@ -725,7 +725,7 @@
                     "minimum": 1,
                     "default": 10,
                     "hidden": true,
-                    "description": "Maximum FASTA inputs processed sequentially per CALL_GENES task. 1 disables batching."
+                    "description": "Maximum FASTA inputs processed sequentially per CALL_GENES task. Fewer for small runs (at least this many batches until one input each). 1 disables batching."
                 },
                 "call_batch_max_size": {
                     "type": "string",
@@ -738,7 +738,7 @@
                     "minimum": 1,
                     "default": 10,
                     "hidden": true,
-                    "description": "Maximum FASTA inputs processed sequentially per tRNA or rRNA scan task. 1 disables batching."
+                    "description": "Maximum FASTA inputs processed sequentially per tRNA or rRNA scan task. Fewer for small runs (at least this many batches until one input each). 1 disables batching."
                 },
                 "rna_batch_max_size": {
                     "type": "string",
@@ -751,7 +751,7 @@
                     "minimum": 1,
                     "default": 10,
                     "hidden": true,
-                    "description": "Maximum inputs searched against one database per HMM/MMseqs task (HMM: one after another; MMseqs: one combined search). 1 disables batching. Can be combined with job arrays."
+                    "description": "Maximum inputs searched against one database per HMM/MMseqs task (HMM: one after another; MMseqs: one combined search). Fewer for small runs (at least this many batches until one input each). 1 disables batching. Can be combined with job arrays."
                 },
                 "search_batch_max_size": {
                     "type": "string",

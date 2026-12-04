@@ -12,6 +12,8 @@ def validateBatchOptions(int batch_size, long max_input_bytes, String input_kind
     }
 }
 
+def ceilDiv(int a, int b) { (a + b - 1).intdiv(b) }
+
 // Pack prepared records deterministically. The final record item must be the
 // input's byte size; the supplied factory controls the resulting tuple shape.
 def packBatches(records, int batch_size, long max_input_bytes,
@@ -25,7 +27,15 @@ def packBatches(records, int batch_size, long max_input_bytes,
     def sorted = records.sort(false) { a, b -> a[0].toString() <=> b[0].toString() }
     def batchable = sorted.findAll { (it[-1] as long) <= max_input_bytes }
     def oversized = sorted.findAll { (it[-1] as long) > max_input_bytes }
-    def batches = batchable.collate(batch_size).collect { batch_factory.call(it) }
+    // Small runs get smaller batches, so their tasks still run side by side: up to
+    // batch_size inputs per batch, but at least batch_size batches until that means
+    // one input each (below batch_size^2 inputs). Inputs are split evenly.
+    def n = batchable.size()
+    def per_batch = Math.max(1, Math.min(batch_size, ceilDiv(n, batch_size)))
+    def count = ceilDiv(n, per_batch)
+    def batches = (0..<count).collect { i ->
+        batch_factory.call(batchable.subList(ceilDiv(i * n, count), ceilDiv((i + 1) * n, count)))
+    }
     batches.addAll(oversized.collect { batch_factory.call([it]) })
     return batches
 }
