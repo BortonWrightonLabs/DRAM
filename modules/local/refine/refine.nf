@@ -18,7 +18,7 @@ process REFINE {
     path( common_rules_tsv )
 
     output:
-    path( "{SUMMARIZE,VISUALIZE,TRAITS}/**" ), emit: outputs
+    path( "{SUMMARIZE,VISUALIZE}/**" ), emit: outputs
 
     script:
     def args = task.ext.args ?: ''
@@ -43,5 +43,11 @@ process REFINE {
     for refinement in out/*; do
         mv "\$refinement" "\$(basename "\$refinement" | tr a-z A-Z)"
     done
+    # Traits are both a summary and a visualization: publish a copy under each
+    if [ -d TRAITS ]; then
+        mkdir -p SUMMARIZE VISUALIZE
+        cp -r TRAITS SUMMARIZE/TRAITS
+        mv TRAITS VISUALIZE/TRAITS
+    fi
     """
 }

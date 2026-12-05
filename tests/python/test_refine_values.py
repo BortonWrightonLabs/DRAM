@@ -39,7 +39,8 @@ def test_current_and_refine_layouts_give_the_same_values(tmp_path):
         "gene_id\tgene_description\trule\tmodule\tgroup\tsheet\tg1\tg2\n"
         "Ala (CGC)\tt\tr\ttRNAs\tx\tgut\t0\t1\nK00001\td\tr\tm2\tx\tgut\t2\t0\n",
     )
-    write(refine / "TRAITS/df_vertical_genome.tsv", VERTICAL)
+    write(refine / "SUMMARIZE/TRAITS/df_vertical_genome.tsv", VERTICAL)
+    write(refine / "VISUALIZE/TRAITS/df_vertical_genome.tsv", VERTICAL)
     write(refine / "VISUALIZE/ag/df_vertical_genome.tsv", COVERAGE)
 
     values = refine_values.extract(today)
