@@ -33,13 +33,16 @@
                 "ANNOTATE/collected_rrnas.tsv",
                 "ANNOTATE/raw-annotations.tsv",
                 "ANNOTATE/raw_rrna_scan.tsv",
+                "SUMMARIZE/TRAITS/df_genome.tsv",
+                "SUMMARIZE/TRAITS/df_vertical_genome.tsv",
+                "SUMMARIZE/TRAITS/heatmap_genome_presence_coverage.html",
                 "SUMMARIZE/ecosystem_summary.tsv",
                 "SUMMARIZE/ecosystem_summary.xlsx",
                 "SUMMARIZE/topic_summary.tsv",
                 "SUMMARIZE/topic_summary.xlsx",
-                "TRAITS/df_genome.tsv",
-                "TRAITS/df_vertical_genome.tsv",
-                "TRAITS/heatmap_genome_presence_coverage.html",
+                "VISUALIZE/TRAITS/df_genome.tsv",
+                "VISUALIZE/TRAITS/df_vertical_genome.tsv",
+                "VISUALIZE/TRAITS/heatmap_genome_presence_coverage.html",
                 "VISUALIZE/default/df_genome.tsv",
                 "VISUALIZE/default/df_vertical_genome.tsv",
                 "VISUALIZE/default/heatmap_genome_presence_coverage.html"
@@ -232,31 +235,7 @@
                 "ANNOTATE/raw_rrna_scan.tsv": [
 
                 ],
-                "SUMMARIZE/ecosystem_summary.tsv": {
-                    "rows": 4851,
-                    "counted": [
-                        "K00441\t1\t0",
-                        "K00441\t1\t0",
-                        "K00441\t1\t0",
-                        "K00441\t1\t0",
-                        "K14127\t1\t0",
-                        "K14127\t1\t0",
-                        "K14127\t1\t0",
-                        "K14127\t1\t0"
-                    ]
-                },
-                "SUMMARIZE/topic_summary.tsv": {
-                    "rows": 6819,
-                    "counted": [
-                        "FbpC-iron_uptake_ATPase-rep\t0\t1",
-                        "K00441\t1\t0",
-                        "K01990 | 3.A.1.105.17_P36879 | 3.A.1.132.1_O30489 | 3.A.1.142.1_Q8DNB9 | 3.A.1.143.1_P55339\t0\t1",
-                        "K03388\t1\t0",
-                        "K08264\t1\t0",
-                        "K14127\t1\t0"
-                    ]
-                },
-                "TRAITS/df_genome.tsv": [
+                "SUMMARIZE/TRAITS/df_genome.tsv": [
                     "[OWC_0000:false, OWC_0001:false, long_name:CO2-fixation, name:CO2-fixation, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:aerobic, name:aerobic, topic_ecosystem:traits]",
@@ -281,7 +260,104 @@
                     "[OWC_0000:false, OWC_0001:false, long_name:sulfate-reduction, name:sulfate-reduction, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:sulfur-oxidizer, name:sulfur-oxidizer, topic_ecosystem:traits]"
                 ],
-                "TRAITS/df_vertical_genome.tsv": [
+                "SUMMARIZE/TRAITS/df_vertical_genome.tsv": [
+                    "[gene_ids_present:, genome:OWC_0000, long_name:CO2-fixation, name:CO2-fixation, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:aerobic, name:aerobic, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:aerobic-ammonia-oxidizer, name:aerobic-ammonia-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:aerobic-methanotroph, name:aerobic-methanotroph, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:ammonia-or-methane-oxidizer, name:ammonia-or-methane-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:anaerobic-ammonium-oxidation, name:anaerobic-ammonium-oxidation, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:comammox, name:comammox, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:dissimilatory-nitrate-reduction-to-ammonium (partial or full), name:dissimilatory-nitrate-reduction-to-ammonium (partial or full), present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:dissimilatory-nitrogen-reduction, name:dissimilatory-nitrogen-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:hydrogen-metabolism, name:hydrogen-metabolism, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:iron-oxidation, name:iron-oxidation, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:iron-reduction, name:iron-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:methanogen or ANME, name:methanogen or ANME, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:microaerophillic, name:microaerophillic, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:nitrite-oxidizer, name:nitrite-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:nitrite-oxidizer-or-nitrate-reducer, name:nitrite-oxidizer-or-nitrate-reducer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:nitrogen-fixer, name:nitrogen-fixer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:non-sulfate-sulfur-reduction, name:non-sulfate-sulfur-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:obligate-fermenter, name:obligate-fermenter, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:phototroph, name:phototroph, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:sulfate-reduction, name:sulfate-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:sulfur-oxidizer, name:sulfur-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:CO2-fixation, name:CO2-fixation, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:aerobic, name:aerobic, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:aerobic-ammonia-oxidizer, name:aerobic-ammonia-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:aerobic-methanotroph, name:aerobic-methanotroph, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:ammonia-or-methane-oxidizer, name:ammonia-or-methane-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:anaerobic-ammonium-oxidation, name:anaerobic-ammonium-oxidation, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:comammox, name:comammox, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:dissimilatory-nitrate-reduction-to-ammonium (partial or full), name:dissimilatory-nitrate-reduction-to-ammonium (partial or full), present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:dissimilatory-nitrogen-reduction, name:dissimilatory-nitrogen-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:hydrogen-metabolism, name:hydrogen-metabolism, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:iron-oxidation, name:iron-oxidation, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:iron-reduction, name:iron-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:methanogen or ANME, name:methanogen or ANME, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:microaerophillic, name:microaerophillic, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:nitrite-oxidizer, name:nitrite-oxidizer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:nitrite-oxidizer-or-nitrate-reducer, name:nitrite-oxidizer-or-nitrate-reducer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:nitrogen-fixer, name:nitrogen-fixer, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:non-sulfate-sulfur-reduction, name:non-sulfate-sulfur-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:obligate-fermenter, name:obligate-fermenter, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:phototroph, name:phototroph, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:sulfate-reduction, name:sulfate-reduction, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:sulfur-oxidizer, name:sulfur-oxidizer, present:false, topic_ecosystem:traits]"
+                ],
+                "SUMMARIZE/ecosystem_summary.tsv": {
+                    "rows": 4851,
+                    "counted": [
+                        "K00441\t1\t0",
+                        "K00441\t1\t0",
+                        "K00441\t1\t0",
+                        "K00441\t1\t0",
+                        "K14127\t1\t0",
+                        "K14127\t1\t0",
+                        "K14127\t1\t0",
+                        "K14127\t1\t0"
+                    ]
+                },
+                "SUMMARIZE/topic_summary.tsv": {
+                    "rows": 6819,
+                    "counted": [
+                        "FbpC-iron_uptake_ATPase-rep\t0\t1",
+                        "K00441\t1\t0",
+                        "K01990 | 3.A.1.105.17_P36879 | 3.A.1.132.1_O30489 | 3.A.1.142.1_Q8DNB9 | 3.A.1.143.1_P55339\t0\t1",
+                        "K03388\t1\t0",
+                        "K08264\t1\t0",
+                        "K14127\t1\t0"
+                    ]
+                },
+                "VISUALIZE/TRAITS/df_genome.tsv": [
+                    "[OWC_0000:false, OWC_0001:false, long_name:CO2-fixation, name:CO2-fixation, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:aerobic, name:aerobic, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:aerobic-ammonia-oxidizer, name:aerobic-ammonia-oxidizer, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:aerobic-methanotroph, name:aerobic-methanotroph, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:ammonia-or-methane-oxidizer, name:ammonia-or-methane-oxidizer, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:anaerobic-ammonium-oxidation, name:anaerobic-ammonium-oxidation, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:comammox, name:comammox, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:dissimilatory-nitrate-reduction-to-ammonium (partial or full), name:dissimilatory-nitrate-reduction-to-ammonium (partial or full), topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:dissimilatory-nitrogen-reduction, name:dissimilatory-nitrogen-reduction, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:hydrogen-metabolism, name:hydrogen-metabolism, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:iron-oxidation, name:iron-oxidation, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:iron-reduction, name:iron-reduction, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:methanogen or ANME, name:methanogen or ANME, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:microaerophillic, name:microaerophillic, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:nitrite-oxidizer, name:nitrite-oxidizer, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:nitrite-oxidizer-or-nitrate-reducer, name:nitrite-oxidizer-or-nitrate-reducer, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:nitrogen-fixer, name:nitrogen-fixer, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:non-sulfate-sulfur-reduction, name:non-sulfate-sulfur-reduction, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:obligate-fermenter, name:obligate-fermenter, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:phototroph, name:phototroph, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:sulfate-reduction, name:sulfate-reduction, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:sulfur-oxidizer, name:sulfur-oxidizer, topic_ecosystem:traits]"
+                ],
+                "VISUALIZE/TRAITS/df_vertical_genome.tsv": [
                     "[gene_ids_present:, genome:OWC_0000, long_name:CO2-fixation, name:CO2-fixation, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:aerobic, name:aerobic, present:false, topic_ecosystem:traits]",
@@ -763,7 +839,7 @@
                 "ANNOTATE/RENAMED_HEADERS/OWC_0001.fa": "1dbc4cdca3a1cf47fdaeedb17aa81770"
             }
         ],
-        "timestamp": "2026-12-01T15:45:29.750204899",
+        "timestamp": "2026-12-04T17:05:04.133516557",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"

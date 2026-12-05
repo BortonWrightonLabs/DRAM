@@ -41,7 +41,7 @@
                 },
                 "traits": {
                     "type": "boolean",
-                    "description": "Traits: Visualize run on the built-in traits sheet. Writes TRAITS/."
+                    "description": "Traits: Visualize run on the built-in traits sheet. Writes SUMMARIZE/TRAITS/ and VISUALIZE/TRAITS/ (the same files)."
                 },
                 "merge_annotations": {
                     "type": "string",
