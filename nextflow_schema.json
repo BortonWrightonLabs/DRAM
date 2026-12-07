@@ -214,8 +214,7 @@
                 },
                 "use_rgi": {
                     "type": "boolean",
-                    "hidden": true,
-                    "description": "Use RGI AMR analysis tool, currently experimental. Raw RGI output only."
+                    "description": "Use RGI with the CARD database to find antibiotic resistance genes. Its ARO numbers, gene families, drug classes and resistance mechanisms go into the annotations as rgi_* columns, which the engineered-systems and gut ecosystem rules read."
                 },
                 "use_card": {
                     "type": "boolean",
