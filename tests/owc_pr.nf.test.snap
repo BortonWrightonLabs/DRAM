@@ -233,7 +233,7 @@
 
                 ],
                 "SUMMARIZE/ecosystem_summary.tsv": {
-                    "rows": 4851,
+                    "rows": 4853,
                     "counted": [
                         "K00441\t1\t0",
                         "K00441\t1\t0",
@@ -643,8 +643,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 964,
-                        "md5": "31642d5671f2b5470c65bf2076f2344b"
+                        "rows": 979,
+                        "md5": "a8681174af4bf224212cb0ca4ca37fd6"
                     },
                     "aquatic": {
                         "columns": [
@@ -656,8 +656,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 823,
-                        "md5": "5c573e08ac82e5ce0bcba5d406b51d4f"
+                        "rows": 818,
+                        "md5": "fdbcca041f82fa0c8145ae3520592d01"
                     },
                     "bgc": {
                         "columns": [
@@ -669,8 +669,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 988,
-                        "md5": "dfbbcb951372e72615f6901a6969c1ad"
+                        "rows": 985,
+                        "md5": "5a49098a771f85d4a68fe2fc6901f250"
                     },
                     "eng_sys": {
                         "columns": [
@@ -682,8 +682,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 1065,
-                        "md5": "ae1c0079218b590a8bb2d4546f3a0baa"
+                        "rows": 1060,
+                        "md5": "ea7f91e78284aed48e87268762ca5844"
                     },
                     "gut": {
                         "columns": [
@@ -696,7 +696,7 @@
                             "rule"
                         ],
                         "rows": 1011,
-                        "md5": "51492e2703a824c1fa00efff1a26bfae"
+                        "md5": "8b5554386327730e5e3ca0f2e24d964c"
                     }
                 },
                 "SUMMARIZE/topic_summary.xlsx": {
@@ -763,7 +763,7 @@
                 "ANNOTATE/RENAMED_HEADERS/OWC_0001.fa": "1dbc4cdca3a1cf47fdaeedb17aa81770"
             }
         ],
-        "timestamp": "2026-12-14T15:35:50.67203413",
+        "timestamp": "2026-12-14T15:58:25.775134938",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
