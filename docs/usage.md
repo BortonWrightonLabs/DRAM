@@ -270,11 +270,13 @@ This checks config loading but does not validate every selector against running 
 
 `--call_batch_max_size` and `--rna_batch_max_size` set the largest individual FASTA allowed to join the corresponding batch. An input above its limit runs alone. Inputs at or below the limit may be grouped up to the configured batch size even when their combined size exceeds the limit. A batch's resource class is the class of its largest member.
 
+Small runs get smaller batches so their tasks can run side by side: a run makes at least as many batches as the batch size, until that means one input per batch, and splits inputs evenly. With a batch size of 10, 1–10 inputs run one per task, 15 inputs run in 8 tasks of 1–2, and 100 or more run in batches of 10.
+
 When either batch size is greater than one, that stage waits for all its inputs and sorts them by sample name to produce deterministic batches. Wall time is a fixed base plus a per-input rate times the configured batch size (see `conf/base.config`), then limited by `max_time`; CPU and memory are not multiplied. Outputs are restored to the existing per-sample channels and filenames.
 
 ## Search batching
 
-`--search_batch_size` puts up to that many inputs against one database in a single task. `1` runs one task per input per database and streams inputs as they become ready. HMM searches run one after another inside the task. MMseqs searches run once for the whole batch: the inputs' proteins form one query database, so the target database is loaded once, and hits are split back to each input. MMseqs E-values depend only on the target database, so each input gets the same hits it would alone. Every input keeps its own gene locations and output filenames.
+`--search_batch_size` puts up to that many inputs against one database in a single task. `1` runs one task per input per database and streams inputs as they become ready. As with gene calling, small runs get smaller batches (see [Gene-calling and RNA batching](#gene-calling-and-rna-batching)). HMM searches run one after another inside the task. MMseqs searches run once for the whole batch: the inputs' proteins form one query database, so the target database is loaded once, and hits are split back to each input. MMseqs E-values depend only on the target database, so each input gets the same hits it would alone. Every input keeps its own gene locations and output filenames.
 
 `--search_batch_max_size` is the largest individual query input allowed to join a batch. Inputs at or below the limit can be grouped up to `search_batch_size`, regardless of their combined size. An input above the limit runs alone. Database size is never considered. These options affect HMM and MMseqs searches only.
 
