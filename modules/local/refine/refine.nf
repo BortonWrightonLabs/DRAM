@@ -43,11 +43,16 @@ process REFINE {
     for refinement in out/*; do
         mv "\$refinement" "\$(basename "\$refinement" | tr a-z A-Z)"
     done
-    # Traits are both a summary and a visualization: publish a copy under each
+    # Tables go under SUMMARIZE/ and heatmaps under VISUALIZE/, each in its sheet's folder
     if [ -d TRAITS ]; then
-        mkdir -p SUMMARIZE VISUALIZE
-        cp -r TRAITS SUMMARIZE/TRAITS
+        mkdir -p VISUALIZE
         mv TRAITS VISUALIZE/TRAITS
     fi
+    shopt -s globstar nullglob  # the container has no find
+    for table in VISUALIZE/**/*.tsv; do
+        summary="SUMMARIZE/\${table#VISUALIZE/}"
+        mkdir -p "\${summary%/*}"
+        mv "\$table" "\$summary"
+    done
     """
 }

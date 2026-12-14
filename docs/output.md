@@ -46,19 +46,19 @@ From `--summarize`; each table is written as a `.tsv` (every sheet in one table,
 - `ecosystem_summary.{tsv,xlsx}` — per-genome gene counts for the Gene IDs the ecosystem sheets use (`--ecos`)
 - `custom_summary.{tsv,xlsx}` — with `--sum_custom`
 - `custom_derived_summary.{tsv,xlsx}` — with `--viz_custom`, counted like the ecosystem sheets
-- `TRAITS/` — from `--traits`; the same files as `VISUALIZE/TRAITS/`
+- `<sheet>/` — from `--visualize`, one folder per Visualize sheet (`default`, each `--ecos` sheet, each `--viz_custom` file), holding the tables behind its heatmap:
+  - `df_genome.tsv`, `df_vertical_genome.tsv` — each rule's Presence or Coverage per genome, wide and long
+  - `df_sample.tsv`, `df_vertical_sample.tsv` — per-sample values, with `--mapping` or Sample Columns
+- `TRAITS/` — from `--traits`, the same tables for the built-in traits sheet; with `--traits_custom`, one folder per sheet inside it (`default` and each custom file)
 
 </details>
 
 <details>
 <summary><strong>VISUALIZE/</strong></summary>
 
-From `--visualize`, one folder per sheet: `default`, each `--ecos` sheet, and each `--viz_custom` file. Each holds:
+The heatmaps, in the same folders as their tables under `SUMMARIZE/`:
 
-- `heatmap_genome_presence_coverage.html` — interactive heatmap of each rule's Presence or Coverage per genome
-- `df_genome.tsv`, `df_vertical_genome.tsv` — the heatmap's values, wide and long
-- `df_sample.tsv`, `df_vertical_sample.tsv` — per-sample values, with `--mapping` or Sample Columns
-
-`TRAITS/` — from `--traits`, the same files for the built-in traits sheet; with `--traits_custom`, one folder per sheet inside it (`default` and each custom file). A copy is in `SUMMARIZE/TRAITS/`.
+- `<sheet>/heatmap_genome_presence_coverage.html` — from `--visualize`; interactive heatmap of each rule's Presence or Coverage per genome
+- `TRAITS/` — from `--traits`, the same for the traits sheets
 
 </details>

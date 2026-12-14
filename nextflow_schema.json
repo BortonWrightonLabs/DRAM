@@ -37,11 +37,11 @@
                 },
                 "visualize": {
                     "type": "boolean",
-                    "description": "Visualize: heatmaps and tables of each rule's Presence or Coverage per genome. Writes VISUALIZE/<sheet>/."
+                    "description": "Visualize: heatmaps and tables of each rule's Presence or Coverage per genome. Writes heatmaps to VISUALIZE/<sheet>/ and their tables to SUMMARIZE/<sheet>/."
                 },
                 "traits": {
                     "type": "boolean",
-                    "description": "Traits: Visualize run on the built-in traits sheet. Writes SUMMARIZE/TRAITS/ and VISUALIZE/TRAITS/ (the same files)."
+                    "description": "Traits: Visualize run on the built-in traits sheet. Writes tables to SUMMARIZE/TRAITS/ and the heatmap to VISUALIZE/TRAITS/."
                 },
                 "merge_annotations": {
                     "type": "string",

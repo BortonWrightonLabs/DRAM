@@ -83,8 +83,8 @@ def sheet(path, outdir):
     """The Refinement and sheet a df_vertical_genome table belongs to, in either layout.
 
     Today: TRAITS publishes SUMMARIZE/df_vertical_genome.tsv and PRODUCT_HEATMAP
-    VISUALIZE/df_vertical_genome_<sheet>.tsv. Refine: {SUMMARIZE,VISUALIZE}/TRAITS/[<sheet>/]
-    (the same files twice) and VISUALIZE/<sheet>/.
+    VISUALIZE/df_vertical_genome_<sheet>.tsv. Refine: SUMMARIZE/TRAITS/[<sheet>/] and
+    SUMMARIZE/<sheet>/ for visualize sheets.
     """
     parts = [p.lower() for p in path.relative_to(outdir).parts[:-1]]
     suffix = path.stem.removeprefix("df_vertical_genome").lstrip("_").lower()
@@ -92,7 +92,7 @@ def sheet(path, outdir):
         below = parts[parts.index("traits") + 1 :]
         name = below[0] if below else ""
         return "traits" if name in ("", "default") else f"traits/{name}"
-    if "visualize" in parts and parts[-1] != "visualize":  # Refine: visualize/<sheet>/
+    if len(parts) > 1:  # Refine: SUMMARIZE/<sheet>/
         return f"visualize/{parts[-1]}"
     if parts and parts[-1] == "summarize":  # today's TRAITS
         return "traits"

@@ -40,8 +40,7 @@ def test_current_and_refine_layouts_give_the_same_values(tmp_path):
         "Ala (CGC)\tt\tr\ttRNAs\tx\tgut\t0\t1\nK00001\td\tr\tm2\tx\tgut\t2\t0\n",
     )
     write(refine / "SUMMARIZE/TRAITS/df_vertical_genome.tsv", VERTICAL)
-    write(refine / "VISUALIZE/TRAITS/df_vertical_genome.tsv", VERTICAL)
-    write(refine / "VISUALIZE/ag/df_vertical_genome.tsv", COVERAGE)
+    write(refine / "SUMMARIZE/ag/df_vertical_genome.tsv", COVERAGE)
 
     values = refine_values.extract(today)
     assert values == refine_values.extract(refine)
