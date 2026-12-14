@@ -151,6 +151,7 @@ workflow DB_SEARCH {
     ch_camper_hmm_list = file(params.camper_hmm_list)
     ch_canthyd_hmm_list = file(params.cant_hyd_hmm_list)
     ch_dram_db_hmm_list = file(params.dram_db_list)
+    ch_fegenie_hmm_list = file(params.fegenie_list)
 
 
     kegg_name = "kegg"
@@ -301,7 +302,7 @@ workflow DB_SEARCH {
     }
     // FeGenie annotation
     if (use_fegenie) {
-        HMM_FEGENIE(ch_hmm_queries, params.fegenie_e_value, DB_CHANNEL_SETUP.out.ch_fegenie_db, default_sheet, false, labelled.call(fegenie_name), filtersOn.call('fegenie'))
+        HMM_FEGENIE(ch_hmm_queries, params.fegenie_e_value, DB_CHANNEL_SETUP.out.ch_fegenie_db, ch_fegenie_hmm_list, false, labelled.call(fegenie_name), filtersOn.call('fegenie'))
         ch_hmm_formatted = HMM_FEGENIE.out.formatted_hits
         formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
     }

@@ -104,7 +104,9 @@ HMM_DBS = {
         "kofam/kofam_profiles.hmm", "kofam/kofam_ko_list.tsv", "threshold", 1e-5
     ),
     "vogdb": HmmDb("vogdb/vog_latest_hmms.hmm", None, "hits", 1e-5),
-    "fegenie": HmmDb("fegenie/fegenie.hmm", None, "hits", 1e-5),
+    "fegenie": HmmDb(
+        "fegenie/fegenie.hmm", "fegenie/fegenie_iron_cut_offs.txt", "hits", 1e-5
+    ),
     "camper_hmm": HmmDb(
         "camper/hmm/camper.hmm", "camper/hmm/camper_hmm_scores.tsv", "near", 1e-5
     ),
