@@ -18,7 +18,7 @@ process REFINE {
     path( common_rules_tsv )
 
     output:
-    path( "{SUMMARIZE,VISUALIZE}/**" ), emit: outputs
+    path( "out/**" ), emit: outputs  // published by modules.config
 
     script:
     def args = task.ext.args ?: ''
@@ -39,20 +39,5 @@ process REFINE {
         ${common_rules_tsv ? "--common_rules_tsv ${common_rules_tsv}" : ''} \\
         $args
 
-    # Publish each refinement's folder in upper case, like ANNOTATE/
-    for refinement in out/*; do
-        mv "\$refinement" "\$(basename "\$refinement" | tr a-z A-Z)"
-    done
-    # Tables go under SUMMARIZE/ and heatmaps under VISUALIZE/, each in its sheet's folder
-    if [ -d TRAITS ]; then
-        mkdir -p VISUALIZE
-        mv TRAITS VISUALIZE/TRAITS
-    fi
-    shopt -s globstar nullglob  # the container has no find
-    for table in VISUALIZE/**/*.tsv; do
-        summary="SUMMARIZE/\${table#VISUALIZE/}"
-        mkdir -p "\${summary%/*}"
-        mv "\$table" "\$summary"
-    done
     """
 }
