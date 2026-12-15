@@ -8,14 +8,41 @@ All notable changes to this project will be documented in this file.
 
 ### Highlights
 
+Faster runs that ask for less: the main change in this release.
+
+- MMseqs2 searches each batch of genomes at once, loading the database index
+  once per batch instead of once per genome. On the HPC KEGG benchmark, wall
+  time was 18-21% lower with identical hits. The separate per-genome
+  MMSEQS_INDEX step is gone (#557).
+- Each search task asks for memory and time sized by its database and genome
+  size, and a retry grows only what ran out (#560). A batch of 25 small
+  genomes on KEGG now asks for 26 h instead of the 168 h cap.
+- dbCAN skips its DIAMOND search, which DRAM never read: 15% less CPU and wall
+  time and half the peak memory (~3 -> ~1.5 GB), with identical results
+  (#571). It also runs on its own job's CPUs instead of every core on the
+  node, using 30% less CPU per task (#561), and asks for memory by genome
+  size instead of a flat 36 GB.
+- HMMER streams profiles instead of loading them all: KOfam peak memory
+  4.4 -> 1.4 GB on one genome (#559).
+- Gene calling asks for 1 CPU instead of 4 (it used 1.01 CPUs median over
+  19,334 tasks), with a time limit that grows per genome: a batch of 25 small
+  genomes asks for 7 h 15 min instead of 100 h (#567).
+- Small runs are split into smaller batches, so their tasks run side by side
+  instead of one batch holding up the run (#573).
+
 Breaking changes to outputs and options:
 
 - Refine's tables are published under `SUMMARIZE/` and its heatmaps under
   `VISUALIZE/`; the top-level `TRAITS/` folder is gone (#574).
 - CAMPER and CANT-HYD's MMseqs2 and HMM searches have their own columns
   (#565).
-- MMseqs2 runs one search per batch and `MMSEQS_INDEX` is gone (#557);
-  search tasks are sized by their database (#560).
+- Searches request memory from their database's size: KEGG asks for
+  ~206 GiB (measured peak 179) and UniRef ~411 GiB instead of 36 GB, and the
+  default `--max_memory` is now 512 GB. On a smaller machine, set
+  `--max_memory`: a search whose index doesn't fit fails in seconds and says
+  how much it needs (#560).
+- `MMSEQS_INDEX` and its published per-genome query databases are gone
+  (#557).
 
 New:
 
@@ -23,9 +50,6 @@ New:
   summaries included, and `--use_rgi` is no longer hidden: CARD and RGI hits
   now match the antibiotic resistance rules (#578).
 - Stricter carbon fixation rules: fewer genomes call CO2 fixation (#578).
-- Faster and lighter searches: dbCAN skips its unused DIAMOND search and runs
-  on its job's CPUs, HMMER streams profiles, gene calling asks for one CPU,
-  and small runs get smaller batches.
 
 ### Features
 
