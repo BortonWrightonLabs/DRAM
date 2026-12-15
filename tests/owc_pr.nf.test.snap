@@ -33,15 +33,15 @@
                 "ANNOTATE/collected_rrnas.tsv",
                 "ANNOTATE/raw-annotations.tsv",
                 "ANNOTATE/raw_rrna_scan.tsv",
+                "SUMMARIZE/TRAITS/df_genome.tsv",
+                "SUMMARIZE/TRAITS/df_vertical_genome.tsv",
+                "SUMMARIZE/default/df_genome.tsv",
+                "SUMMARIZE/default/df_vertical_genome.tsv",
                 "SUMMARIZE/ecosystem_summary.tsv",
                 "SUMMARIZE/ecosystem_summary.xlsx",
                 "SUMMARIZE/topic_summary.tsv",
                 "SUMMARIZE/topic_summary.xlsx",
-                "TRAITS/df_genome.tsv",
-                "TRAITS/df_vertical_genome.tsv",
-                "TRAITS/heatmap_genome_presence_coverage.html",
-                "VISUALIZE/default/df_genome.tsv",
-                "VISUALIZE/default/df_vertical_genome.tsv",
+                "VISUALIZE/TRAITS/heatmap_genome_presence_coverage.html",
                 "VISUALIZE/default/heatmap_genome_presence_coverage.html"
             ],
             {
@@ -232,31 +232,7 @@
                 "ANNOTATE/raw_rrna_scan.tsv": [
 
                 ],
-                "SUMMARIZE/ecosystem_summary.tsv": {
-                    "rows": 4853,
-                    "counted": [
-                        "K00441\t1\t0",
-                        "K00441\t1\t0",
-                        "K00441\t1\t0",
-                        "K00441\t1\t0",
-                        "K14127\t1\t0",
-                        "K14127\t1\t0",
-                        "K14127\t1\t0",
-                        "K14127\t1\t0"
-                    ]
-                },
-                "SUMMARIZE/topic_summary.tsv": {
-                    "rows": 6819,
-                    "counted": [
-                        "Iron_uptake_YfeB_Chelated_iron_transport_system_membrane_protein_Q56953_Yersinia_pestis_180610\t0\t1",
-                        "K00441\t1\t0",
-                        "K01990 | 3.A.1.105.17_P36879 | 3.A.1.132.1_O30489 | 3.A.1.142.1_Q8DNB9 | 3.A.1.143.1_P55339\t0\t1",
-                        "K03388\t1\t0",
-                        "K08264\t1\t0",
-                        "K14127\t1\t0"
-                    ]
-                },
-                "TRAITS/df_genome.tsv": [
+                "SUMMARIZE/TRAITS/df_genome.tsv": [
                     "[OWC_0000:false, OWC_0001:false, long_name:CO2-fixation, name:CO2-fixation, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:aerobic, name:aerobic, topic_ecosystem:traits]",
@@ -281,7 +257,7 @@
                     "[OWC_0000:false, OWC_0001:false, long_name:sulfate-reduction, name:sulfate-reduction, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:sulfur-oxidizer, name:sulfur-oxidizer, topic_ecosystem:traits]"
                 ],
-                "TRAITS/df_vertical_genome.tsv": [
+                "SUMMARIZE/TRAITS/df_vertical_genome.tsv": [
                     "[gene_ids_present:, genome:OWC_0000, long_name:CO2-fixation, name:CO2-fixation, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:acetogen-or-acetate-oxidizer, name:acetogen-or-acetate-oxidizer, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:aerobic, name:aerobic, present:false, topic_ecosystem:traits]",
@@ -329,7 +305,7 @@
                     "[gene_ids_present:, genome:OWC_0001, long_name:sulfate-reduction, name:sulfate-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0001, long_name:sulfur-oxidizer, name:sulfur-oxidizer, present:false, topic_ecosystem:traits]"
                 ],
-                "VISUALIZE/default/df_genome.tsv": [
+                "SUMMARIZE/default/df_genome.tsv": [
                     "[OWC_0000:false, OWC_0001:false, group:Antibiotic Resistance, long_name:Aminoglycoside alteration, name:Aminoglycoside alteration]",
                     "[OWC_0000:false, OWC_0001:false, group:Antibiotic Resistance, long_name:Aminoglycoside efflux, name:Aminoglycoside efflux]",
                     "[OWC_0000:false, OWC_0001:false, group:Antibiotic Resistance, long_name:Aminoglycoside inactivation, name:Aminoglycoside inactivation]",
@@ -430,7 +406,7 @@
                     "[OWC_0000:false, OWC_0001:false, group:Vitamin biosynthesis, long_name:Riboflavin (B2), name:Riboflavin (B2)]",
                     "[OWC_0000:false, OWC_0001:false, group:Vitamin biosynthesis, long_name:Thiamine, name:Thiamine]"
                 ],
-                "VISUALIZE/default/df_vertical_genome.tsv": [
+                "SUMMARIZE/default/df_vertical_genome.tsv": [
                     "[gene_ids_present:, genome:OWC_0000, group:Antibiotic Resistance, long_name:Aminoglycoside alteration, name:Aminoglycoside alteration, present:false]",
                     "[gene_ids_present:, genome:OWC_0000, group:Antibiotic Resistance, long_name:Aminoglycoside efflux, name:Aminoglycoside efflux, present:false]",
                     "[gene_ids_present:, genome:OWC_0000, group:Antibiotic Resistance, long_name:Aminoglycoside inactivation, name:Aminoglycoside inactivation, present:false]",
@@ -629,7 +605,31 @@
                     "[gene_ids_present:, genome:OWC_0001, group:Vitamin biosynthesis, long_name:Pyridoxine (B6), name:Pyridoxine (B6), present:false]",
                     "[gene_ids_present:, genome:OWC_0001, group:Vitamin biosynthesis, long_name:Riboflavin (B2), name:Riboflavin (B2), present:false]",
                     "[gene_ids_present:, genome:OWC_0001, group:Vitamin biosynthesis, long_name:Thiamine, name:Thiamine, present:false]"
-                ]
+                ],
+                "SUMMARIZE/ecosystem_summary.tsv": {
+                    "rows": 4853,
+                    "counted": [
+                        "K00441\t1\t0",
+                        "K00441\t1\t0",
+                        "K00441\t1\t0",
+                        "K00441\t1\t0",
+                        "K14127\t1\t0",
+                        "K14127\t1\t0",
+                        "K14127\t1\t0",
+                        "K14127\t1\t0"
+                    ]
+                },
+                "SUMMARIZE/topic_summary.tsv": {
+                    "rows": 6819,
+                    "counted": [
+                        "Iron_uptake_YfeB_Chelated_iron_transport_system_membrane_protein_Q56953_Yersinia_pestis_180610\t0\t1",
+                        "K00441\t1\t0",
+                        "K01990 | 3.A.1.105.17_P36879 | 3.A.1.132.1_O30489 | 3.A.1.142.1_Q8DNB9 | 3.A.1.143.1_P55339\t0\t1",
+                        "K03388\t1\t0",
+                        "K08264\t1\t0",
+                        "K14127\t1\t0"
+                    ]
+                }
             },
             {
                 "SUMMARIZE/ecosystem_summary.xlsx": {
@@ -763,7 +763,7 @@
                 "ANNOTATE/RENAMED_HEADERS/OWC_0001.fa": "1dbc4cdca3a1cf47fdaeedb17aa81770"
             }
         ],
-        "timestamp": "2026-12-14T15:58:25.775134938",
+        "timestamp": "2026-12-14T16:48:32.170136564",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"

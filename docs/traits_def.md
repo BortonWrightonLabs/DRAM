@@ -1,6 +1,6 @@
 # Traits
 
-`--traits` evaluates trait rules against gene annotations and writes `VISUALIZE/df_traits.tsv` and `VISUALIZE/heatmap_traits.html`. These outputs describe broad metabolic functions assigned to each MAG.
+`--traits` evaluates trait rules against gene annotations and writes its tables to `SUMMARIZE/TRAITS/` and its heatmap to `VISUALIZE/TRAITS/`. These outputs describe broad metabolic functions assigned to each MAG.
 Interpret these outputs as metabolic potential inferred from gene annotations. Assemblies containing multiple organisms can combine evidence across genomes, so organism-level trait calls need extra care. Taxonomy, synteny, and other genomic context can support biological interpretation beyond the rule calls.
 
 

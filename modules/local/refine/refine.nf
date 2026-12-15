@@ -18,7 +18,7 @@ process REFINE {
     path( common_rules_tsv )
 
     output:
-    path( "{SUMMARIZE,VISUALIZE,TRAITS}/**" ), emit: outputs
+    path( "out/**" ), emit: outputs  // published by modules.config
 
     script:
     def args = task.ext.args ?: ''
@@ -39,9 +39,5 @@ process REFINE {
         ${common_rules_tsv ? "--common_rules_tsv ${common_rules_tsv}" : ''} \\
         $args
 
-    # Publish each refinement's folder in upper case, like ANNOTATE/
-    for refinement in out/*; do
-        mv "\$refinement" "\$(basename "\$refinement" | tr a-z A-Z)"
-    done
     """
 }

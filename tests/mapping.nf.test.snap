@@ -2,6 +2,38 @@
     "Given annotations and a gene mapping": {
         "content": [
             {
+                "SUMMARIZE/TRAITS/df_genome.tsv": {
+                    "rows": 25,
+                    "md5": "7c13c4632aaeda161c8633367f0c3d13"
+                },
+                "SUMMARIZE/TRAITS/df_sample.tsv": {
+                    "rows": 25,
+                    "md5": "b6303cfdc3910815fe873f07ab079340"
+                },
+                "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
+                    "rows": 49,
+                    "md5": "6605e0c454484e1672d10924478df92f"
+                },
+                "SUMMARIZE/TRAITS/df_vertical_sample.tsv": {
+                    "rows": 49,
+                    "md5": "ae292d812fe48a600492fe41a65ccef1"
+                },
+                "SUMMARIZE/default/df_genome.tsv": {
+                    "rows": 100,
+                    "md5": "f5f883beed2dfd9b556530e7eb6a8815"
+                },
+                "SUMMARIZE/default/df_sample.tsv": {
+                    "rows": 100,
+                    "md5": "dc78eddb4f7fa1939f0c5f7ed1cd8e64"
+                },
+                "SUMMARIZE/default/df_vertical_genome.tsv": {
+                    "rows": 199,
+                    "md5": "98bd488d1620b93366474c6ef236b824"
+                },
+                "SUMMARIZE/default/df_vertical_sample.tsv": {
+                    "rows": 199,
+                    "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
+                },
                 "SUMMARIZE/ecosystem_summary.tsv": {
                     "rows": 4854,
                     "md5": "f2650aa9c4b6893ace437f99e4c7b367"
@@ -9,42 +41,10 @@
                 "SUMMARIZE/topic_summary.tsv": {
                     "rows": 6823,
                     "md5": "78d3146de5f9ec63a84e05ac546ee365"
-                },
-                "TRAITS/df_genome.tsv": {
-                    "rows": 25,
-                    "md5": "7c13c4632aaeda161c8633367f0c3d13"
-                },
-                "TRAITS/df_sample.tsv": {
-                    "rows": 25,
-                    "md5": "b6303cfdc3910815fe873f07ab079340"
-                },
-                "TRAITS/df_vertical_genome.tsv": {
-                    "rows": 49,
-                    "md5": "6605e0c454484e1672d10924478df92f"
-                },
-                "TRAITS/df_vertical_sample.tsv": {
-                    "rows": 49,
-                    "md5": "ae292d812fe48a600492fe41a65ccef1"
-                },
-                "VISUALIZE/default/df_genome.tsv": {
-                    "rows": 100,
-                    "md5": "f5f883beed2dfd9b556530e7eb6a8815"
-                },
-                "VISUALIZE/default/df_sample.tsv": {
-                    "rows": 100,
-                    "md5": "dc78eddb4f7fa1939f0c5f7ed1cd8e64"
-                },
-                "VISUALIZE/default/df_vertical_genome.tsv": {
-                    "rows": 199,
-                    "md5": "98bd488d1620b93366474c6ef236b824"
-                },
-                "VISUALIZE/default/df_vertical_sample.tsv": {
-                    "rows": 199,
-                    "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
                 }
             }
         ],
-        "timestamp": "2026-12-14T15:57:44.677729647",
+        "timestamp": "2026-12-14T16:47:49.814239895",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
@@ -53,6 +53,38 @@
     "OWC annotated with a gene mapping": {
         "content": [
             {
+                "SUMMARIZE/TRAITS/df_genome.tsv": {
+                    "rows": 24,
+                    "md5": "d28fb3dd3c5f6f8304c6ee2423d183d4"
+                },
+                "SUMMARIZE/TRAITS/df_sample.tsv": {
+                    "rows": 24,
+                    "md5": "81625bc17ee6b0733e6107d8a1f23136"
+                },
+                "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
+                    "rows": 47,
+                    "md5": "207138cadf89ebbc89a752f974c262f9"
+                },
+                "SUMMARIZE/TRAITS/df_vertical_sample.tsv": {
+                    "rows": 47,
+                    "md5": "5e95a36d429e2c717841b59a70f4bcf3"
+                },
+                "SUMMARIZE/default/df_genome.tsv": {
+                    "rows": 100,
+                    "md5": "f5f883beed2dfd9b556530e7eb6a8815"
+                },
+                "SUMMARIZE/default/df_sample.tsv": {
+                    "rows": 100,
+                    "md5": "dc78eddb4f7fa1939f0c5f7ed1cd8e64"
+                },
+                "SUMMARIZE/default/df_vertical_genome.tsv": {
+                    "rows": 199,
+                    "md5": "98bd488d1620b93366474c6ef236b824"
+                },
+                "SUMMARIZE/default/df_vertical_sample.tsv": {
+                    "rows": 199,
+                    "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
+                },
                 "SUMMARIZE/ecosystem_summary.tsv": {
                     "rows": 4854,
                     "md5": "2da13b5923027929ce24b4a1d5694dbf"
@@ -60,42 +92,10 @@
                 "SUMMARIZE/topic_summary.tsv": {
                     "rows": 6823,
                     "md5": "e04ba710330f3d69835997c7f5640872"
-                },
-                "TRAITS/df_genome.tsv": {
-                    "rows": 24,
-                    "md5": "d28fb3dd3c5f6f8304c6ee2423d183d4"
-                },
-                "TRAITS/df_sample.tsv": {
-                    "rows": 24,
-                    "md5": "81625bc17ee6b0733e6107d8a1f23136"
-                },
-                "TRAITS/df_vertical_genome.tsv": {
-                    "rows": 47,
-                    "md5": "207138cadf89ebbc89a752f974c262f9"
-                },
-                "TRAITS/df_vertical_sample.tsv": {
-                    "rows": 47,
-                    "md5": "5e95a36d429e2c717841b59a70f4bcf3"
-                },
-                "VISUALIZE/default/df_genome.tsv": {
-                    "rows": 100,
-                    "md5": "f5f883beed2dfd9b556530e7eb6a8815"
-                },
-                "VISUALIZE/default/df_sample.tsv": {
-                    "rows": 100,
-                    "md5": "dc78eddb4f7fa1939f0c5f7ed1cd8e64"
-                },
-                "VISUALIZE/default/df_vertical_genome.tsv": {
-                    "rows": 199,
-                    "md5": "98bd488d1620b93366474c6ef236b824"
-                },
-                "VISUALIZE/default/df_vertical_sample.tsv": {
-                    "rows": 199,
-                    "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
                 }
             }
         ],
-        "timestamp": "2026-12-14T15:57:16.826944867",
+        "timestamp": "2026-12-14T16:47:21.584317859",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
