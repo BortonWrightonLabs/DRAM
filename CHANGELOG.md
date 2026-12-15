@@ -2,6 +2,556 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2.0.0-beta46 - 2026-12-15
+
+[26be17e](https://github.com/BortonWrightonLabs/DRAM/commit/26be17e6683f8e02ada031e0c720fe4c507e48c8)...[78cba25](https://github.com/BortonWrightonLabs/DRAM/commit/78cba2507f8e65efdebb3fcb39135034e14ad15e)
+
+### Highlights
+
+Faster runs that ask for less: the main change in this release.
+
+- MMseqs2 searches each batch of genomes at once, loading the database index
+  once per batch instead of once per genome. On the HPC KEGG benchmark, wall
+  time was 18-21% lower with identical hits. The separate per-genome
+  MMSEQS_INDEX step is gone (#557).
+- Each search task asks for memory and time sized by its database and genome
+  size, and a retry grows only what ran out (#560). A batch of 25 small
+  genomes on KEGG now asks for 26 h instead of the 168 h cap.
+- dbCAN skips its DIAMOND search, which DRAM never read: 15% less CPU and wall
+  time and half the peak memory (~3 -> ~1.5 GB), with identical results
+  (#571). It also runs on its own job's CPUs instead of every core on the
+  node, using 30% less CPU per task (#561), and asks for memory by genome
+  size instead of a flat 36 GB.
+- HMMER streams profiles instead of loading them all: KOfam peak memory
+  4.4 -> 1.4 GB on one genome (#559).
+- Gene calling asks for 1 CPU instead of 4 (it used 1.01 CPUs median over
+  19,334 tasks), with a time limit that grows per genome: a batch of 25 small
+  genomes asks for 7 h 15 min instead of 100 h (#567).
+- Small runs are split into smaller batches, so their tasks run side by side
+  instead of one batch holding up the run (#573).
+
+Breaking changes to outputs and options:
+
+- Refine's tables are published under `SUMMARIZE/` and its heatmaps under
+  `VISUALIZE/`; the top-level `TRAITS/` folder is gone (#574).
+- CAMPER and CANT-HYD's MMseqs2 and HMM searches have their own columns
+  (#565).
+- Searches request memory from their database's size: KEGG asks for
+  ~206 GiB (measured peak 179) and UniRef ~411 GiB instead of 36 GB, and the
+  default `--max_memory` is now 512 GB. On a smaller machine, set
+  `--max_memory`: a search whose index doesn't fit fails in seconds and says
+  how much it needs (#560).
+- `MMSEQS_INDEX` and its published per-genome query databases are gone
+  (#557).
+
+New:
+
+- Summarize reports Gene Abundance per sample with `--mapping`, ecosystem
+  summaries included, and `--use_rgi` is no longer hidden: CARD and RGI hits
+  now match the antibiotic resistance rules (#578).
+- Stricter carbon fixation rules: fewer genomes call CO2 fixation (#578).
+
+### Features
+
+- MMseqs2 runs one search per batch; drop MMSEQS_INDEX ([#557](https://github.com/BortonWrightonLabs/DRAM/pull/557)) ([77cf070](https://github.com/BortonWrightonLabs/DRAM/commit/77cf070d3708fdaccde6e60eae1c59931c1a4dd2))
+
+  * feat: MMseqs2 runs one search per batch instead of one per genome
+
+  Each MMseqs2 search task now builds one query database from all the
+  protein FASTAs in its batch (`mmseqs createdb a.faa b.faa ...`), runs a
+  single search, and splits the hits back per genome using convertalis'
+  qsetid column (bin/split_mmseqs_batch.sh). The target index is loaded
+  once per batch rather than once per genome. CPU and GPU search modules
+  both change.
+
+  E-values depend only on the target database, so hits are the same as
+  searching each genome on its own; only row order within a file can
+  change. On the HPC KEGG benchmark (15 genomes, 53,980 genes) merged and
+  per-genome best hits were identical (0 lost, 0 gained, 0 KO changes),
+  with wall time 18-21% lower. On the laptop GPU path (MEROPS, CAMPER,
+  CANTHYD), --search_batch_size 1 and 2 published identical outputs.
+
+  search_batch_size still defaults to 1, so a default run does one search
+  per genome as before; larger batches now share one search.
+
+  * feat!: drop MMSEQS_INDEX and its published per-genome query databases
+
+  MMseqs2 searches now build their own query database per batch, so
+  nothing reads MMSEQS_INDEX's output any more. It was a separate task per
+  genome (~0.2 min of work, ~0.4 min of Slurm queue on the HPC trace) on
+  the path to every MMseqs2 search, and its only other effect was to
+  publish ANNOTATE/MMSEQS2/<genome>.mmsdb*.
+
+  Removes the module, its publishDir block, the index_mmseqs flag in
+  DB_CHANNEL_SETUP (it only gated this call), and the .mmsdb entries from
+  the OWC snapshot.
+
+  BREAKING CHANGE: ANNOTATE/MMSEQS2/<genome>.mmsdb* (the per-genome
+  MMseqs2 query databases) are no longer published. Rebuild one with
+  `mmseqs createdb <genome>_called_genes.faa <genome>.mmsdb` if needed.
+
+
+- Opt-in MMseqs2 sensitivity rounds (--mmseqs_sensitivity_rounds_dbs) ([#558](https://github.com/BortonWrightonLabs/DRAM/pull/558)) ([002a9de](https://github.com/BortonWrightonLabs/DRAM/commit/002a9dee4697622906d41cfdb480dee6f5bea9fc))
+
+  * feat: opt-in MMseqs2 sensitivity rounds (--mmseqs_sensitivity_rounds_dbs)
+
+  `--mmseqs_sensitivity_rounds_dbs kegg,uniref` searches the listed MMseqs2
+  databases in rising sensitivity rounds (`--start-sens 1 --sens-steps 3
+  -s 5.7`): genes that find a hit at low sensitivity stop there, and only
+  the rest go on to the more sensitive rounds, ending at today's -s 5.7.
+  The default, `none`, leaves every search as it is.
+
+  On the HPC KEGG benchmark (15 genomes, 53,980 genes, merged search) this
+  cut CPU time 7-8x (48,192 s -> ~6,200 s). About 32 of 52,660 annotated
+  genes (0.06%) changed: 23 near-cutoff hits lost (none with a KO), and of
+  9 KO changes, 3 KOs lost, 4 marginal KOs gained and 2 swapped for a
+  related KO. Rounds can only make a best hit weaker, never stronger.
+
+  - CPU searches only. A listed database that runs on GPU, Pfam (a profile
+    search), or one not in --anno_dbs is skipped with a warning. An
+    unknown name stops the run, listing the valid names.
+  - DB_SEARCH decides per call whether a search runs in rounds and passes
+    a boolean `sensitivity_rounds` input through MMSEQS_SEARCH_WORKFLOW to
+    MMSEQS_SEARCH, where the typed name (canthyd) and db_name (cant_hyd)
+    sit side by side.
+  - The flags live in one place, `ext.sensitivity_rounds_args` on
+    MMSEQS_SEARCH in conf/modules.config, so advanced users can change the
+    rounds per database (a closure can read db_name). A search that should
+    run in rounds but finds it empty fails with a clear message.
+  - `ext.args` on MMSEQS_SEARCH now adds any other `mmseqs search` options
+    for non-Pfam databases (for example `--split 0 --split-memory-limit
+    34G` for a low-memory KEGG search). MMseqs2 rejects a repeated flag
+    (`Duplicate parameter`), so the two keys can't silently override each
+    other.
+  - db_search.nf now has one list of MMseqs2 database names and one
+    parser for comma-separated database options; the two copies of the
+    --mmseqs_gpu_exclude_dbs parsing read from them (behaviour unchanged).
+
+  * docs: cite the MMseqs2 user guide for sensitivity rounds
+
+  The guide's "How to find the best hit the fastest way" recommends
+  --start-sens/--sens-steps for best-hit searches (4-10x faster, small
+  chance of missing the best hit, less with --start-sens 4). The override
+  example now uses --start-sens 4 for KEGG.
+
+
+- Size search tasks by their database; retries and time limits grow only what's needed ([#560](https://github.com/BortonWrightonLabs/DRAM/pull/560)) ([03e3bb2](https://github.com/BortonWrightonLabs/DRAM/commit/03e3bb2338069e1c7aa8b1b8aa364c81f8d391ff))
+
+  * feat!: size HMM and MMseqs2 searches by their database
+
+  Search tasks now get the target database's size (the MMseqs2 .idx when
+  present) alongside the genome's class, and derive CPUs and memory from it:
+  - MMseqs2 memory is the index size + 1 GB per CPU + 4 GB. KEGG asks for
+    ~206 GiB (measured peak 179) instead of 36 GB; small databases ~5-9 GB.
+  - HMM memory is 4/8/32 GB by genome class (pyhmmer streams the profiles).
+  - Small databases (under 4 GiB) get 1 (HMM) or 2 (MMseqs2) CPUs.
+
+  MMseqs2 judges memory from the machine, not the job, and with an index
+  larger than the job it thrashes until the time limit. The search now checks
+  task memory against the index first and fails in seconds with the size
+  needed. Databases without an index get --split-memory-limit so MMseqs2
+  splits the search to fit.
+
+  The default --max_memory rises from 200.GB to 512.GB so UniRef's ~411 GiB
+  request fits.
+
+  Job arrays: Nextflow evaluates an array job's request without task inputs,
+  so search arrays request the --max_* caps (as they effectively did before,
+  since resource_class was empty there); each task still sizes itself.
+
+  * feat: search retries grow only the resource that ran out
+
+  A failed search used to retry with double CPUs, memory and time, whatever
+  ran out. Search tasks now read the failed attempt (task.previousTrace):
+  memory doubles after exit 137 (killed, usually out of memory), time doubles
+  after 140 or 143 (time limit), and CPUs stay the same. Other retried exits
+  (104, 125, ...) retry with the same request. Other labels are unchanged.
+
+  * feat: search time limits grow with batch size from a fixed base
+
+  Search time was 8/16/168 h x search_batch_size, so a batch of 21 small
+  genomes already asked for the 168 h cap. It is now 1 h + 1/2/24 h per
+  genome by class x search_batch_size, and a quarter of that for small
+  databases: a batch of 25 small genomes on KEGG asks for 26 h. The rates
+  are generous (KEGG measured ~9 min per genome) until measured rates from
+  the updated pipeline replace them.
+
+
+- Opt-in stricter HMMER filters (--hmm_strict_filters_dbs) ([#564](https://github.com/BortonWrightonLabs/DRAM/pull/564)) ([78effb6](https://github.com/BortonWrightonLabs/DRAM/commit/78effb6d55c75be8ad9f41d863df6abfe1166f5f))
+
+  `--hmm_strict_filters_dbs kofam` searches the listed HMM databases with
+  stricter HMMER filter thresholds (`--F1 0.002 --F2 1e-4`), so fewer
+  gene-profile pairs reach the slower Viterbi and Forward stages. The
+  default, `none`, leaves every search as it is.
+
+  On 3 genomes (4,845 genes with a KO), 6 threads, KOfam:
+  - --F1 0.005: 10% less CPU; 4 KOs lost, 1 changed
+  - --F1 0.002 --F2 1e-4 (this option's default): 20% less CPU; 6 lost, 1 changed
+  - --F1 0.001 --F2 1e-5 --F3 1e-6: 26% less CPU; 7 lost, 1 changed
+  No KOs gained; peak memory unchanged.
+
+  - Any HMM database searched by bin/hmm_search.py can be listed; only
+    KOfam is measured. dbCAN runs its own search and isn't affected. An
+    unknown name stops the run, listing the valid names; a listed database
+    not in --anno_dbs is skipped with a warning.
+  - The thresholds live in one place, `ext.strict_filters_args` on
+    HMM_SEARCH in conf/modules.config, so they can be changed per database
+    (a closure can read db_name).
+  - bin/hmm_search.py takes --F1/--F2/--F3 and passes them to pyhmmer.
+
+
+- Give CAMPER and CANT-HYD's MMseqs2 and HMM searches their own columns ([#565](https://github.com/BortonWrightonLabs/DRAM/pull/565)) ([07bc0c8](https://github.com/BortonWrightonLabs/DRAM/commit/07bc0c8a51d1593530e9a9e5d2c1edeb906dfde6))
+
+  CAMPER and CANT-HYD are each searched twice, with MMseqs2 and with HMMs,
+  and both searches wrote the same `camper_*` / `cant_hyd_*` columns. The
+  combine step kept whichever hit it met first, which varied from run to
+  run, so a gene's `camper_id` could come from either search.
+
+  Each search now takes a label that names its output files and columns,
+  separate from the database file name:
+
+  - CAMPER: `camper_mmseqs_*` (MMseqs2) and `camper_hmm_*` (HMM)
+  - CANT-HYD: `cant_hyd_mmseqs_*` and `cant_hyd_hmm_*`
+  - every other database keeps its columns
+
+  DB_SEARCH stops the run if two searches share a label, so this can't
+  recur when databases are added.
+
+  - MMSEQS_SEARCH and MMSEQS_SEARCH_GPU take `db_label` after `db_name`;
+    `db_name` still picks the database file (`${db_name}.mmsdb`).
+  - HMM_SEARCH's `db_name` input, which only ever named its output, is now
+    `db_label`; an `ext.strict_filters_args` closure reads `db_label`.
+  - dram-rules reads any annotation column, so summaries are unchanged.
+
+  BREAKING CHANGE: raw-annotations.tsv has no `camper_*` or `cant_hyd_*`
+  columns any more; read `camper_mmseqs_*`/`camper_hmm_*` and
+  `cant_hyd_mmseqs_*`/`cant_hyd_hmm_*`. Per-genome MMseqs2 files are
+  renamed to match (`*___mmseqs_camper_mmseqs.tsv`, ...).
+
+
+- Skip dbCAN's DIAMOND search, which DRAM doesn't read ([#571](https://github.com/BortonWrightonLabs/DRAM/pull/571)) ([5bc0ebf](https://github.com/BortonWrightonLabs/DRAM/commit/5bc0ebf504737c7101974350e6f7d2fecfeef619))
+
+  * feat: skip dbCAN's DIAMOND search, which DRAM doesn't read
+
+  DRAM reads only dbCAN's two HMM result files (dbCAN and dbCAN-sub), so
+  normal runs now pass --methods hmm,dbCANsub. On 6 genomes this cut
+  dbCAN's CPU and wall time by 15% and its peak memory from ~3 GB to
+  ~1.5 GB, with identical HMM result files.
+
+  The published overview.tsv no longer lists genes only DIAMOND found, and
+  its "Recommend Results" column changes for a few genes, since it counts
+  how many methods agree. --save_cgc runs keep all three methods, because
+  dbCAN's gene-cluster and substrate steps build on them.
+
+  * perf: size dbCAN's memory by genome size instead of a flat 36 GB
+
+  dbCAN came from an nf-core module labelled process_medium, so every task
+  asked for 36 GB. It peaked at 1.3-1.5 GB without DIAMOND and 2.8-6 GB with
+  it (--save_cgc) on small genomes, and at 7 GB across 11,730 tasks on the
+  lab cluster. Its tasks now carry the called proteins' resource class in
+  meta, and request 8 / 16 / 32 GB for small / medium / large, doubling on
+  retry. Medium and large are unmeasured.
+
+
+- Small runs get smaller batches, so their tasks run side by side ([#573](https://github.com/BortonWrightonLabs/DRAM/pull/573)) ([5690161](https://github.com/BortonWrightonLabs/DRAM/commit/5690161e48f827fb55bc3c872349f54b2347b4f7))
+
+  With the default batch size of 10, a 15-genome run made two KOfam tasks
+  (10 + 5 genomes) and used 12 of 48 CPUs; the 10-genome task alone took 65 min
+  of the run's 1h 22m, against 48 min for v2.0.0-beta40's one task per genome.
+
+  packBatches() now makes at least batch_size batches until that means one
+  input each, and splits inputs evenly: 1-10 inputs run one per task, 15 run in
+  8 tasks of 1-2, 50 in 10 of 5, and 100 or more in batches of 10 as before.
+  It applies to gene calling, RNA and search batching alike.
+
+
+- Publish Refine's tables under SUMMARIZE/ and heatmaps under VISUALIZE/ ([#574](https://github.com/BortonWrightonLabs/DRAM/pull/574)) ([78cba25](https://github.com/BortonWrightonLabs/DRAM/commit/78cba2507f8e65efdebb3fcb39135034e14ad15e))
+
+  * feat!: publish traits under SUMMARIZE/TRAITS and VISUALIZE/TRAITS
+
+  Traits are both a summary and a visualization, so Refine now publishes the
+  same traits files in SUMMARIZE/TRAITS/ and VISUALIZE/TRAITS/ instead of a
+  top-level TRAITS/ folder. With --traits_custom, the per-sheet folders sit
+  inside each copy. docs/output.md describes the current SUMMARIZE/ and
+  VISUALIZE/ layout, which still showed the files from before Refine.
+
+  BREAKING CHANGE: the top-level TRAITS/ output folder is gone. Its files are
+  in SUMMARIZE/TRAITS/ and VISUALIZE/TRAITS/ (identical copies).
+
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+  * feat!: publish Refine's tables under SUMMARIZE/ and heatmaps under VISUALIZE/
+
+  Every .tsv from Visualize and Traits now goes to SUMMARIZE/, in the same
+  sheet folder, and VISUALIZE/ keeps only the .html heatmaps. Traits are no
+  longer copied into both:
+
+    SUMMARIZE/<sheet>/df_*.tsv      VISUALIZE/<sheet>/heatmap_*.html
+    SUMMARIZE/TRAITS/df_*.tsv       VISUALIZE/TRAITS/heatmap_*.html
+
+  The Refine container has no find, so the move uses bash's ** glob.
+
+  BREAKING CHANGE: VISUALIZE/<sheet>/ and VISUALIZE/TRAITS/ no longer hold
+  the df_*.tsv tables; they are in SUMMARIZE/<sheet>/ and SUMMARIZE/TRAITS/.
+  SUMMARIZE/TRAITS/ no longer has the heatmap.
+
+  * refactor: lay out Refine's published files in modules.config, not in the process
+
+  REFINE now emits dram-rules' own out/{summarize,visualize,traits}/ and a
+  publishDir saveAs places each file: tables under SUMMARIZE/, heatmaps under
+  VISUALIZE/, traits in TRAITS/. Users can change the layout in their own
+  config. The published files are unchanged.
+
+  ---------
+
+
+
+### Bug Fixes
+
+- Retry search tasks the local executor kills at their time limit ([#563](https://github.com/BortonWrightonLabs/DRAM/pull/563)) ([fe91536](https://github.com/BortonWrightonLabs/DRAM/commit/fe91536314c0fc4f555588a49413f37f9a3c6d89))
+
+  On the local executor a task over its time limit has no exit code
+  (Nextflow records Integer.MAX_VALUE), so the retry rule never matched and
+  the run stopped. Retry that case too, and give a search task double the
+  time when its last attempt ran the whole limit without an exit code, as a
+  Slurm time-limit kill (140/143) already does.
+
+
+- Key genes on genome + query_id in combine_annotations ([#534](https://github.com/BortonWrightonLabs/DRAM/pull/534)) ([9634f1b](https://github.com/BortonWrightonLabs/DRAM/commit/9634f1b706b860a017d4af33ba57e822b083ddbd))
+
+  * fix: key genes on genome + query_id in combine_annotations
+
+  query_id is not unique across genomes. Per-sample assemblers reuse contig
+  names (MEGAHIT k141_*), so without --rename (default false) the same gene id
+  occurs in many bins of one run: 163k of 798k ids in a 475-bin run, up to 12
+  bins each.
+
+  combine_annotations.py joined the gene table, dbCAN and dbCAN-sub hits onto
+  the annotations on query_id alone, and built the gene table as a dict keyed
+  by query_id across all FASTAs. A genome's genes picked up other genomes' dbCAN
+  hits and coordinates, so raw-annotations.tsv was wrong.
+
+  Genes are now keyed on (input_fasta, query_id). When no ids collide the output
+  is byte-identical to before. tests/gene_key gives two genomes a colliding id
+  with different hits; the tests fail on the previous code and pass now.
+
+  The original change also fixed distill.py's make_genome_summary; distill has
+  since been replaced by Refine (dram-rules), which keeps each hit's genome.
+
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+  * style: ruff format tests/gene_key
+
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+  ---------
+
+
+- Config fails to parse on Nextflow 26 (V2 config parser) ([#521](https://github.com/BortonWrightonLabs/DRAM/pull/521)) ([6d14fc6](https://github.com/BortonWrightonLabs/DRAM/commit/6d14fc694a156d198faa5ee4cb747c219f7b72b4))
+
+  * fix(config): make the config parse under the Nextflow V2 config parser
+
+  DRAM declares nextflowVersion = '!>=24'. On Nextflow 24.10.5 the config
+  parses fine, but on 26.04 the pipeline cannot launch at all: config
+  parsing fails with 8 errors before the workflow starts.
+
+  The V2 config parser resolves scopes statically and rejects cross-scope
+  references that V1 resolved lazily at runtime:
+
+    Error nextflow.config:531:15: `manifest` is not defined
+    Error nextflow.config:544:22: `validation` is not defined
+
+  Two constructs trigger it. validation.help interpolates manifest.name,
+  manifest.version and manifest.doi from the sibling manifest scope, and
+  validation.summary assigns from validation.help.beforeText/afterText.
+
+  V2 also forbids variable declarations in config files ("Variable
+  declarations cannot be mixed with config statements"), so a shared `def`
+  for the pipeline name is not available as a workaround. The references
+  are inlined as literals instead.
+
+  conf/constants.config used a nested closure inside params:
+
+      params { CONSTANTS { FASTA_COLUMN = "input_fasta" } }
+
+  V1 promoted that to a Map. It is switched to an explicit Map literal so
+  the shape is a Map under both parsers. Ten modules plus workflows/dram.nf
+  read params.CONSTANTS.FASTA_COLUMN, and attribute access is identical on
+  either.
+
+  Verified on both parsers: `nextflow config .` exits 0 with no errors on
+  26.04 (was 8 errors) and still exits 0 on 24.10.5, so this does not
+  regress the supported floor. Diffing the fully resolved config on 24.10.5
+  before and after, the only differences are the CONSTANTS representation
+  and the two banner changes below. Notably validation.help.afterText is
+  byte-identical, confirming the dropped manifest.doi branches always
+  rendered empty (doi = '').
+
+  Two user-visible changes, both in banner text:
+
+    - The help and summary banners no longer print the version. Inlining it
+      as a literal would duplicate manifest.version and silently go stale at
+      the next release, which seemed worse than omitting it. If you want it
+      back, the durable place is the Groovy side, where workflow.manifest is
+      reachable; that is also where the current nf-core template puts it.
+    - validation.summary.beforeText now carries the ASCII banner only.
+      Previously it aliased the whole of validation.help.beforeText, which
+      also pulled the help-specific prose ("In addition to the parameters
+      below...") into the run summary, where it does not apply.
+
+  Happy to change either if the previous behaviour was intended.
+
+  Two related items are deliberately left out, as both are judgement calls
+  rather than launch blockers:
+
+    - nf-schema 2.1.1 does not register the `validation` scope under V2, so
+      10 "Unrecognized config option validation.*" warnings remain and the
+      help/summary customisation is inert there. Fixing that means bumping
+      nf-schema, which changes validation behaviour.
+    - `boost { cleanup = false }` references a scope from an nf-boost plugin
+      that is not in the plugins block, producing one more warning.
+
+  * fix(config): use the current pipeline name in the help and summary banners
+
+  The banners now write the name out (the V2 parser can't read manifest.name
+  there), and the copies said WrightonLabCSU/dram after the rename to
+  BortonWrightonLabs/dram. tests/python/test_pipeline_name.py fails if any
+  <org>/dram in nextflow.config differs from manifest.name.
+
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+  ---------
+
+
+- Filter FeGenie hits by its bitscore cutoffs ([#577](https://github.com/BortonWrightonLabs/DRAM/pull/577)) ([75aa525](https://github.com/BortonWrightonLabs/DRAM/commit/75aa525a61d596fe6eacc887e54f2057f0706705))
+
+  The FeGenie search passed the placeholder info sheet, so
+  params.fegenie_list was never read and FeGenie hits were kept on
+  e-value (1e-5) alone. Pass the cutoff sheet, as the other HMM databases
+  with cutoffs do; hits now have to pass both the e-value and the model's
+  bitscore cutoff.
+
+  hmm_parser needs a tab-separated sheet with a `threshold` column. The
+  upstream HMM-bitcutoffs.txt has `soft_bitscore_cutoff` and some
+  space-separated rows, so the copy on Globus has to be in the
+  dram_db_scores.tsv layout (hmm_name, threshold, score_type).
+
+  Tests: the PR config gets a mini cutoff sheet (rows for the mini
+  database's models, written by build_mini_dbs.py). Snapshot change: on
+  OWC_0001_k121_21365628_5 the FbpC hit (140.2 bits, cutoff 300) is now
+  filtered, so the gene's top FeGenie hit is YfeB (71.6 bits, cutoff
+  50.9). The CANT-HYD line in the combined annotations changes only
+  because that row carries the gene's fegenie_ids.
+
+
+
+### Documentation
+
+- Stop copying parameter defaults and resource values into usage.md ([#570](https://github.com/BortonWrightonLabs/DRAM/pull/570)) ([7619d41](https://github.com/BortonWrightonLabs/DRAM/commit/7619d41beee30bd0dc37acc524d845890ed277af))
+
+  Readthedocs builds the parameter page from nextflow_schema.json on every
+  build, and conf/base.config holds the resource requests. The copies in
+  usage.md (search resource table, generic label table, --max_* values,
+  input patterns, opt-in defaults, sheet defaults) drift whenever those
+  change. Point to the source instead, and say so in contributing.md.
+
+
+
+### Performance
+
+- Stream HMM profiles into hmmsearch instead of loading them all ([#559](https://github.com/BortonWrightonLabs/DRAM/pull/559)) ([4dfa315](https://github.com/BortonWrightonLabs/DRAM/commit/4dfa315cfd6874470ba90307ed0015c50e503e32))
+
+  KOfam peak memory 4.4 -> 1.4 GB on one genome, identical domtblout.
+  Also drops a debug print of every loaded HMM.
+
+
+- Run dbCAN on its job's CPUs instead of every core on the node ([#561](https://github.com/BortonWrightonLabs/DRAM/pull/561)) ([c4305c3](https://github.com/BortonWrightonLabs/DRAM/commit/c4305c3c32a098ff6b899a39d079b909d49c2ce5))
+
+  run_dbcan's --threads defaults to all of the machine's cores, and the
+  nf-core rundbcan modules don't pass task.cpus. So each dbCAN task (6 CPUs
+  by default) ran ~10 threads on a 24-core laptop, and up to 96 on a cluster
+  node, using cores reserved by other jobs. Pass --threads ${task.cpus}
+  through ext.args, which both modules already forward.
+
+  Measured on two genomes: CPU per task -30% (~1,200 -> ~830 s), cores busy
+  ~10 -> ~4.2, identical dbCAN outputs and raw-annotations.tsv. Each task
+  takes longer alone (~2 -> ~3.2 min) because it no longer borrows cores.
+
+
+- Request one CPU for gene calling, and a time limit that grows per genome ([#567](https://github.com/BortonWrightonLabs/DRAM/pull/567)) ([554194e](https://github.com/BortonWrightonLabs/DRAM/commit/554194e94ef4f0174d13e73aa79e6d76971c6432))
+
+  * perf: request one CPU for gene calling, and a time limit that grows per genome
+
+  Prodigal has no threads option. On the lab cluster's Nov 2026 benchmarks,
+  19,334 small-genome CALL_GENES tasks used 1.01 CPUs and 46 MB median (max
+  1.11 CPUs, 197 MB) against a request of 4 CPUs and 12 GB, and took 7-22 s
+  median (max 5 min) against a 4 h limit per genome in the batch.
+
+  CALL_GENES now requests 1 CPU in every class, 4 GB for small genomes (room
+  for reformat.sh's JVM), and 1 h + a per-genome rate x call_batch_size, so a
+  batch of 25 small genomes asks for 7 h 15 min instead of 100 h. Medium and
+  large memory and rates are unmeasured and unchanged.
+
+  * docs: point to conf/base.config for per-class requests instead of copying them
+
+  The usage table repeated each label's requests, and the class sizes repeated
+  the schema's defaults; both drift when the config changes. The parameter page
+  built from nextflow_schema.json already shows the defaults.
+
+  * feat: batch gene calling, RNA scans and searches 10 inputs per task by default ([#568](https://github.com/BortonWrightonLabs/DRAM/pull/568))
+
+  `call_batch_size`, `rna_batch_size` and `search_batch_size` now default to
+  10 instead of 1. On the lab cluster's Nov 2026 benchmarks, 81% of tasks did
+  under a minute of work and paid 5-40 s each in scheduling and start-up; a
+  model of the 2,506-genome runs puts batch 10 within a few percent of batch 25,
+  while larger batches only cost parallelism on small runs. Set a size to 1 to
+  stream each input as before.
+
+  `call_batch_max_size` and `rna_batch_max_size` now default to null, which
+  follows `--resource_class_small_max_size`, so only small inputs are batched:
+  the medium and large per-input time rates are unmeasured.
+
+  RNA scan time is now 1 h + a per-input rate x `rna_batch_size`, as for gene
+  calling, instead of 4 h x the batch size, which would ask for 40 h at 10. The
+  small rate (30 min per input) is unmeasured.
+
+
+
+### Miscellaneous Tasks
+
+- Keep nf-test out of local scratch copies of the pipeline ([#569](https://github.com/BortonWrightonLabs/DRAM/pull/569)) ([68a6173](https://github.com/BortonWrightonLabs/DRAM/commit/68a617365c87159eb8a37176e55c6091bdce4a1b))
+
+  nf-test searches the whole checkout (testsDir "."), so a copy of DRAM under
+  the gitignored scratch/ had its tests run against this checkout's config,
+  failing whenever the two disagreed. CI has no scratch/, so only local runs
+  were affected.
+
+
+- Bump dram-rules for Summarize Gene Abundance and RGI rules ([#578](https://github.com/BortonWrightonLabs/DRAM/pull/578)) ([94246a4](https://github.com/BortonWrightonLabs/DRAM/commit/94246a4c35ec9a4ae0e1d50bbc3301619af56435))
+
+  * chore: bump dram-rules for Summarize Gene Abundance and RGI rules
+
+  bin/rules 1ba7c40 -> 766f62b:
+  - Summarize reports Gene Abundance per sample with --mapping, ecosystem
+    summaries included (dram-rules #82).
+  - CARD hits match antibiotic resistance rules by their ARO numbers, and
+    RGI's "; "-joined gene families, drug classes and mechanisms are split
+    before matching (dram-rules #83).
+  - Common and traits rule updates: the 3-hydroxypropionate bi-cycle joins
+    CO2 fixation, antibiotic gene descriptions, EC descriptions.
+
+  Snapshots: the mapping tests' summaries gain mean_abundance_<sample>
+  columns; summary and ecosystem sheet row counts and contents follow the
+  rule updates.
+
+  * docs: describe --use_rgi and show it in --help
+
+  RGI's results are merged into the annotations as rgi_* columns, and the
+  engineered-systems and gut ecosystem rules read them, so it is no longer
+  raw output only or experimental.
+
+
+
 ## 2.0.0-beta45 - 2026-11-20
 
 [87c1722](https://github.com/BortonWrightonLabs/DRAM/commit/87c17222c47545baf4cdc94d607c5e415776a473)...[cb3a926](https://github.com/BortonWrightonLabs/DRAM/commit/cb3a92689e494087ea89aac619e1ddb1452051e6)
