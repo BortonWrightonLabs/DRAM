@@ -25,6 +25,8 @@ traits_def
 Parameter API <params_doc>
 output
 rules_parser
+rule_functions
+custom_rule_functions
 contributing
 ecosystems
 dram2_dictionary
