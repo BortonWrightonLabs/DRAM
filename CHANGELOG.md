@@ -2,6 +2,66 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2.0.0-beta47 - 2026-12-16
+
+[9401a32](https://github.com/BortonWrightonLabs/DRAM/commit/9401a328e5650adbea7536063cc4eb54035d66b7)...[b17ece3](https://github.com/BortonWrightonLabs/DRAM/commit/b17ece35ff17dfaac90b3bce464de0fdeabd9fad)
+
+### Highlights
+
+A small rules update (#580):
+
+- pull needed columns from helper functions automatically, reducing need for `rules_options` helper column
+- probable-iron-reduction is reported for annotations with only KOfam
+  descriptions or KEGG descriptions.
+- Phototroph All Types matches 5 more Gene IDs, adding 20 rows to the
+  ecosystem summary.
+
+### Rules
+
+- Bump dram-rules for derived rule columns and phototroph aliases ([#580](https://github.com/BortonWrightonLabs/DRAM/pull/580)) ([b17ece3](https://github.com/BortonWrightonLabs/DRAM/commit/b17ece35ff17dfaac90b3bce464de0fdeabd9fad))
+
+  * rules: bump dram-rules for derived rule columns and phototroph aliases
+
+  Moves bin/rules from 766f62b to 05f4c1e. No command-line option changed.
+
+  - 007c025 ([#84](https://github.com/BortonWrightonLabs/DRAM/pull/84)): each rule's needed annotation columns are derived from
+    the rule. A rule missing one is left out with a warning instead of
+    stopping the run, and the shipped sheets drop all_columns_present.
+    NitrateReductaseFilter now also reads kofam_description, so
+    probable-iron-reduction is reported for annotations with only KOfam
+    descriptions. OWC has those, so the trait now appears there (false
+    for both genomes): +1 row in the wide TRAITS tables and +2 in the
+    vertical ones (one per genome).
+  - 4232be4 ([#85](https://github.com/BortonWrightonLabs/DRAM/pull/85)): negated row filters keep rows with empty cells, and
+    NaN from rule functions is rejected. No fixture changes: hemeCount
+    stays false on OWC, and DRAM passes no --functions.
+  - 05f4c1e: PhototrophAllTypes also matches @Phototroph-Oxygenic and
+    @AnoxygenicTypeIPscASubtype, adding 5 Gene IDs (K02703, K02706,
+    K02689, K02690, K08940). The ecosystem summary gains 5 rows each in
+    ag, bgc, eng_sys and gut (gut through @Fermenter ->
+    @NegativeForFermenter), 20 in all. aquatic already listed the 5 and
+    only adds "Phototroph All Types" to their rule column.
+
+  Re-recorded tests/owc_pr.nf.test.snap and tests/mapping.nf.test.snap.
+  Value checks passed unchanged, so no Gene Count, Presence or Coverage
+  moved and no allowlist line went stale.
+
+  docs/usage.md now says where the omitted-rule warning goes, since a
+  misspelled column in a custom sheet now drops its rule instead of
+  failing the run.
+
+  * docs: include dram-rules' own rule docs instead of a copy
+
+  docs/rules_parser.md was a hand-kept copy of dram-rules' page. It had
+  already drifted (it still named --trait_rules_tsv and linked dram-viz),
+  and after #84 it told users to add all_columns_present. The page now
+  includes bin/rules/docs/rules_parser.md, along with rule_functions.md
+  and custom_rule_functions.md, which it links to. That way the docs
+  always match the dram-rules commit DRAM ships. Read the Docs now
+  checks out submodules so the includes resolve.
+
+
+
 ## 2.0.0-beta46 - 2026-12-15
 
 [26be17e](https://github.com/BortonWrightonLabs/DRAM/commit/26be17e6683f8e02ada031e0c720fe4c507e48c8)...[78cba25](https://github.com/BortonWrightonLabs/DRAM/commit/78cba2507f8e65efdebb3fcb39135034e14ad15e)
