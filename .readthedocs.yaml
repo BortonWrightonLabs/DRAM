@@ -21,6 +21,10 @@ build:
 conda:
   environment: environment.yml
 
+# docs/rules_parser.md and friends include bin/rules' own docs
+submodules:
+  include: all
+
 # Build documentation in the "docs/" directory with Sphinx
 sphinx:
   configuration: docs/conf.py

@@ -254,6 +254,7 @@
                     "[OWC_0000:false, OWC_0001:false, long_name:non-sulfate-sulfur-reduction, name:non-sulfate-sulfur-reduction, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:obligate-fermenter, name:obligate-fermenter, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:phototroph, name:phototroph, topic_ecosystem:traits]",
+                    "[OWC_0000:false, OWC_0001:false, long_name:probable-iron-reduction, name:probable-iron-reduction, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:sulfate-reduction, name:sulfate-reduction, topic_ecosystem:traits]",
                     "[OWC_0000:false, OWC_0001:false, long_name:sulfur-oxidizer, name:sulfur-oxidizer, topic_ecosystem:traits]"
                 ],
@@ -279,6 +280,7 @@
                     "[gene_ids_present:, genome:OWC_0000, long_name:non-sulfate-sulfur-reduction, name:non-sulfate-sulfur-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:obligate-fermenter, name:obligate-fermenter, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:phototroph, name:phototroph, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0000, long_name:probable-iron-reduction, name:probable-iron-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:sulfate-reduction, name:sulfate-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0000, long_name:sulfur-oxidizer, name:sulfur-oxidizer, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0001, long_name:CO2-fixation, name:CO2-fixation, present:false, topic_ecosystem:traits]",
@@ -302,6 +304,7 @@
                     "[gene_ids_present:, genome:OWC_0001, long_name:non-sulfate-sulfur-reduction, name:non-sulfate-sulfur-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0001, long_name:obligate-fermenter, name:obligate-fermenter, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0001, long_name:phototroph, name:phototroph, present:false, topic_ecosystem:traits]",
+                    "[gene_ids_present:, genome:OWC_0001, long_name:probable-iron-reduction, name:probable-iron-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0001, long_name:sulfate-reduction, name:sulfate-reduction, present:false, topic_ecosystem:traits]",
                     "[gene_ids_present:, genome:OWC_0001, long_name:sulfur-oxidizer, name:sulfur-oxidizer, present:false, topic_ecosystem:traits]"
                 ],
@@ -607,7 +610,7 @@
                     "[gene_ids_present:, genome:OWC_0001, group:Vitamin biosynthesis, long_name:Thiamine, name:Thiamine, present:false]"
                 ],
                 "SUMMARIZE/ecosystem_summary.tsv": {
-                    "rows": 4853,
+                    "rows": 4873,
                     "counted": [
                         "K00441\t1\t0",
                         "K00441\t1\t0",
@@ -643,8 +646,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 979,
-                        "md5": "a8681174af4bf224212cb0ca4ca37fd6"
+                        "rows": 984,
+                        "md5": "a5e50294c0e1c1b5712269b74221c8bb"
                     },
                     "aquatic": {
                         "columns": [
@@ -657,7 +660,7 @@
                             "rule"
                         ],
                         "rows": 818,
-                        "md5": "fdbcca041f82fa0c8145ae3520592d01"
+                        "md5": "b08242690ace3c726d4552d1056cb5d9"
                     },
                     "bgc": {
                         "columns": [
@@ -669,8 +672,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 985,
-                        "md5": "5a49098a771f85d4a68fe2fc6901f250"
+                        "rows": 990,
+                        "md5": "84f38be96ee09c97af39a1dd9cd77d6d"
                     },
                     "eng_sys": {
                         "columns": [
@@ -682,8 +685,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 1060,
-                        "md5": "ea7f91e78284aed48e87268762ca5844"
+                        "rows": 1065,
+                        "md5": "5a0602027f1fcc27f3ff921dcd5f317c"
                     },
                     "gut": {
                         "columns": [
@@ -695,8 +698,8 @@
                             "module",
                             "rule"
                         ],
-                        "rows": 1011,
-                        "md5": "8b5554386327730e5e3ca0f2e24d964c"
+                        "rows": 1016,
+                        "md5": "79f328726e511b1a84feeebe331641fd"
                     }
                 },
                 "SUMMARIZE/topic_summary.xlsx": {
@@ -763,7 +766,7 @@
                 "ANNOTATE/RENAMED_HEADERS/OWC_0001.fa": "1dbc4cdca3a1cf47fdaeedb17aa81770"
             }
         ],
-        "timestamp": "2026-12-14T16:48:32.170136564",
+        "timestamp": "2026-12-16T13:22:09.675845982",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"

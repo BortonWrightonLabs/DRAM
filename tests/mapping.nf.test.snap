@@ -35,8 +35,8 @@
                     "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
                 },
                 "SUMMARIZE/ecosystem_summary.tsv": {
-                    "rows": 4854,
-                    "md5": "f2650aa9c4b6893ace437f99e4c7b367"
+                    "rows": 4874,
+                    "md5": "3b426e4cfe8f26a7599e44e440ec8ab5"
                 },
                 "SUMMARIZE/topic_summary.tsv": {
                     "rows": 6823,
@@ -44,7 +44,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-14T16:47:49.814239895",
+        "timestamp": "2026-12-16T13:21:30.742924282",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
@@ -54,20 +54,20 @@
         "content": [
             {
                 "SUMMARIZE/TRAITS/df_genome.tsv": {
-                    "rows": 24,
-                    "md5": "d28fb3dd3c5f6f8304c6ee2423d183d4"
+                    "rows": 25,
+                    "md5": "7c13c4632aaeda161c8633367f0c3d13"
                 },
                 "SUMMARIZE/TRAITS/df_sample.tsv": {
-                    "rows": 24,
-                    "md5": "81625bc17ee6b0733e6107d8a1f23136"
+                    "rows": 25,
+                    "md5": "b6303cfdc3910815fe873f07ab079340"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
-                    "rows": 47,
-                    "md5": "207138cadf89ebbc89a752f974c262f9"
+                    "rows": 49,
+                    "md5": "6605e0c454484e1672d10924478df92f"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_sample.tsv": {
-                    "rows": 47,
-                    "md5": "5e95a36d429e2c717841b59a70f4bcf3"
+                    "rows": 49,
+                    "md5": "ae292d812fe48a600492fe41a65ccef1"
                 },
                 "SUMMARIZE/default/df_genome.tsv": {
                     "rows": 100,
@@ -86,8 +86,8 @@
                     "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
                 },
                 "SUMMARIZE/ecosystem_summary.tsv": {
-                    "rows": 4854,
-                    "md5": "2da13b5923027929ce24b4a1d5694dbf"
+                    "rows": 4874,
+                    "md5": "9a2c3cf2a414d88c239b39de61836a75"
                 },
                 "SUMMARIZE/topic_summary.tsv": {
                     "rows": 6823,
@@ -95,7 +95,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-14T16:47:21.584317859",
+        "timestamp": "2026-12-16T13:21:04.817520382",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
