@@ -1,0 +1,58 @@
+nextflow_pipeline {
+
+    name "Split MMseqs2 index (--format_mmseqs_split) and the layout indexMemory() reads"
+    script "../main.nf"
+    config "./split_index.config"
+    tag "pr"
+
+    // indexMemory() (subworkflows/local/utils_resource_classes.nf) sizes searches from the
+    // index's entry list, using MMseqs2 behaviour that is observed, not documented. This builds
+    // a real 3-chunk index with the pinned MMseqs2 and checks each assumption. If one fails after
+    // an MMseqs2 update, fix indexMemory() to match, then this test.
+    test("A 3-chunk index has the layout indexMemory() expects") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                format_mmseqs_split = true
+                mmseqs_db_path = "${projectDir}/tests/data/db/uniref"
+                mmseqs_db_name = "uniref"
+                mmseqs_split_memory = "3.GB"  // the k-mer table has a fixed part: 1 GB cannot fit even the mini database
+            }
+        }
+
+        then {
+            assert workflow.success
+            def dir = file("${params.outdir}/uniref_split")
+            // the original database files are links, not copies
+            assert java.nio.file.Files.isSymbolicLink(new File(dir, "uniref.mmsdb").toPath())
+
+            def entries = new File(dir, "uniref.mmsdb.idx.index").readLines().findAll { it }.collect {
+                def f = it.split('\t'); [id: f[0] as long, offset: f[1] as long, length: f[2] as long]
+            }
+            def pieces = dir.listFiles().findAll { it.name ==~ /uniref\.mmsdb\.idx(\.\d+)?/ }
+                .sort { it.name == 'uniref.mmsdb.idx' ? -1 : (it.name.tokenize('.')[-1] as int) }
+            long total = pieces.sum { it.length() }
+
+            // 1. chunk-specific entries repeat as id + 1000 * chunk, one set per chunk
+            def chunked = entries.findAll { it.id >= 1000 }.collect { it.id % 1000 } as Set
+            assert chunked
+            assert entries.collect { it.id.intdiv(1000) }.unique().sort() == [0L, 1L, 2L]
+            [1L, 2L].each { chunk ->
+                assert entries.findAll { it.id.intdiv(1000) == chunk }.collect { it.id % 1000 } as Set == chunked
+            }
+            // 2. offsets run across the pieces in order: every entry ends within the pieces' total
+            assert entries.every { it.offset + it.length <= total }
+            def offsets = (entries*.offset as Set).sort() + [total]
+            // 3. the length column is the low 32 bits of the gap to the next offset (or that gap, padded)
+            entries.each { e ->
+                long gap = offsets[offsets.indexOf(e.offset) + 1] - e.offset
+                assert e.length <= gap && gap - e.length < 2 * 4096 || (gap % (1L << 32)) - e.length < 2 * 4096
+            }
+            // 4. entries that share an offset share their bytes
+            entries.groupBy { it.offset }.findAll { o, es -> es.size() > 1 }.each { o, es ->
+                assert es*.length.unique().size() == 1
+            }
+        }
+    }
+}

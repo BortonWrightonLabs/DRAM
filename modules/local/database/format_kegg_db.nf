@@ -14,11 +14,11 @@ process FORMAT_KEGG_DB {
         val(kegg_download_date)
 
     output:
-        path( "kegg/*" )
+        path( "kegg" ), emit: kegg_database  // no index: MMSEQS_INDEX builds it
 
     script:
     """
-    format_kegg_database.py --kegg_loc "${ch_kegg_pep}" --kegg_kff_loc "${ch_kegg_kff}" --download_date "${kegg_download_date}" --threads ${params.threads} --output_dir kegg
+    format_kegg_database.py --kegg_loc "${ch_kegg_pep}" --kegg_kff_loc "${ch_kegg_kff}" --download_date "${kegg_download_date}" --threads ${task.cpus} --output_dir kegg
 
     """
 }

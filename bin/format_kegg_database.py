@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 from os import path
 from datetime import datetime
-from shutil import move, rmtree
+from shutil import move
 from glob import glob
 import logging
 import subprocess
@@ -91,20 +91,8 @@ def create_mmseqs(fasta_loc, output_loc, threads):
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    tmp_dir = path.join(path.dirname(output_loc), "tmp")
-    LOGGER.info(f"Created MMseqs2 database for {fasta_loc}... Now creating index")
-    subprocess.run(
-        ["mmseqs", "createindex", output_loc, tmp_dir, "--threads", str(threads)],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    # The index is built by the MMSEQS_INDEX process, which can also split it.
     LOGGER.info(f"MMseqs2 database created at {output_loc}")
-
-    # Remove the temporary directory
-    if path.exists(tmp_dir):
-        rmtree(tmp_dir)
-        print(f"Removed temporary directory: {tmp_dir}")
 
 
 def open_text(filename):

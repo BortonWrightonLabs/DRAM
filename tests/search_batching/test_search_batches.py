@@ -180,6 +180,60 @@ trace {{
                 (Path(row["workdir"]) / "test_resources.txt").read_text(),
             )
 
+    def write_index(self, entries, pieces):
+        """An MMseqs2 index in pieces (sparse): entries are (id, offset) pairs."""
+        target = self.fixtures / "target"
+        for number, size in enumerate(pieces):
+            with (target / f"kegg.mmsdb.idx.{number}").open("wb") as handle:
+                handle.truncate(size)
+        (target / "kegg.mmsdb.idx.index").write_text(
+            "".join(f"{i}\t{offset}\t0\n" for i, offset in entries)
+        )
+
+    def kegg_searches(self):
+        kegg = [r for r in self.trace() if ":MMSEQS_KEGG:SEARCH_" in r["name"]]
+        self.assertTrue(kegg)
+        return [Path(row["workdir"]) for row in kegg]
+
+    def test_index_bigger_than_task_memory_searches_without_it(self):
+        # unsplit, in two pieces: each fits the 1 GB max_memory, together they don't
+        self.write_index([(0, 0)], [int(0.75 * 1024**3)] * 2)
+        for max_memory, uses_index in [("1.GB", False), ("2.GB", True)]:
+            with self.subTest(max_memory=max_memory):
+                result = self.run_nextflow("main.nf", "--max_memory", max_memory)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                for work in self.kegg_searches():
+                    search = (work / "mock_search.txt").read_text()
+                    self.assertIn(f"ignore index: {not uses_index}", search)
+                    self.assertEqual(
+                        "--split-memory-limit" in search, not uses_index, search
+                    )
+                    warned = (
+                        "Searching without the index"
+                        in (work / ".command.err").read_text()
+                    )
+                    self.assertEqual(warned, not uses_index)
+
+    def test_split_index_within_task_memory_is_used(self):
+        # 1.5 GiB in two chunks: shared 0.1 + largest chunk 0.75 = 0.85 GiB, within the 1 GB max_memory
+        g = 1024**3
+        self.write_index(
+            [
+                (5, 0),
+                (9, int(0.1 * g)),
+                (10, int(0.5 * g)),
+                (1009, int(0.75 * g)),
+                (1010, int(1.2 * g)),
+            ],
+            [int(0.75 * g)] * 2,
+        )
+        result = self.run_nextflow("main.nf")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        for work in self.kegg_searches():
+            search = (work / "mock_search.txt").read_text()
+            self.assertIn("ignore index: False", search)
+            self.assertNotIn("--split-memory-limit", search)
+
     def test_member_failure_fails_batch(self):
         result = self.run_nextflow(
             "main.nf", "--search_batch_size", "2", fail_sample="beta"
