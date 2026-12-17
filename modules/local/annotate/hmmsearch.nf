@@ -7,22 +7,23 @@ process HMM_SEARCH {
         'oras://community.wave.seqera.io/library/python_pandas_hmmer_mmseqs2_pruned:c0498052314d37a1' :
         'community.wave.seqera.io/library/python_pandas_hmmer_mmseqs2_pruned:5fe0d246aae33875' }"
 
-    tag { sample_names.join(',') }
+    tag { "${db_label}: ${sample_names.join(',')}" }
 
     input:
     tuple val(resource_class), val(sample_names),
         path(query_fastas, stageAs: 'queries/query??.faa', arity: '1..*'),
         path(gene_locations, stageAs: 'locations/genes??.tsv', arity: '1..*'),
+        // One database's row (hmmRow() in subworkflows/local/db_search.nf):
+        val(db_label),  // names the output files and columns (${db_label}_id, ...)
+        path(database_loc),
+        path(hmm_info_path),
+        val(e_value),
+        val(ec_from_info),
+        val(strict_filters),  // search with task.ext.strict_filters_args (stricter HMMER filters)
         val(target)  // searchTarget(): sizes CPUs, memory and time in conf/base.config
-    val ( e_value )
-    path( database_loc )
-    path( hmm_info_path )
-    val (ec_from_info )
-    val (db_label)  // names the output files and columns (${db_label}_id, ...)
-    val (strict_filters)  // search with task.ext.strict_filters_args (stricter HMMER filters)
 
     output:
-    tuple val(sample_names), path("*___formatted_${db_label}_hits.csv"), emit: formatted_hits, optional: true
+    tuple val(sample_names), val(db_label), path("*___formatted_${db_label}_hits.csv"), emit: formatted_hits, optional: true
 
     script:
     def args = task.ext.args ?: ""

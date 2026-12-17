@@ -12,36 +12,9 @@ include { GENE_LOCS                                     } from "../../modules/lo
 include { COMBINE_ANNOTATIONS                           } from "../../modules/local/annotate/combine_annotations.nf"
 
 
-// One workflow alias per database; each wrapper owns batching and size aliases.
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_MEROPS } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_VIRAL } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_CAMPER } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_METHYL } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_CANTHYD } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_KEGG } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_UNIREF } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_PFAM } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_CARD } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_TCDB } from './mmseqs_search_workflow'
-
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_MEROPS } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_VIRAL } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_CAMPER } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_METHYL } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_CANTHYD } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_KEGG } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_UNIREF } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_CARD } from './mmseqs_search_workflow'
-include { MMSEQS_SEARCH_GPU_WORKFLOW as MMSEQS_GPU_TCDB } from './mmseqs_search_workflow'
-
-include { HMM_SEARCH_WORKFLOW as HMM_KOFAM } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_DRAM_DB } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_VOG } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_CAMPER } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_CANTHYD } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_SULFUR } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_FEGENIE } from './hmm_search_workflow'
-include { HMM_SEARCH_WORKFLOW as HMM_METALS } from './hmm_search_workflow'
+// Each wrapper owns batching and the size-class processes; every database of a tool runs through one call.
+include { MMSEQS_SEARCH_WORKFLOW; MMSEQS_SEARCH_GPU_WORKFLOW } from './mmseqs_search_workflow'
+include { HMM_SEARCH_WORKFLOW } from './hmm_search_workflow'
 
 include { ANTISMASH_ANTISMASH                           } from '../../modules/nf-core/antismash/antismash/main'
 include { RGI_MAIN                                      } from '../../modules/nf-core/rgi/main/main'
@@ -66,6 +39,11 @@ def hmmDatabases() {
 // A comma-separated list of database names, lowercased; empty or 'none' gives [].
 def parseDbList(value) {
     (value?.tokenize(',')?.collect { db -> db.trim().toLowerCase() } ?: []).findAll { db -> db && db != 'none' }
+}
+
+// The database at path, or stop the run if it's missing.
+def requireDb(path, what) {
+    file(path).exists() ? file(path) : error("Error: If using --annotate, you must supply prebuilt databases. ${what} database file not found at ${path}")
 }
 
 // Unknown names in the *_dbs options stop the run. Called from PIPELINE_INITIALISATION, before any
@@ -124,61 +102,11 @@ workflow DB_SEARCH {
 
     main:
 
-    DB_CHANNEL_SETUP(
-        use_kegg,
-        use_kofam,
-        use_dbcan,
-        use_camper,
-        use_fegenie,
-        use_methyl,
-        use_canthyd,
-        use_sulfur,
-        use_pfam,
-        use_merops,
-        use_uniref,
-        use_metals,
-        use_antismash,
-        use_rgi,
-        use_card,
-        use_tcdb,
-        use_dram_db,
-        use_vog
-
-    )
-
-    ch_kofam_list = file(params.kofam_list)
-    ch_vog_list = file(params.vog_list)
-    ch_camper_hmm_list = file(params.camper_hmm_list)
-    ch_canthyd_hmm_list = file(params.cant_hyd_hmm_list)
-    ch_dram_db_hmm_list = file(params.dram_db_list)
-    ch_fegenie_hmm_list = file(params.fegenie_list)
 
 
-    kegg_name = "kegg"
-    dbcan_name = "dbcan"
-    kofam_name = "kofam"
-    merops_name = "merops"
-    viral_name = "viral"
-    camper_name = "camper"
-    canthyd_name = "cant_hyd"
-    fegenie_name = "fegenie"
-    sulfur_name = "sulfur"
-    methyl_name = "methyl"
-    uniref_name = "uniref"
-    pfam_name = "pfam"
-    vogdb_name = "vogdb"
-    metals_name = "metals"
-    card_name = "card"
-    tcdb_name = "tcdb"
-    dram_db_name = "dram_db"
-    // CAMPER and CANT-HYD have an MMseqs2 and an HMM search; each needs its own columns.
-    camper_mmseqs_label = "camper_mmseqs"
-    camper_hmm_label = "camper_hmm"
-    canthyd_mmseqs_label = "cant_hyd_mmseqs"
-    canthyd_hmm_label = "cant_hyd_hmm"
+
     // Every search's label, in the order they're set up, so duplicates can be caught below.
     labels_used = []
-    labelled = { l -> labels_used << l; l }
 
     def formattedOutputChannels = channel.of()
     def dbcanOutputChannels = channel.of()
@@ -187,30 +115,9 @@ workflow DB_SEARCH {
     // MM 10: opt-in sensitivity rounds for the listed CPU MMseqs2 searches.
     rounds_dbs = parseDbList(params.mmseqs_sensitivity_rounds_dbs)
     rounds_searched = []
-    // Whether a CPU search runs in rounds (flags: ext.sensitivity_rounds_args in
-    // conf/modules.config). Records each one, so the rest can be warned about below.
-    roundsOn = { name ->
-        if (rounds_dbs.contains(name)) { rounds_searched << name }
-        rounds_dbs.contains(name)
-    }
     // HM 06: opt-in stricter HMMER filters for the listed HMM searches.
     filters_dbs = parseDbList(params.hmm_strict_filters_dbs)
     filters_searched = []
-    // Whether an HMM search uses stricter filters (ext.strict_filters_args in
-    // conf/modules.config). Records each one, so the rest can be warned about below.
-    filtersOn = { name ->
-        if (filters_dbs.contains(name)) { filters_searched << name }
-        filters_dbs.contains(name)
-    }
-    use_gpu_kegg = gpu_dbs.contains('kegg')
-    use_gpu_camper = gpu_dbs.contains('camper')
-    use_gpu_methyl = gpu_dbs.contains('methyl')
-    use_gpu_canthyd = gpu_dbs.contains('canthyd')
-    use_gpu_merops = gpu_dbs.contains('merops')
-    use_gpu_uniref = gpu_dbs.contains('uniref')
-    use_gpu_card = gpu_dbs.contains('card')
-    use_gpu_tcdb = gpu_dbs.contains('tcdb')
-    use_gpu_viral = gpu_dbs.contains('viral')
     // All HMM databases reuse the one logical protein size measured at the
     // CALL/input_genes boundary. The physical MMseqs index is not re-measured.
     ch_hmm_queries = ch_called_proteins
@@ -219,34 +126,72 @@ workflow DB_SEARCH {
     // MMseqs searches take the same protein FASTAs and index each batch together.
     ch_mmseqs_queries = ch_hmm_queries
 
-    // KEGG annotation
-    if (use_kegg) {
-        if (use_gpu_kegg) {
-            MMSEQS_GPU_KEGG(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_kegg_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, kegg_name, labelled.call(kegg_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_KEGG.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_KEGG(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_kegg_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, kegg_name, labelled.call(kegg_name), roundsOn.call('kegg'))
-            ch_mmseqs_formatted = MMSEQS_KEGG.out.mmseqs_search_formatted_out
-        }
-
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
+    // One row per database searched; each tool's rows run through one call below.
+    // CPU and GPU MMseqs2 rows have the same shape, so a database moves between them by flag.
+    mmseqs_rows = []
+    mmseqs_gpu_rows = []
+    hmm_rows = []
+    // key: the name in --anno_dbs and the *_dbs options. label: names the columns.
+    // name: the database file (${name}.mmsdb). cpu_path/gpu_path: the params holding its folder.
+    addMmseqs = { String key, String label, String name, String what, String cpu_path, String gpu_path, descriptions ->
+        labels_used << label
+        def gpu = gpu_dbs.contains(key)
+        def path = gpu ? params[gpu_path] : params[cpu_path]
+        def rounds = !gpu && key != 'pfam' && rounds_dbs.contains(key)
+        if (rounds) { rounds_searched << key }
+        def row = [label, name, requireDb(path, "${what}${gpu_path ? (gpu ? ' gpu' : ' cpu') : ''}"), descriptions, rounds]
+        (gpu ? mmseqs_gpu_rows : mmseqs_rows) << row
     }
-    // KOFAM annotation
-    if (use_kofam) {
-        HMM_KOFAM(ch_hmm_queries, params.kofam_e_value, DB_CHANNEL_SETUP.out.ch_kofam_db, ch_kofam_list, true, labelled.call(kofam_name), filtersOn.call('kofam'))
-        ch_hmm_formatted = HMM_KOFAM.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
+    // key: the name in --anno_dbs and --hmm_strict_filters_dbs. label: names the columns.
+    addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info ->
+        labels_used << label
+        def strict = filters_dbs.contains(key)
+        if (strict) { filters_searched << key }
+        hmm_rows << [label, requireDb(path, what), hmm_info, e_value, ec_from_info, strict]
     }
-    // PFAM annotation
-    if (use_pfam) {
-        MMSEQS_PFAM(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_pfam_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, pfam_name, labelled.call(pfam_name), false)
-        ch_mmseqs_formatted = MMSEQS_PFAM.out.mmseqs_search_formatted_out
 
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
+    if (use_kegg)    { addMmseqs.call('kegg', 'kegg', 'kegg', 'KEGG', 'kegg_db', 'kegg_gpu_db', default_sheet) }
+    if (use_kofam)   { addHmm.call('kofam', 'kofam', 'KOFAM', params.kofam_db, file(params.kofam_list), params.kofam_e_value, true) }
+    if (use_pfam)    { addMmseqs.call('pfam', 'pfam', 'pfam', 'PFAM', 'pfam_mmseq_db', null, default_sheet) }
+    // CAMPER and CANT-HYD have an MMseqs2 and an HMM search; each needs its own columns.
+    if (use_camper) {
+        addHmm.call('camper', 'camper_hmm', 'CAMPER HMM', params.camper_hmm_db, file(params.camper_hmm_list), params.camper_e_value, false)
+        addMmseqs.call('camper', 'camper_mmseqs', 'camper', 'CAMPER MMseqs2', 'camper_mmseqs_db', 'camper_mmseqs_gpu_db', file(params.camper_mmseqs_list))
+    }
+    if (use_fegenie) { addHmm.call('fegenie', 'fegenie', 'FEGENIE', params.fegenie_db, file(params.fegenie_list), params.fegenie_e_value, false) }
+    if (use_methyl)  { addMmseqs.call('methyl', 'methyl', 'methyl', 'METHYL', 'methyl_db', 'methyl_gpu_db', default_sheet) }
+    if (use_canthyd) {
+        addMmseqs.call('canthyd', 'cant_hyd_mmseqs', 'cant_hyd', 'CANT_HYD MMseqs', 'canthyd_mmseqs_db', 'canthyd_mmseqs_gpu_db', file(params.canthyd_mmseqs_list))
+        addHmm.call('canthyd', 'cant_hyd_hmm', 'CANT_HYD HMM', params.canthyd_hmm_db, file(params.cant_hyd_hmm_list), params.canthyd_e_value, false)
+    }
+    if (use_sulfur)  { addHmm.call('sulfur', 'sulfur', 'SULFUR', params.sulfur_db, default_sheet, params.sulfur_e_value, false) }
+    if (use_merops)  { addMmseqs.call('merops', 'merops', 'merops', 'MEROPS', 'merops_db', 'merops_gpu_db', default_sheet) }
+    if (use_uniref)  { addMmseqs.call('uniref', 'uniref', 'uniref', 'UNIREF', 'uniref_db', 'uniref_gpu_db', default_sheet) }
+    if (use_metals)  { addHmm.call('metals', 'metals', 'METALS', params.metals_db, default_sheet, params.metals_e_value, false) }
+    if (use_card)    { addMmseqs.call('card', 'card', 'card', 'CARD MMseqs2', 'card_db', 'card_gpu_db', default_sheet) }
+    if (use_tcdb)    { addMmseqs.call('tcdb', 'tcdb', 'tcdb', 'TCDB', 'tcdb_db', 'tcdb_gpu_db', default_sheet) }
+    // DRAM DB's scores sheet holds each profile's cut-off, so no E-value.
+    if (use_dram_db) { addHmm.call('dram_db', 'dram_db', 'dram', params.dram_db, file(params.dram_db_list), '', false) }
+    if (use_vog)     { addHmm.call('vog', 'vogdb', 'VOG', params.vog_db, default_sheet, params.vog_e_value, false) }
+    if (params.use_viral) { addMmseqs.call('viral', 'viral', 'viral', 'viral', 'viral_db', 'viral_gpu_db', default_sheet) }
+
+    if (mmseqs_rows) {
+        MMSEQS_SEARCH_WORKFLOW(ch_mmseqs_queries, channel.fromList(mmseqs_rows), params.bit_score_threshold, params.rbh_bit_score_threshold)
+        formattedOutputChannels = formattedOutputChannels.mix(MMSEQS_SEARCH_WORKFLOW.out.mmseqs_search_formatted_out)
+    }
+    if (mmseqs_gpu_rows) {
+        MMSEQS_SEARCH_GPU_WORKFLOW(ch_mmseqs_queries, channel.fromList(mmseqs_gpu_rows), params.bit_score_threshold, params.rbh_bit_score_threshold)
+        formattedOutputChannels = formattedOutputChannels.mix(MMSEQS_SEARCH_GPU_WORKFLOW.out.mmseqs_search_formatted_out)
+    }
+    if (hmm_rows) {
+        HMM_SEARCH_WORKFLOW(ch_hmm_queries, channel.fromList(hmm_rows))
+        formattedOutputChannels = formattedOutputChannels.mix(HMM_SEARCH_WORKFLOW.out.formatted_hits)
     }
 
     // dbCAN3 annotation
     if  (use_dbcan) {
+        ch_dbcan_db = requireDb(params.dbcan_db, 'DBCAN')
+        checkDBVersion(params.dbcan_version_file, params.dbcan_version, "dbcan")
         if (params.save_cgc && call) {
             ch_dbcan_inputs = ch_called_proteins
                 .join(ch_gene_gff, by: [0])
@@ -260,7 +205,7 @@ workflow DB_SEARCH {
             RUNDBCAN_EASYSUBSTRATE(
                 ch_dbcan_inputs.proteins,
                 ch_dbcan_inputs.gff,
-                DB_CHANNEL_SETUP.out.ch_dbcan_db
+                ch_dbcan_db
             )
             dbcanOutputChannels = dbcanOutputChannels.mix(RUNDBCAN_EASYSUBSTRATE.out.dbcanhmm_results)
             dbcanOutputChannels = dbcanOutputChannels.mix(RUNDBCAN_EASYSUBSTRATE.out.dbcansub_results)
@@ -275,7 +220,7 @@ workflow DB_SEARCH {
                 }
             RUNDBCAN_CAZYMEANNOTATION(
                 ch_dbcan_inputs.proteins,
-                DB_CHANNEL_SETUP.out.ch_dbcan_db
+                ch_dbcan_db
             )
             dbcanOutputChannels = dbcanOutputChannels.mix(RUNDBCAN_CAZYMEANNOTATION.out.dbcanhmm_results)
             dbcanOutputChannels = dbcanOutputChannels.mix(RUNDBCAN_CAZYMEANNOTATION.out.dbcansub_results)
@@ -283,95 +228,9 @@ workflow DB_SEARCH {
         }
 
     }
-    // CAMPER annotation
-    if (use_camper) {
-        // HMM
-        HMM_CAMPER(ch_hmm_queries, params.camper_e_value, DB_CHANNEL_SETUP.out.ch_camper_hmm_db, ch_camper_hmm_list, false, labelled.call(camper_hmm_label), filtersOn.call('camper'))
-        ch_hmm_formatted = HMM_CAMPER.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-
-        // MMseqs
-        if (use_gpu_camper) {
-            MMSEQS_GPU_CAMPER(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_camper_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, DB_CHANNEL_SETUP.out.ch_camper_mmseqs_list, camper_name, labelled.call(camper_mmseqs_label))
-            ch_mmseqs_formatted = MMSEQS_GPU_CAMPER.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_CAMPER(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_camper_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, DB_CHANNEL_SETUP.out.ch_camper_mmseqs_list, camper_name, labelled.call(camper_mmseqs_label), roundsOn.call('camper'))
-            ch_mmseqs_formatted = MMSEQS_CAMPER.out.mmseqs_search_formatted_out
-        }
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-    }
-    // FeGenie annotation
-    if (use_fegenie) {
-        HMM_FEGENIE(ch_hmm_queries, params.fegenie_e_value, DB_CHANNEL_SETUP.out.ch_fegenie_db, ch_fegenie_hmm_list, false, labelled.call(fegenie_name), filtersOn.call('fegenie'))
-        ch_hmm_formatted = HMM_FEGENIE.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-    }
-    // Methyl annotation
-    if (use_methyl) {
-        if (use_gpu_methyl) {
-            MMSEQS_GPU_METHYL(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_methyl_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, methyl_name, labelled.call(methyl_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_METHYL.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_METHYL(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_methyl_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, methyl_name, labelled.call(methyl_name), roundsOn.call('methyl'))
-            ch_mmseqs_formatted = MMSEQS_METHYL.out.mmseqs_search_formatted_out
-        }
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-    }
-    // CANT-HYD annotation
-    if (use_canthyd) {
-        // MMseqs
-        if (use_gpu_canthyd) {
-            MMSEQS_GPU_CANTHYD(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_canthyd_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, DB_CHANNEL_SETUP.out.ch_canthyd_mmseqs_list, canthyd_name, labelled.call(canthyd_mmseqs_label))
-            ch_mmseqs_formatted = MMSEQS_GPU_CANTHYD.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_CANTHYD(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_canthyd_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, DB_CHANNEL_SETUP.out.ch_canthyd_mmseqs_list, canthyd_name, labelled.call(canthyd_mmseqs_label), roundsOn.call('canthyd'))
-            ch_mmseqs_formatted = MMSEQS_CANTHYD.out.mmseqs_search_formatted_out
-        }
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-
-        //HMM
-        HMM_CANTHYD(ch_hmm_queries, params.canthyd_e_value, DB_CHANNEL_SETUP.out.ch_canthyd_hmm_db, ch_canthyd_hmm_list, false, labelled.call(canthyd_hmm_label), filtersOn.call('canthyd'))
-        ch_hmm_formatted = HMM_CANTHYD.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-    }
-    // Sulfur annotation
-    if (use_sulfur) {
-        HMM_SULFUR(ch_hmm_queries, params.sulfur_e_value, DB_CHANNEL_SETUP.out.ch_sulfur_db, default_sheet, false, labelled.call(sulfur_name), filtersOn.call('sulfur'))
-        ch_hmm_formatted = HMM_SULFUR.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-    }
-    // MEROPS annotation
-    if (use_merops) {
-        if (use_gpu_merops) {
-            MMSEQS_GPU_MEROPS(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_merops_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, merops_name, labelled.call(merops_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_MEROPS.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_MEROPS(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_merops_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, merops_name, labelled.call(merops_name), roundsOn.call('merops'))
-            ch_mmseqs_formatted = MMSEQS_MEROPS.out.mmseqs_search_formatted_out
-        }
-
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-    }
-    // Uniref annotation
-    if (use_uniref) {
-        if (use_gpu_uniref) {
-            MMSEQS_GPU_UNIREF(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_uniref_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, uniref_name, labelled.call(uniref_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_UNIREF.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_UNIREF(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_uniref_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, uniref_name, labelled.call(uniref_name), roundsOn.call('uniref'))
-            ch_mmseqs_formatted = MMSEQS_UNIREF.out.mmseqs_search_formatted_out
-        }
-
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-    }
-    // Metals annotation
-    if (use_metals) {
-        HMM_METALS(ch_hmm_queries, params.metals_e_value, DB_CHANNEL_SETUP.out.ch_metals_db, default_sheet, false, labelled.call(metals_name), filtersOn.call('metals'))
-        ch_hmm_formatted = HMM_METALS.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-    }
     // antiSMASH
     if (use_antismash) {
+        ch_antismash_db = requireDb(params.antismash_db, 'antismash')
         if (call) {
             ch_filtered_fasta.ifEmpty{ log.warn("antiSMASH requires raw fasta files, skipping antismash") }
             ch_antismash_inputs = ch_filtered_fasta
@@ -385,7 +244,7 @@ workflow DB_SEARCH {
                 }
             ANTISMASH_ANTISMASH(
                 ch_antismash_inputs.fasta,
-                DB_CHANNEL_SETUP.out.ch_antismash_db,
+                ch_antismash_db,
                 ch_antismash_inputs.gff
             )
         } else {
@@ -396,56 +255,10 @@ workflow DB_SEARCH {
     if (use_rgi) {
         RGI_MAIN(
             ch_called_genes.map { name, called_genes -> tuple([id: name], called_genes)},
-            DB_CHANNEL_SETUP.out.ch_card_db,
+            requireDb(params.card_db, 'rgi'),
             []
         )
         rgiOutputChannels = rgiOutputChannels.mix(RGI_MAIN.out.tsv)
-    }
-    // CARD annotation
-    if (use_card) {
-        if (use_gpu_card) {
-            MMSEQS_GPU_CARD(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_card_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, card_name, labelled.call(card_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_CARD.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_CARD(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_card_mmseqs_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, card_name, labelled.call(card_name), roundsOn.call('card'))
-            ch_mmseqs_formatted = MMSEQS_CARD.out.mmseqs_search_formatted_out
-        }
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-    }
-    // TCDB annotation
-    if (use_tcdb) {
-        if (use_gpu_tcdb) {
-            MMSEQS_GPU_TCDB(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_tcdb_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, tcdb_name, labelled.call(tcdb_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_TCDB.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_TCDB(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_tcdb_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, tcdb_name, labelled.call(tcdb_name), roundsOn.call('tcdb'))
-            ch_mmseqs_formatted = MMSEQS_TCDB.out.mmseqs_search_formatted_out
-        }
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
-    }
-    // DRAM DB annotation
-    if (use_dram_db) {
-        HMM_DRAM_DB(ch_hmm_queries, "", DB_CHANNEL_SETUP.out.ch_dram_db, ch_dram_db_hmm_list, false, labelled.call(dram_db_name), filtersOn.call('dram_db'))
-        ch_hmm_formatted = HMM_DRAM_DB.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-    }
-    // VOGdb annotation
-    if (use_vog) {
-        HMM_VOG(ch_hmm_queries, params.vog_e_value, DB_CHANNEL_SETUP.out.ch_vogdb_db, default_sheet, false, labelled.call(vogdb_name), filtersOn.call('vog'))
-        ch_hmm_formatted = HMM_VOG.out.formatted_hits
-        formattedOutputChannels = formattedOutputChannels.mix(ch_hmm_formatted)
-    }
-    // Viral annotation
-    if (params.use_viral) {
-        if (use_gpu_viral) {
-            MMSEQS_GPU_VIRAL(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_viral_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, viral_name, labelled.call(viral_name))
-            ch_mmseqs_formatted = MMSEQS_GPU_VIRAL.out.mmseqs_search_formatted_out
-        } else {
-            MMSEQS_VIRAL(ch_mmseqs_queries, DB_CHANNEL_SETUP.out.ch_viral_db, params.bit_score_threshold, params.rbh_bit_score_threshold, default_sheet, viral_name, labelled.call(viral_name), roundsOn.call('viral'))
-            ch_mmseqs_formatted = MMSEQS_VIRAL.out.mmseqs_search_formatted_out
-        }
-
-        formattedOutputChannels = formattedOutputChannels.mix(ch_mmseqs_formatted)
     }
 
     (rounds_dbs - rounds_searched).each { name ->
@@ -480,191 +293,4 @@ workflow DB_SEARCH {
     emit:
     ch_combined_annotations  // channel: [ path(combined_annotations_out) ]
 
-}
-
-workflow DB_CHANNEL_SETUP {
-    take:
-    use_kegg
-    use_kofam
-    use_dbcan
-    use_camper
-    use_fegenie
-    use_methyl
-    use_canthyd
-    use_sulfur
-    use_pfam
-    use_merops
-    use_uniref
-    use_metals
-    use_antismash
-    use_rgi
-    use_card
-    use_tcdb
-    use_dram_db
-    use_vog
-
-
-    main:
-
-
-    gpu_dbs = mmseqsGpuDatabases()
-    use_gpu_kegg = gpu_dbs.contains('kegg')
-    use_gpu_camper = gpu_dbs.contains('camper')
-    use_gpu_methyl = gpu_dbs.contains('methyl')
-    use_gpu_canthyd = gpu_dbs.contains('canthyd')
-    use_gpu_merops = gpu_dbs.contains('merops')
-    use_gpu_uniref = gpu_dbs.contains('uniref')
-    use_gpu_card = gpu_dbs.contains('card')
-    use_gpu_tcdb = gpu_dbs.contains('tcdb')
-    use_gpu_viral = gpu_dbs.contains('viral')
-    ch_kegg_db = channel.empty()
-    ch_kofam_db = channel.empty()
-    ch_dbcan_db = channel.empty()
-    ch_camper_hmm_db = channel.empty()
-    ch_camper_mmseqs_db = channel.empty()
-    ch_camper_mmseqs_list = channel.empty()
-    ch_merops_db = channel.empty()
-    ch_pfam_mmseqs_db = channel.empty()
-    ch_heme_db = channel.empty()
-    ch_sulfur_db = channel.empty()
-    ch_uniref_db = channel.empty()
-    ch_metals_db = channel.empty()
-    ch_antismash_db = channel.empty()
-    ch_card_db = channel.empty()
-    ch_card_mmseqs_db = channel.empty()
-    ch_tcdb_db = channel.empty()
-    ch_dram_db = channel.empty()
-    ch_methyl_db = channel.empty()
-    ch_fegenie_db = channel.empty()
-    ch_canthyd_hmm_db = channel.empty()
-    ch_canthyd_mmseqs_db = channel.empty()
-    ch_canthyd_mmseqs_list = channel.empty()
-    ch_vogdb_db = channel.empty()
-    ch_viral_db = channel.empty()
-
-    if (use_kegg) {
-        kegg_db_path = use_gpu_kegg ? params.kegg_gpu_db : params.kegg_db
-        ch_kegg_db = file(kegg_db_path).exists() ? file(kegg_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. KEGG ${use_gpu_kegg ? 'gpu' : 'cpu'} database file not found at ${kegg_db_path}")
-    }
-
-    if (use_kofam) {
-        ch_kofam_db = file(params.kofam_db).exists() ? file(params.kofam_db) : error("Error: If using --annotate, you must supply prebuilt databases. KOFAM database file not found at ${params.kofam_db}")
-    }
-
-    if (use_dbcan) {
-        ch_dbcan_db = file(params.dbcan_db).exists() ? file(params.dbcan_db) : error("Error: If using --annotate, you must supply prebuilt databases. DBCAN database file not found at ${params.dbcan_db}")
-        checkDBVersion(params.dbcan_version_file, params.dbcan_version, "dbcan")
-    }
-
-    if (use_camper) {
-        ch_camper_hmm_db = file(params.camper_hmm_db).exists() ? file(params.camper_hmm_db) : error("Error: If using --annotate, you must supply prebuilt databases. CAMPER HMM database file not found at ${params.camper_hmm_db}")
-        camper_mmseqs_db_path = use_gpu_camper ? params.camper_mmseqs_gpu_db : params.camper_mmseqs_db
-        ch_camper_mmseqs_db = file(camper_mmseqs_db_path).exists() ? file(camper_mmseqs_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. CAMPER MMseqs2 ${use_gpu_camper ? 'gpu' : 'cpu'} database file not found at ${camper_mmseqs_db_path}")
-        ch_camper_mmseqs_list = file(params.camper_mmseqs_list)
-    }
-
-    if (use_merops) {
-        merops_db_path = use_gpu_merops ? params.merops_gpu_db : params.merops_db
-        ch_merops_db = file(merops_db_path).exists() ? file(merops_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. MEROPS ${use_gpu_merops ? 'gpu' : 'cpu'} database file not found at ${merops_db_path}")
-    }
-
-    if (use_pfam) {
-        ch_pfam_mmseqs_db = file(params.pfam_mmseq_db).exists() ? file(params.pfam_mmseq_db) : error("Error: If using --annotate, you must supply prebuilt databases. PFAM database file not found at ${params.pfam_mmseq_db}")
-    }
-
-    // if (use_heme) {
-    //     ch_heme_db = file(params.heme_db).exists() ? file(params.heme_db) : error("Error: If using --annotate, you must supply prebuilt databases. HEME database file not found at ${params.heme_db}")
-    // }
-
-    if (use_sulfur) {
-        ch_sulfur_db = file(params.sulfur_db).exists() ? file(params.sulfur_db) : error("Error: If using --annotate, you must supply prebuilt databases. SULURR database file not found at ${params.sulfur_db}")
-    }
-
-    if (use_uniref) {
-        uniref_db_path = use_gpu_uniref ? params.uniref_gpu_db : params.uniref_db
-        ch_uniref_db = file(uniref_db_path).exists() ? file(uniref_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. UNIREF ${use_gpu_uniref ? 'gpu' : 'cpu'} database file not found at ${uniref_db_path}")
-    }
-
-    if (use_metals) {
-        ch_metals_db = file(params.metals_db).exists() ? file(params.metals_db) : error("Error: If using --annotate, you must supply prebuilt databases. METALS database file not found at ${params.metals_db}")
-    }
-
-    if (use_antismash) {
-        ch_antismash_db = file(params.antismash_db).exists() ? file(params.antismash_db) : error("Error: If using --annotate, you must supply prebuilt databases. antismash database file not found at ${params.antismash_db}")
-    }
-
-    if (use_rgi) {
-        ch_card_db = file(params.card_db).exists() ? file(params.card_db) : error("Error: If using --annotate, you must supply prebuilt databases. rgi database file not found at ${params.card_db}")
-    }
-
-    if (use_card) {
-        card_mmseqs_db_path = use_gpu_card ? params.card_gpu_db : params.card_db
-        ch_card_mmseqs_db = file(card_mmseqs_db_path).exists() ? file(card_mmseqs_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. CARD MMseqs2 ${use_gpu_card ? 'gpu' : 'cpu'} database file not found at ${card_mmseqs_db_path}")
-    }
-
-    if (use_tcdb) {
-        tcdb_db_path = use_gpu_tcdb ? params.tcdb_gpu_db : params.tcdb_db
-        ch_tcdb_db = file(tcdb_db_path).exists() ? file(tcdb_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. TCDB ${use_gpu_tcdb ? 'gpu' : 'cpu'} database file not found at ${tcdb_db_path}")
-    }
-
-    if (use_dram_db) {
-        if (!file(params.dram_db).exists()) {
-            error("Error: If using --annotate, you must supply prebuilt databases. dram database file not found at ${params.dram_db}")
-        }
-        // ch_dram_db = [file("${params.dram_db}/dram_db.hmm")]
-        // ch_dram_db = [file(params.dram_db)]
-        ch_dram_db = file(params.dram_db)
-        // ch_dram_db = file(params.dram_db).exists() ? file(params.dram_db) : error("Error: If using --annotate, you must supply prebuilt databases. dram database file not found at ${params.dram_db}")
-    }
-
-    if (use_methyl) {
-        methyl_db_path = use_gpu_methyl ? params.methyl_gpu_db : params.methyl_db
-        ch_methyl_db = file(methyl_db_path).exists() ? file(methyl_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. METHYL ${use_gpu_methyl ? 'gpu' : 'cpu'} database file not found at ${methyl_db_path}")
-    }
-
-    if (use_fegenie) {
-        ch_fegenie_db = file(params.fegenie_db).exists() ? file(params.fegenie_db) : error("Error: If using --annotate, you must supply prebuilt databases. FEGENIE database file not found at ${params.fegenie_db}")
-    }
-
-    if (use_canthyd) {
-        ch_canthyd_hmm_db = file(params.canthyd_hmm_db).exists() ? file(params.canthyd_hmm_db) : error("Error: If using --annotate, you must supply prebuilt databases. CANT_HYD HMM database file not found at ${params.canthyd_hmm_db}")
-        canthyd_mmseqs_db_path = use_gpu_canthyd ? params.canthyd_mmseqs_gpu_db : params.canthyd_mmseqs_db
-        ch_canthyd_mmseqs_db = file(canthyd_mmseqs_db_path).exists() ? file(canthyd_mmseqs_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. CANT_HYD MMseqs ${use_gpu_canthyd ? 'gpu' : 'cpu'} database file not found at ${canthyd_mmseqs_db_path}")
-        ch_canthyd_mmseqs_list = file(params.canthyd_mmseqs_list)
-    }
-
-    if (use_vog) {
-        ch_vogdb_db = file(params.vog_db).exists() ? file(params.vog_db) : error("Error: If using --annotate, you must supply prebuilt databases. VOG database file not found at ${params.vog_db}")
-    }
-
-    if (params.use_viral) {
-        viral_db_path = use_gpu_viral ? params.viral_gpu_db : params.viral_db
-        ch_viral_db = file(viral_db_path).exists() ? file(viral_db_path) : error("Error: If using --annotate, you must supply prebuilt databases. viral ${use_gpu_viral ? 'gpu' : 'cpu'} database file not found at ${viral_db_path}")
-    }
-
-    emit:
-    ch_kegg_db
-    ch_kofam_db
-    ch_dbcan_db
-    ch_camper_hmm_db
-    ch_camper_mmseqs_db
-    ch_camper_mmseqs_list
-    ch_merops_db
-    ch_pfam_mmseqs_db
-    ch_heme_db
-    ch_sulfur_db
-    ch_uniref_db
-    ch_metals_db
-    ch_antismash_db
-    ch_card_db
-    ch_card_mmseqs_db
-    ch_tcdb_db
-    ch_dram_db
-    ch_methyl_db
-    ch_fegenie_db
-    ch_canthyd_hmm_db
-    ch_canthyd_mmseqs_db
-    ch_canthyd_mmseqs_list
-    ch_vogdb_db
-    ch_viral_db
 }

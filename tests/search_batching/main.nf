@@ -1,7 +1,6 @@
-include { HMM_SEARCH_WORKFLOW as HMM_KOFAM } from '../../subworkflows/local/hmm_search_workflow.nf'
+include { HMM_SEARCH_WORKFLOW } from '../../subworkflows/local/hmm_search_workflow.nf'
 include { HMM_SEARCH_WORKFLOW as HMM_EMPTY } from '../../subworkflows/local/hmm_search_workflow.nf'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_KEGG } from '../../subworkflows/local/mmseqs_search_workflow.nf'
-include { MMSEQS_SEARCH_WORKFLOW as MMSEQS_CAMPER } from '../../subworkflows/local/mmseqs_search_workflow.nf'
+include { MMSEQS_SEARCH_WORKFLOW } from '../../subworkflows/local/mmseqs_search_workflow.nf'
 include { resourceBytes } from '../../subworkflows/local/utils_resource_classes.nf'
 
 workflow DATABASE_TESTS {
@@ -13,24 +12,31 @@ workflow DATABASE_TESTS {
     }
     def mmseqs_queries = hmm_queries
     def info = fixture.resolve('info.tsv')
-    HMM_KOFAM(hmm_queries, 1e-15, channel.value(fixture.resolve('target.hmm')), info, true, 'kofam', false)
-    HMM_EMPTY(channel.empty(), 1e-15, channel.value(fixture.resolve('target.hmm')), info, false, 'empty', false)
-    MMSEQS_KEGG(mmseqs_queries, channel.value(fixture.resolve('target')), 60, 350, info, 'kegg', 'kegg', false)
-    MMSEQS_CAMPER(mmseqs_queries, channel.value(fixture.resolve('target')), 60, 350, info, 'camper', 'camper_mmseqs', false)
+    def hmm = fixture.resolve('target.hmm')
+    def target = fixture.resolve('target')
+    // Rows as db_search.nf builds them: hmm [label, db, info, e_value, ec_from_info, strict],
+    // mmseqs [label, name, db, descriptions, rounds]. Two MMseqs2 databases share one call.
+    HMM_SEARCH_WORKFLOW(hmm_queries, channel.of(['kofam', hmm, info, 1e-15, true, false]))
+    HMM_EMPTY(channel.empty(), channel.of(['empty', hmm, info, 1e-15, false, false]))
+    MMSEQS_SEARCH_WORKFLOW(mmseqs_queries, channel.fromList([
+        ['kegg', 'kegg', target, info, false],
+        ['camper_mmseqs', 'camper', target, info, false],
+    ]), 60, 350)
 
-    HMM_KOFAM.out.formatted_hits.map { name, result ->
+    HMM_SEARCH_WORKFLOW.out.formatted_hits.map { name, result ->
         assert result.text.trim() == "${name}:kofam"
         name
     }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
-    MMSEQS_KEGG.out.mmseqs_search_formatted_out.map { name, result ->
-        assert result.text.trim() == "${name}:kegg"
-        name
-    }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
-    MMSEQS_CAMPER.out.mmseqs_search_formatted_out.map { name, result ->
-        assert result.text.trim() == "${name}:camper_mmseqs"
-        name
-    }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
-    MMSEQS_KEGG.out.mmseqs_search_raw_out.toList().subscribe { assert it.size() == 5 }
+    // Each database's hits come back under its own label.
+    def formatted = MMSEQS_SEARCH_WORKFLOW.out.mmseqs_search_formatted_out
+    ['kegg', 'camper_mmseqs'].each { label ->
+        formatted.filter { _name, result -> result.name.endsWith("___mmseqs_${label}_formatted.csv") }
+            .map { name, result ->
+                assert result.text.trim() == "${name}:${label}"
+                name
+            }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
+    }
+    MMSEQS_SEARCH_WORKFLOW.out.mmseqs_search_raw_out.toList().subscribe { assert it.size() == 10 }
     HMM_EMPTY.out.formatted_hits.toList().subscribe { assert it.empty }
 }
 
