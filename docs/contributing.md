@@ -21,7 +21,7 @@ Pipeline kicks of with `main.nf` which runs some boiler plate initialization ste
 
 ## Pipeline contribution conventions
 
-HMM and MMseqs database searches should invoke `HMM_SEARCH_WORKFLOW` or `MMSEQS_SEARCH_WORKFLOW` from `subworkflows/local`, aliased once per database in `db_search.nf`. These wrappers own batching, resource-class branching, and restoring per-sample outputs. Keep their internal `SEARCH_SMALL`, `SEARCH_MEDIUM`, and `SEARCH_LARGE` processes separate so job arrays have uniform initial requests. Shared search and FASTA batching helpers live in `utils_batches.nf`.
+HMM and MMseqs database searches should invoke `HMM_SEARCH_WORKFLOW` or `MMSEQS_SEARCH_WORKFLOW` from `subworkflows/local`. To add a database, add a row with `addMmseqs` or `addHmm` in `db_search.nf`; every database of a tool runs through one call, so don't add aliases. These wrappers own batching, resource-class branching, and restoring per-sample outputs. Keep their internal `SEARCH_SMALL`, `SEARCH_MEDIUM`, and `SEARCH_LARGE` processes separate so job arrays have uniform initial requests. Shared search and FASTA batching helpers live in `utils_batches.nf`.
 
 The [search batching regression tests](https://github.com/BortonWrightonLabs/DRAM/blob/dev/tests/search_batching/README.md) run the production workflows and generated scripts with mock search and Slurm executables on Nextflow 25.04 and 25.10. Run them when changing search inputs, staging, output channels, or resource policies.
 

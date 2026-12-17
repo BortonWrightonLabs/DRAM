@@ -200,7 +200,7 @@ Generic labels (`process_tiny`, `process_single`, `process_small`, `process_medi
 
 The semantic search labels apply to searches in every size class. Overriding `process_medium` does not change a search's medium class; override `process_hmm_search` or `process_mmseqs_search` instead.
 
-For example, save this as `resources.config` to set fixed requests for all MMseqs searches and larger requests for the large KEGG CPU search class:
+For example, save this as `resources.config` to set fixed requests for all MMseqs searches and larger requests for KEGG in the large CPU search class:
 
 ```groovy
 params {
@@ -216,14 +216,19 @@ process {
         time = '12.h'
     }
 
-    withName: '.*:MMSEQS_KEGG:SEARCH_LARGE' {
-        cpus = 32
-        memory = '256.GB'
-        time = '48.h'
-        queue = 'large_memory'
+    // Every database of a tool runs in the same processes, so pick one by its name.
+    // These closures set the request for every database in this size class, not only KEGG.
+    withName: '.*:MMSEQS_SEARCH_WORKFLOW:SEARCH_LARGE' {
+        cpus   = { delegate.get('db_name') == 'kegg' ? 32 : 8 }
+        memory = { delegate.get('db_name') == 'kegg' ? 256.GB : 64.GB }
+        time   = { delegate.get('db_name') == 'kegg' ? 48.h : 12.h }
     }
 }
 ```
+
+The database names are those in `--anno_dbs` (CANT-HYD's MMseqs2 database is `cant_hyd`); `db_label` names the columns instead (`camper_mmseqs`, `camper_hmm`, ...). Use `delegate.get(...)`: in a job array's own request, task inputs are absent and it returns null.
+
+With `--job_array_size` above 1, one array can hold tasks for several databases, and its scheduler settings (such as `queue` and `clusterOptions`) are set once for the whole array, without task inputs. So with job arrays, a single database can't be sent to its own queue; without them (the default) a `queue` closure like the ones above works per task.
 
 Load it after your site settings with `-c cluster.config,databases.config,resources.config`. Check that your parameters file or explicit `--max_*` arguments do not lower these caps. `max_memory`, `max_cpus`, and `max_time` cap each task; they do not limit total workflow usage. `--threads` is not a replacement for process CPU directives.
 
@@ -242,18 +247,20 @@ Fixed overrides replace the default expressions, including their retry scaling a
 
 For selector priority, `withName` overrides `withLabel`, which overrides unselected `process` defaults. An included process alias takes priority over its original name, and a fully qualified selector takes priority over either. A plain `process.memory` override therefore may not affect labeled DRAM tasks. See [Nextflow process selectors](https://www.nextflow.io/docs/stable/config.html#process-selectors).
 
-Searches run inside a workflow per database. Useful selectors include:
+All databases of a tool run through one workflow, split by genome size class. Useful selectors include:
 
 | Selector | Scope |
 | --- | --- |
 | `withName: MMSEQS_SEARCH` | All CPU MMseqs searches |
 | `withName: MMSEQS_SEARCH_GPU` | All GPU MMseqs searches |
 | `withName: HMM_SEARCH` | All HMM searches |
-| `withName: '.*:MMSEQS_KEGG:SEARCH_.*'` | All KEGG CPU size classes |
-| `withName: '.*:HMM_KOFAM:SEARCH_LARGE'` | Large KOfam HMM tasks |
-| `withName: '.*:MMSEQS_GPU_KEGG:SEARCH_GPU_.*'` | All KEGG GPU size classes |
+| `withName: '.*:MMSEQS_SEARCH_WORKFLOW:SEARCH_LARGE'` | Large CPU MMseqs tasks |
+| `withName: '.*:HMM_SEARCH_WORKFLOW:SEARCH_LARGE'` | Large HMM tasks |
+| `withName: '.*:MMSEQS_SEARCH_GPU_WORKFLOW:SEARCH_GPU_.*'` | All GPU MMseqs size classes |
 
-Replace old `MMSEQS_SEARCH_KEGG_.*` / `HMM_SEARCH_KOFAM_.*` selectors with these workflow-qualified patterns. Use the task names in `.nextflow.log` or the execution trace to identify the database workflow and process alias. Keep initial scheduler directives uniform within each array-capable process when using job arrays.
+To narrow any of these to one database, use a closure on `db_name` (MMseqs2) or `db_label` (HMM) as in the example above.
+
+Replace older per-database selectors (`.*:MMSEQS_KEGG:SEARCH_.*`, `MMSEQS_SEARCH_KEGG_.*`, `HMM_SEARCH_KOFAM_.*`) with these patterns and a closure. Each task's tag in `.nextflow.log` or the execution trace starts with its database's label. Keep initial scheduler directives uniform within each array-capable process when using job arrays.
 
 Inspect merged config before launching, using your local checkout or the cached pipeline directory containing the revision you pulled:
 

@@ -81,7 +81,8 @@ process {{
     executor = 'local'
     queue = 'ordinary'
     beforeScript = {{ "export PATH={mock_bin}:\\$PATH\\nprintf '%s\\\\n' '${{task.cpus}}|${{task.memory}}|${{task.time}}|${{task.queue}}' > test_resources.txt" }}
-    withName: '.*:MMSEQS_KEGG:SEARCH_.*' {{ queue = 'kegg_only' }}
+    // One database picked out of a shared process by its name, as docs/usage.md shows.
+    withName: '.*:MMSEQS_SEARCH_WORKFLOW:SEARCH_.*' {{ queue = {{ delegate.get('db_name') == 'kegg' ? 'kegg_only' : 'ordinary' }} }}
 }}
 trace {{
     enabled = true
@@ -148,9 +149,7 @@ trace {{
         self.assertEqual(len(rows), 12)
         for row in rows:
             resource = (Path(row["workdir"]) / "test_resources.txt").read_text().strip()
-            expected_queue = (
-                "kegg_only" if "MMSEQS_KEGG:" in row["name"] else "ordinary"
-            )
+            expected_queue = "kegg_only" if "(kegg:" in row["name"] else "ordinary"
             # 1 h + per-genome time x batch size 2; both 21 GiB targets are big databases
             expected_time = (
                 "3h"

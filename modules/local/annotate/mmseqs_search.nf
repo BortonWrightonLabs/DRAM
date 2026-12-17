@@ -7,27 +7,28 @@ process MMSEQS_SEARCH {
         'oras://community.wave.seqera.io/library/python_pandas_hmmer_mmseqs2_pruned:c0498052314d37a1' :
         'community.wave.seqera.io/library/python_pandas_hmmer_mmseqs2_pruned:5fe0d246aae33875' }"
 
-    tag { sample_names.join(',') }
+    tag { "${db_label}: ${sample_names.join(',')}" }
 
     input:
     tuple( val(resource_class),
         val(sample_names),
         path(query_fasta, stageAs: 'query/*', arity: '1..*'),
         path(gene_locations, stageAs: 'locations/genes??.tsv', arity: '1..*'),
+        // One database's row (mmseqsRow() in subworkflows/local/db_search.nf):
+        val( db_label ),  // names the output files and columns (${db_label}_id, ...)
+        val( db_name ),  // the database file: ${db_name}.mmsdb (Pfam: .mmspro)
+        path( mmseqs_database ),
+        path( db_descriptions, stageAs: "db_descriptions.tsv" ),
+        val( sensitivity_rounds ),  // search in rounds with task.ext.sensitivity_rounds_args (non-Pfam only)
         val(target)  // searchTarget(): sizes CPUs, memory and time in conf/base.config
         )
-    path( mmseqs_database )
     val( bit_score_threshold)
     val( rbh_bit_score_threshold )
-    path( db_descriptions, stageAs: "db_descriptions.tsv" )
-    val( db_name )  // the database file: ${db_name}.mmsdb (Pfam: .mmspro)
-    val( db_label )  // names the output files and columns (${db_label}_id, ...)
-    val( sensitivity_rounds )  // search in rounds with task.ext.sensitivity_rounds_args (non-Pfam only)
 
 
     output:
-    tuple val(sample_names), path("mmseqs_out/*___mmseqs_${db_label}.tsv"), emit: mmseqs_search_raw_out, optional: true
-    tuple val(sample_names), path("mmseqs_out/*___mmseqs_${db_label}_formatted.csv"), emit: mmseqs_search_formatted_out, optional: true
+    tuple val(sample_names), val(db_label), path("mmseqs_out/*___mmseqs_${db_label}.tsv"), emit: mmseqs_search_raw_out, optional: true
+    tuple val(sample_names), val(db_label), path("mmseqs_out/*___mmseqs_${db_label}_formatted.csv"), emit: mmseqs_search_formatted_out, optional: true
     //tuple val( input_fasta ), path("mmseqs_out/${input_fasta}___mmseqs_rbh_${db_name}.tsv "), emit: mmseqs_search_rbh_formatted_out, optional: true
 
     script:

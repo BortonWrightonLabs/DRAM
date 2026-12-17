@@ -5,26 +5,22 @@ include { searchTarget } from './utils_resource_classes.nf'
 workflow HMM_SEARCH_WORKFLOW {
     take:
     queries
-    e_value
-    database
-    hmm_info
-    ec_from_info
-    db_label  // names the output files and columns
-    strict_filters  // boolean: search with stricter HMMER filters
+    databases  // channel: one hmmRow() per database (subworkflows/local/db_search.nf)
 
     main:
     buckets = bucketSearchBatches(queries,
         params.search_batch_size as int,
         batchMaxBytes(params.search_batch_max_size))
-    target = database.map { searchTarget(it) }
+    // Every batch searches every database; each task is one batch against one database.
+    rows = databases.map { row -> row + [searchTarget(row[1])] }
 
-    SEARCH_SMALL(buckets.small.combine(target), e_value, database, hmm_info, ec_from_info, db_label, strict_filters)
-    SEARCH_MEDIUM(buckets.medium.combine(target), e_value, database, hmm_info, ec_from_info, db_label, strict_filters)
-    SEARCH_LARGE(buckets.large.combine(target), e_value, database, hmm_info, ec_from_info, db_label, strict_filters)
+    SEARCH_SMALL(buckets.small.combine(rows))
+    SEARCH_MEDIUM(buckets.medium.combine(rows))
+    SEARCH_LARGE(buckets.large.combine(rows))
 
     formatted = SEARCH_SMALL.out.formatted_hits
         .mix(SEARCH_MEDIUM.out.formatted_hits, SEARCH_LARGE.out.formatted_hits)
-        .flatMap { names, files -> unpackBatchOutputs(names, files, "___formatted_${db_label}_hits.csv") }
+        .flatMap { names, label, files -> unpackBatchOutputs(names, files, "___formatted_${label}_hits.csv") }
 
     emit:
     formatted_hits = formatted
