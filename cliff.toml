@@ -94,7 +94,7 @@ commit_preprocessors = [
 # An array of regex based parsers for extracting data from the commit message.
 # Assigns commits to groups.
 # Optionally sets the commit's scope and can decide to exclude commits from further processing.
-# One group per type .github/workflows/pr-title.yml allows (the conventional types plus `rules`).
+# One group per conventional type, plus `rules`; a commit matching none is left out of the changelog.
 commit_parsers = [
     { message = "^feat", group = "Features" },
     # Changes to the built-in rule sheets
@@ -113,7 +113,7 @@ commit_parsers = [
     { message = "^chore\\(pull\\)", skip = true },
     { message = "^chore\\(release\\): prepare for", skip = true },
     { message = "^chore|^ci", group = "Miscellaneous Tasks" },
-    # Older commits only; the PR title check doesn't allow it
+    # Older commits only
     { message = "^package", group = "Package" },
     { body = ".*security", group = "Security" },
 ]
