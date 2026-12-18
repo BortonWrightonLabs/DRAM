@@ -1,0 +1,78 @@
+nextflow_pipeline {
+
+    name "Users' own MMseqs2 and HMM databases (--custom_mmseqs_dbs, --custom_hmm_dbs)"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // tests/data/db/custom/ (built by tests/scripts/build_mini_dbs.py custom): my_mmseqs is
+    // the UniRef mini's targets that OWC hits, with a descriptions sheet; my_hmms is the
+    // VOG mini's profiles that OWC hits, without one.
+    test("Custom databases get columns named after their files") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "uniref"
+                custom_mmseqs_dbs = "${projectDir}/tests/data/db/custom/my_mmseqs.mmsdb"
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            def rows = annotations.rows
+            // my_mmseqs holds every UniRef target OWC hits, so each gene's best hit is the same
+            assert rows.findAll { it.uniref_id }.size() > 0
+            assert rows.every { (it.my_mmseqs_id ?: '') == (it.uniref_id ?: '') }
+            // its descriptions come from my_mmseqs_descriptions.tsv, not the FASTA headers
+            assert rows.findAll { it.my_mmseqs_id }.every { it.my_mmseqs_description == "from my_mmseqs_descriptions.tsv" }
+            assert rows.findAll { it.my_hmms_id }.size() == 5
+            // nf-test runs Nextflow quietly, so log.info lines reach nextflow.log but not stdout
+            def log = path("${metaDir}/nextflow.log").readLines()
+            assert log.any { it.contains("Custom MMseqs2 database my_mmseqs:") && it.contains("my_mmseqs_descriptions.tsv") }
+            assert log.any { it.contains("Custom HMM database my_hmms:") && it.contains("descriptions: none") }
+        }
+    }
+
+    test("A config sets one custom database's cut-off") {
+
+        config "./custom_dbs.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "uniref"
+                custom_mmseqs_dbs = "${projectDir}/tests/data/db/custom/my_mmseqs.mmsdb"
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            assert annotations.columns["uniref_id"].any { it }
+            assert !annotations.columnNames.any { it.startsWith("my_mmseqs_") || it.startsWith("my_hmms_") }
+        }
+    }
+
+    test("A custom database named after a built-in stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                custom_hmm_dbs = "${projectDir}/tests/data/db/dram_db/dram_db.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("Custom databases can't be named after a built-in database: dram_db.") }
+        }
+    }
+}

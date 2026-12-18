@@ -269,6 +269,19 @@
                     "default": "none",
                     "description": "Opt-in: comma-separated HMM databases (for example kofam) to search with stricter HMMER filters (--F1 0.002 --F2 1e-4). About 20% faster on KOfam, at the cost of about 0.1% of KOs; see the usage docs. Default none."
                 },
+                "custom_mmseqs_dbs": {
+                    "type": "string",
+                    "description": "Your own MMseqs2 databases to search, as comma-separated paths to their .mmsdb files. Each is named after its file (/dbs/mydb.mmsdb gives mydb_* columns). Uses --bit_score_threshold; see the usage docs for descriptions and per-database cut-offs."
+                },
+                "custom_hmm_dbs": {
+                    "type": "string",
+                    "description": "Your own HMM databases to search, as comma-separated paths to .hmm files or folders of them. Each is named after its file or folder (/dbs/myhmms.hmm gives myhmms_* columns). See the usage docs for descriptions and per-database cut-offs."
+                },
+                "custom_hmm_e_value": {
+                    "type": "number",
+                    "default": 1e-5,
+                    "description": "E-value cut-off for the databases in --custom_hmm_dbs."
+                },
                 "mmseqs_cuda_cache": {
                     "type": "string",
                     "format": "directory-path",
@@ -564,24 +577,9 @@
                     "default": "${launchDir}/databases/methyl_gpu/",
                     "hidden": true
                 },
-                "kegg_e_value": {
-                    "type": "string",
-                    "default": "1e-05",
-                    "hidden": true
-                },
                 "kofam_e_value": {
                     "type": "string",
                     "default": "1e-05",
-                    "hidden": true
-                },
-                "dbcan_e_value": {
-                    "type": "string",
-                    "default": "1e-15",
-                    "hidden": true
-                },
-                "merops_e_value": {
-                    "type": "string",
-                    "default": "1e-1",
                     "hidden": true
                 },
                 "vog_e_value": {
@@ -590,11 +588,6 @@
                     "hidden": true
                 },
                 "camper_e_value": {
-                    "type": "string",
-                    "default": "1e-05",
-                    "hidden": true
-                },
-                "uniref_e_value": {
                     "type": "string",
                     "default": "1e-05",
                     "hidden": true

@@ -46,12 +46,55 @@ def requireDb(path, what) {
     file(path).exists() ? file(path) : error("Error: If using --annotate, you must supply prebuilt databases. ${what} database file not found at ${path}")
 }
 
-// Unknown names in the *_dbs options stop the run. Called from PIPELINE_INITIALISATION, before any
-// input is read: an error raised once channels are running can be hidden by another one.
+// The user's own databases from --custom_mmseqs_dbs / --custom_hmm_dbs (tool: 'mmseqs' or 'hmm'),
+// as [label, path, sheet]. The label, which names the columns, is the file name:
+// /dbs/mydb.mmsdb -> mydb, /dbs/myhmms.hmm -> myhmms, folder /dbs/myhmms/ -> myhmms.
+// path: what the search takes (MMseqs2: the folder holding ${label}.mmsdb). sheet: the
+// optional ${label}_descriptions.tsv next to the database (inside an HMM folder), or null.
+def customDatabases(String tool) {
+    def option = "--custom_${tool}_dbs"
+    (params["custom_${tool}_dbs".toString()]?.tokenize(',') ?: []).collect { it.trim() }.findAll { it }.collect { path ->
+        def db = file(path)
+        if (!db.exists()) {
+            error("${option}: ${path} not found.")
+        }
+        def label = tool == 'mmseqs' ? db.name - ~/\.mmsdb$/ : (db.isDirectory() ? db.name : db.name - ~/\.hmm$/)
+        if (tool == 'mmseqs' && !db.name.endsWith('.mmsdb')) {
+            error("${option}: ${path}: give the database file ending in .mmsdb (e.g. /dbs/mydb.mmsdb).")
+        }
+        if (tool == 'hmm' && !db.isDirectory() && !db.name.endsWith('.hmm')) {
+            error("${option}: ${path}: give a .hmm file or a folder of .hmm files.")
+        }
+        // The label goes into column and file names and onto command lines.
+        if (!(label ==~ /[a-z0-9_]+/)) {
+            error("${option}: ${path}: the database is named after its file, '${label}', which may only use lowercase letters, digits and _. Rename the file.")
+        }
+        def folder = tool == 'hmm' && db.isDirectory() ? db : db.parent
+        def sheet = folder.resolve("${label}_descriptions.tsv")
+        [label: label, path: tool == 'mmseqs' ? db.parent : db, sheet: sheet.exists() ? sheet : null]
+    }
+}
+
+// Unknown names in the *_dbs options, and custom databases that can't be searched, stop the run.
+// Called from PIPELINE_INITIALISATION, before any input is read: an error raised once channels
+// are running can be hidden by another one.
 def checkSearchDbOptions() {
+    def custom_mmseqs = customDatabases('mmseqs')*.label
+    def custom_hmm = customDatabases('hmm')*.label
+    // Searches branch on built-in names (Pfam's profile search, KEGG's and MEROPS' descriptions),
+    // so a custom database can't take one, even when the built-in isn't searched.
+    def reserved = (custom_mmseqs + custom_hmm).intersect(mmseqsDatabases() + hmmDatabases())
+    if (reserved) {
+        error("Custom databases can't be named after a built-in database: ${reserved.unique().join(', ')}. Rename the file.")
+    }
+    def repeated = (custom_mmseqs + custom_hmm).countBy { it }.findAll { it.value > 1 }.keySet()
+    if (repeated) {
+        error("Custom databases share a file name, so their columns would overwrite each other: ${repeated.join(', ')}. Rename one.")
+    }
     [
-        ['--mmseqs_sensitivity_rounds_dbs', params.mmseqs_sensitivity_rounds_dbs, mmseqsDatabases()],
-        ['--hmm_strict_filters_dbs', params.hmm_strict_filters_dbs, hmmDatabases()],
+        ['--mmseqs_sensitivity_rounds_dbs', params.mmseqs_sensitivity_rounds_dbs, mmseqsDatabases() + custom_mmseqs],
+        ['--mmseqs_gpu_exclude_dbs', params.mmseqs_gpu_exclude_dbs, mmseqsDatabases() + custom_mmseqs],
+        ['--hmm_strict_filters_dbs', params.hmm_strict_filters_dbs, hmmDatabases() + custom_hmm],
     ].each { option, value, valid ->
         def unknown = parseDbList(value) - valid
         if (unknown) {
@@ -62,7 +105,7 @@ def checkSearchDbOptions() {
 
 // The MMseqs2 databases this run searches on GPU. Pfam has no GPU database.
 def mmseqsGpuDatabases() {
-    workflow.profile.contains('gpu') ? mmseqsDatabases() - 'pfam' - parseDbList(params.mmseqs_gpu_exclude_dbs) : []
+    workflow.profile.contains('gpu') ? mmseqsDatabases() + customDatabases('mmseqs')*.label - 'pfam' - parseDbList(params.mmseqs_gpu_exclude_dbs) : []
 }
 
 /*
@@ -133,14 +176,17 @@ workflow DB_SEARCH {
     hmm_rows = []
     // key: the name in --anno_dbs and the *_dbs options. label: names the columns.
     // name: the database file (${name}.mmsdb). cpu_path/gpu_path: the params holding its folder.
-    addMmseqs = { String key, String label, String name, String what, String cpu_path, String gpu_path, descriptions ->
+    addMmseqsRow = { String key, String label, String name, database, descriptions ->
         labels_used << label
         def gpu = gpu_dbs.contains(key)
-        def path = gpu ? params[gpu_path] : params[cpu_path]
         def rounds = !gpu && key != 'pfam' && rounds_dbs.contains(key)
         if (rounds) { rounds_searched << key }
-        def row = [label, name, requireDb(path, "${what}${gpu_path ? (gpu ? ' gpu' : ' cpu') : ''}"), descriptions, rounds]
-        (gpu ? mmseqs_gpu_rows : mmseqs_rows) << row
+        (gpu ? mmseqs_gpu_rows : mmseqs_rows) << [label, name, database, descriptions, rounds]
+    }
+    addMmseqs = { String key, String label, String name, String what, String cpu_path, String gpu_path, descriptions ->
+        def gpu = gpu_dbs.contains(key)
+        def path = gpu ? params[gpu_path] : params[cpu_path]
+        addMmseqsRow.call(key, label, name, requireDb(path, "${what}${gpu_path ? (gpu ? ' gpu' : ' cpu') : ''}"), descriptions)
     }
     // key: the name in --anno_dbs and --hmm_strict_filters_dbs. label: names the columns.
     addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info ->
@@ -174,6 +220,15 @@ workflow DB_SEARCH {
     if (use_dram_db) { addHmm.call('dram_db', 'dram_db', 'dram', params.dram_db, file(params.dram_db_list), '', false) }
     if (use_vog)     { addHmm.call('vog', 'vogdb', 'VOG', params.vog_db, default_sheet, params.vog_e_value, false) }
     if (params.use_viral) { addMmseqs.call('viral', 'viral', 'viral', 'viral', 'viral_db', 'viral_gpu_db', default_sheet) }
+    // The user's own databases: named after their files, and checked in checkSearchDbOptions().
+    customDatabases('mmseqs').each { db ->
+        log.info("Custom MMseqs2 database ${db.label}: ${db.path}/${db.label}.mmsdb; descriptions: ${db.sheet ?: 'none'}")
+        addMmseqsRow.call(db.label, db.label, db.label, db.path, db.sheet ?: default_sheet)
+    }
+    customDatabases('hmm').each { db ->
+        log.info("Custom HMM database ${db.label}: ${db.path}; descriptions: ${db.sheet ?: 'none'}")
+        addHmm.call(db.label, db.label, 'custom HMM', db.path.toString(), db.sheet ?: default_sheet, params.custom_hmm_e_value, false)
+    }
 
     if (mmseqs_rows) {
         MMSEQS_SEARCH_WORKFLOW(ch_mmseqs_queries, channel.fromList(mmseqs_rows), params.bit_score_threshold, params.rbh_bit_score_threshold)

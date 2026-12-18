@@ -32,6 +32,8 @@ process MMSEQS_SEARCH {
     //tuple val( input_fasta ), path("mmseqs_out/${input_fasta}___mmseqs_rbh_${db_name}.tsv "), emit: mmseqs_search_rbh_formatted_out, optional: true
 
     script:
+    // A config can set the cut-off per database: ext.bit_score_threshold = { db_name == ... } (docs/usage.md)
+    def bit_score = task.ext.bit_score_threshold ?: bit_score_threshold
     if (query_fasta.size() != sample_names.size()) {
         error('MMseqs search batches need exactly one protein FASTA per sample')
     }
@@ -48,7 +50,7 @@ process MMSEQS_SEARCH {
     if [ ! -s "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" ]; then
         echo "The file mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv is empty. Skipping further processing."
     else
-        mmseqs_add_descriptions.py "${input_fasta}" "${db_label}" "db_descriptions.tsv" "${bit_score_threshold}" "${gene_locations[index]}" "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" "mmseqs_out/${input_fasta}___mmseqs_${db_label}_formatted.csv"
+        mmseqs_add_descriptions.py "${input_fasta}" "${db_label}" "db_descriptions.tsv" "${bit_score}" "${gene_locations[index]}" "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" "mmseqs_out/${input_fasta}___mmseqs_${db_label}_formatted.csv"
     fi
         """
     }.join('\n')
@@ -80,7 +82,7 @@ process MMSEQS_SEARCH {
         mmseqs search query.mmsdb ${db_name}.mmsdb mmseqs_out/hits.mmsdb mmseqs_out/tmp --threads ${task.cpus} \${split_args} ${rounds_args} ${task.ext.args ?: ''}
 
         # Filter to only hits with minimum bit score
-        mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score_threshold} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
+        mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
         mmseqs rmdb mmseqs_out/hits.mmsdb
 
         # Filter to only best hit

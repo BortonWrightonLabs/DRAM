@@ -358,6 +358,57 @@ process {
 }
 ```
 
+## Your own databases
+
+`--custom_mmseqs_dbs` and `--custom_hmm_dbs` search your own MMseqs2 and HMM databases alongside the built-in ones. Each takes comma-separated paths:
+
+```bash
+nextflow run WrightonLabCSU/DRAM --annotate \
+    --custom_mmseqs_dbs /dbs/mydb.mmsdb,/dbs/otherdb.mmsdb \
+    --custom_hmm_dbs /dbs/myhmms.hmm,/dbs/more_hmms/ [OPTIONS]
+```
+
+- **MMseqs2:** the path to the database's `.mmsdb` file, built with `mmseqs createdb` (and optionally `mmseqs createindex`). Its other files (`mydb.mmsdb_h`, `mydb.mmsdb.index`, ...) must sit in the same folder. DRAM links that whole folder into the search.
+- **HMM:** a `.hmm` file, or a folder of `.hmm` files.
+
+Each database is named after its file or folder: `/dbs/mydb.mmsdb` gives `mydb_*` columns in `raw-annotations.tsv`, as does `/dbs/mydb.hmm` or folder `/dbs/mydb/`. To change the column names, rename the file. A name may only use lowercase letters, digits and `_`. The run stops if two custom databases share a name, or if one is named after a built-in database (`kegg`, `pfam`, `kofam`, ...).
+
+Custom databases are searched whatever `--anno_dbs` says. Custom MMseqs2 searches use `--bit_score_threshold`, and custom HMM searches use `--custom_hmm_e_value`. Their names can also go in `--mmseqs_sensitivity_rounds_dbs`, `--mmseqs_gpu_exclude_dbs` and `--hmm_strict_filters_dbs`.
+
+With `-profile gpu`, custom MMseqs2 databases run on GPU like the built-in ones, so each must be GPU-ready: built with `mmseqs createdb <target.faa> mydb.mmsdb --gpu 1` and indexed with `mmseqs createindex mydb.mmsdb <tmp> --index-subset 2`. To search one on CPU instead, list it in `--mmseqs_gpu_exclude_dbs`.
+
+### Descriptions
+
+To add descriptions, put a TSV named `<name>_descriptions.tsv` next to the database: `mydb_descriptions.tsv` beside `mydb.mmsdb` or `mydb.hmm`, or inside folder `/dbs/mydb/`. Its first column holds the target IDs (MMseqs2) or profile names (HMM), and a `description` column holds the text:
+
+```
+id	description
+P12345	nitrogenase iron protein
+```
+
+The descriptions go in the `<name>_description` column. For MMseqs2 databases, a target the file doesn't list (or lists with a blank description) gets its whole FASTA header instead, and with no file every target does. A wrongly named file is skipped, so the run's log says which file each custom database used, or `none`:
+
+```
+Custom MMseqs2 database mydb: /dbs/mydb.mmsdb; descriptions: /dbs/mydb_descriptions.tsv
+```
+
+### Per-database cut-offs
+
+To give one database its own cut-off, set `ext.bit_score_threshold` on `MMSEQS_SEARCH` (and `MMSEQS_SEARCH_GPU` with `-profile gpu`), or `ext.e_value` on `HMM_SEARCH`, in your own config. The closure reads `db_name` (MMseqs2) or `db_label` (HMM). Returning `null` keeps the option's cut-off. This works for built-in databases too.
+
+```groovy
+process {
+    withName: 'MMSEQS_SEARCH|MMSEQS_SEARCH_GPU' {
+        ext.bit_score_threshold = { db_name == 'mydb' ? 100 : null }
+    }
+    withName: HMM_SEARCH {
+        ext.e_value = { db_label == 'myhmms' ? 1e-10 : null }
+    }
+}
+```
+
+`ext.args` on `HMM_SEARCH` adds other options to its `hmm_search.py` command.
+
 ## Important Core Nextflow Options
 
 Nextflow provides many command-line options to control how the pipeline is run. Below are some of the most important ones for DRAM2 users. You will also notice that all Nextflow options can be seen by running:

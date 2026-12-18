@@ -28,7 +28,9 @@ process HMM_SEARCH {
     script:
     def args = task.ext.args ?: ""
     def ec_flag = ec_from_info ? "--ec_from_info" : ""
-    def cutoff_flag = e_value ? "--e_value ${e_value}" : ""
+    // A config can set the cut-off per database: ext.e_value = { db_label == ... } (docs/usage.md)
+    def cutoff = task.ext.e_value ?: e_value
+    def cutoff_flag = cutoff ? "--e_value ${cutoff}" : ""
     def filter_args = strict_filters ? task.ext.strict_filters_args : ''
     if (strict_filters && !filter_args) {
         error("--hmm_strict_filters_dbs lists ${db_label}, but ext.strict_filters_args is empty for its search (see conf/modules.config)")
@@ -41,7 +43,7 @@ process HMM_SEARCH {
     hmm_search.py \\
         --hmm  ${database_loc} \\
         --input_file ${fasta} \\
-        ${cutoff_flag} ${filter_args} \\
+        ${cutoff_flag} ${filter_args} ${args} \\
         --output_file ${input_fasta}_hmmsearch.out \\
         --cpus ${task.cpus}
 

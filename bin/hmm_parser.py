@@ -252,13 +252,17 @@ def main(hmm_domtbl, hmm_info_path, ec_from_info, gene_locs, db_name, output):
         hits = hits.merge(
             hmm_info[merge_cols], how="left", left_on="query_name", right_index=True
         )
-        hits["score_type"] = hits["score_type"].fillna("full")
-        for col in merge_cols:
-            if col in ["threshold", "A_rank", "B_rank"]:
-                hits[col] = hits[col].fillna(0)
-        print(hits.columns)
-        print(hits)
-        hits_sig = sig_scores_row_by_row(hits, db_name=db_name)
+        if "threshold" in merge_cols or "A_rank" in merge_cols:
+            hits["score_type"] = hits["score_type"].fillna("full")
+            for col in merge_cols:
+                if col in ["threshold", "A_rank", "B_rank"]:
+                    hits[col] = hits[col].fillna(0)
+            print(hits.columns)
+            print(hits)
+            hits_sig = sig_scores_row_by_row(hits, db_name=db_name)
+        else:
+            # A sheet with descriptions but no cut-offs: keep hits as without a sheet.
+            hits_sig = hits[hits["perc_cov"] >= 0.35]
         drop_cols = [
             col
             for col in merge_cols
