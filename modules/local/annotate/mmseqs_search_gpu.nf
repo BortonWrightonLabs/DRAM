@@ -31,13 +31,15 @@ process MMSEQS_SEARCH_GPU {
     tuple val(sample_names), val(db_label), path("mmseqs_out/*___mmseqs_${db_label}_formatted.csv"), emit: mmseqs_search_formatted_out, optional: true
 
     script:
+    // A config can set the cut-off per database: ext.bit_score_threshold = { db_name == ... } (docs/usage.md)
+    def bit_score = task.ext.bit_score_threshold ?: bit_score_threshold
     if (query_fasta.size() != sample_names.size()) {
         error('MMseqs search batches need exactly one protein FASTA per sample')
     }
     def descriptions = sample_names.withIndex().collect { input_fasta, index ->
         """
     if [ -s "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" ]; then
-        mmseqs_add_descriptions.py "${input_fasta}" "${db_label}" "db_descriptions.tsv" "${bit_score_threshold}" "${gene_locations[index]}" "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" "mmseqs_out/${input_fasta}___mmseqs_${db_label}_formatted.csv"
+        mmseqs_add_descriptions.py "${input_fasta}" "${db_label}" "db_descriptions.tsv" "${bit_score}" "${gene_locations[index]}" "mmseqs_out/${input_fasta}___mmseqs_${db_label}.tsv" "mmseqs_out/${input_fasta}___mmseqs_${db_label}_formatted.csv"
     fi
         """
     }.join('\n')
@@ -96,7 +98,7 @@ process MMSEQS_SEARCH_GPU {
     printf '%s\\n' ${sample_names.join(' ')} > batch_samples.txt
 
     mmseqs search query.mmsdb "\${target_db}" mmseqs_out/hits.mmsdb mmseqs_out/tmp --gpu 1 --threads ${task.cpus}
-    mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score_threshold} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
+    mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
     mmseqs rmdb mmseqs_out/hits.mmsdb
     mmseqs filterdb mmseqs_out/passing.mmsdb mmseqs_out/best.mmsdb --extract-lines 1
     mmseqs rmdb mmseqs_out/passing.mmsdb

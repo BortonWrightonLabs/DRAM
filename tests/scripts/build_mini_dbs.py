@@ -268,6 +268,39 @@ def build(databases, out):
             (out / folder / Path(table).name).write_text(
                 subset_rows(databases / table, keys)
             )
+    build_custom(out)
+
+
+def build_custom(out):
+    """Write the custom-database fixtures in out/custom/ from committed mini databases.
+
+    Renamed subsets of the VOG and UniRef mini databases (the entries in
+    hmm_ids.txt and mmseqs_ids.txt), so custom labels (my_hmms, my_mmseqs)
+    can't collide with a built-in's. my_mmseqs_descriptions.tsv is the
+    optional sheet found next to an MMseqs2 database by name.
+    """
+    out = Path(out)
+    custom = out / "custom"
+    hmm_ids = (custom / "hmm_ids.txt").read_text().split()
+    (custom / "my_hmms.hmm").write_text(
+        subset_hmm(out / "vogdb" / "vog_latest_hmms.hmm", hmm_ids)
+    )
+    wanted = set((custom / "mmseqs_ids.txt").read_text().split())
+    records = [
+        ">" + r
+        for r in (out / "uniref" / "uniref.faa").read_text().split(">")[1:]
+        if r.split()[0] in wanted
+    ]
+    require_all(wanted, {r[1:].split()[0] for r in records}, "uniref.faa")
+    (custom / "my_mmseqs.faa").write_text("".join(records))
+    for old in custom.glob("my_mmseqs.mmsdb*"):
+        old.unlink()
+    mmseqs("createdb", "my_mmseqs.faa", "my_mmseqs.mmsdb", cwd=custom)
+    # Descriptions that differ from the FASTA headers, so a test can tell the sheet was used.
+    (custom / "my_mmseqs_descriptions.tsv").write_text(
+        "id\tdescription\n"
+        + "".join(f"{i}\tfrom my_mmseqs_descriptions.tsv\n" for i in sorted(wanted))
+    )
 
 
 def select(databases, proteins, out):
@@ -297,6 +330,10 @@ def main(argv=None):
         "--ko-list", required=True, help="ko_list(.gz) or kofam_ko_list.tsv"
     )
     kofam.add_argument("--out", required=True, help="folder holding ids.txt")
+    custom = commands.add_parser(
+        "custom", help="rebuild only the custom-database fixtures in custom/"
+    )
+    custom.add_argument("--out", default="tests/data/db")
     for name, helptext in [
         ("select", "search OWC against databases/, rewrite every ids.txt, then build"),
         ("build", "rebuild the committed mini databases from their ids.txt"),
@@ -313,6 +350,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "kofam":
         build_kofam(args.profiles, args.ko_list, args.out)
+    elif args.command == "custom":
+        build_custom(args.out)
     elif args.command == "build":
         build(args.databases, args.out)
     else:

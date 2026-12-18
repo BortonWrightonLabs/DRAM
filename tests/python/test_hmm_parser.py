@@ -67,3 +67,22 @@ def test_no_passing_hit_writes_nothing(tmp_path, db_name, folder, sheet):
     # runs and the parser writes no file
     assert search_hmm(tmp_path, db_name, DB / folder, DB / folder / sheet) == []
     assert (tmp_path / "OWC_0000_hmmsearch.out").exists()
+
+
+def test_descriptions_only_sheet_keeps_coverage_filter(tmp_path, vogdb_hits):
+    # A custom database's sheet may give descriptions without cut-off columns:
+    # hits are kept as with no sheet, and get the sheet's descriptions.
+    sheet = tmp_path / "descriptions.tsv"
+    sheet.write_text(
+        "id\tdescription\n"
+        + "".join(f"{v}\tfrom the sheet\n" for v in ["VOG00027", "VOG19828"])
+    )
+    hits = search_hmm(tmp_path / "out", "vogdb", DB / "vogdb", sheet)
+    assert rows(hits, "vogdb") == rows(vogdb_hits, "vogdb")
+    described = {
+        r["vogdb_id"]: r["vogdb_description"]
+        for path in hits
+        for r in csv.DictReader(open(path))
+    }
+    assert described["VOG00027"] == "from the sheet"
+    assert described["VOG07568"] == ""
