@@ -63,12 +63,12 @@ Rely on things that stay correct on their own over things someone has to remembe
 ## Contribution workflow
 
 1. Branch off `dev`.
-1. Open a PR into `dev` with a [Conventional Commit](https://www.conventionalcommits.org/) title (`feat: …`, `fix: …`, `docs: …`). The `conventional-title` check enforces it, since a squash merge uses the title as its commit title. The changelog is built from the commits on `dev`, leaving out merge commits (`cliff.toml`), so every commit on the branch needs a conventional message too:
+1. Open a PR into `dev`. The changelog is built from the commits on `dev` (`cliff.toml`), so give a commit a [Conventional Commit](https://www.conventionalcommits.org/) message (`feat: …`, `fix: …`, `docs: …`) to list it. A commit without one, such as a version bump or a lint fix, is left out, as are merge commits:
    - `rules:` is for changes to the built-in rule sheets (a `bin/rules` bump, say). It gets its own Rules section in the changelog.
    - `style:` is for formatting only and stays out of the changelog. A formatting commit with another type can be listed in `.git-blame-ignore-revs`, which git-cliff (2.14.1+) and `git blame` both skip.
    - `fix(internal):` is a fix users of the pipeline can't see (code, not results or interface). It goes under an Internal subheading of Bug Fixes. If a change could alter outputs, make it a plain `fix:`, and split mixed changes into separate PRs.
    - A fix for a bug that hasn't been released yet ends its message with a `Fixes: <sha>` trailer naming the commit that introduced it. The changelog leaves it out when that commit is in the same release, since users never saw the bug.
-1. PRs into `dev` land with a merge commit, which keeps the branch's commits. Squash or rebase instead when they aren't worth keeping separately.
+1. PRs into `dev` land with a merge commit, which keeps the branch's commits. Squash or rebase instead when they aren't worth keeping separately. When squashing, write a conventional message in the merge dialog; GitHub fills in the PR title, which nothing checks.
 1. CI (pre-commit and the PR test gate below) must pass. The test gate (`.github/workflows/tests.yml`) skips PRs that only change docs and other non-code files; pre-commit always runs.
 
 ## Testing

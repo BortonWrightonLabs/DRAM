@@ -17,7 +17,6 @@ on:
       - ".prettierrc.yml"
       - ".prettierignore"
       - ".pre-commit-config.yaml"
-      - ".github/workflows/pr-title.yml"
       - ".github/workflows/pre-commit.yml"
       - ".github/dependabot.yml"
   # Caches saved on dev, the default branch, are the only ones every PR can restore
