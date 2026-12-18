@@ -577,24 +577,9 @@
                     "default": "${launchDir}/databases/methyl_gpu/",
                     "hidden": true
                 },
-                "kegg_e_value": {
-                    "type": "string",
-                    "default": "1e-05",
-                    "hidden": true
-                },
                 "kofam_e_value": {
                     "type": "string",
                     "default": "1e-05",
-                    "hidden": true
-                },
-                "dbcan_e_value": {
-                    "type": "string",
-                    "default": "1e-15",
-                    "hidden": true
-                },
-                "merops_e_value": {
-                    "type": "string",
-                    "default": "1e-1",
                     "hidden": true
                 },
                 "vog_e_value": {
@@ -603,11 +588,6 @@
                     "hidden": true
                 },
                 "camper_e_value": {
-                    "type": "string",
-                    "default": "1e-05",
-                    "hidden": true
-                },
-                "uniref_e_value": {
                     "type": "string",
                     "default": "1e-05",
                     "hidden": true
