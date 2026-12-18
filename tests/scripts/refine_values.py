@@ -27,6 +27,7 @@ VALUE_COLUMNS = ["kind", "sheet", "label", "genome", "value"]
 # fails int() in gene_counts.
 SUMMARY_METADATA = {
     "gene_description",
+    "tier",
     "topic_ecosystem",
     "module",
     "rule",

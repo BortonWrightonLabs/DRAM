@@ -184,9 +184,9 @@ gene_count		GH130;EC:3.2.1.197	genome_01	1
 gene_count		GH130;EC:3.2.1.197	genome_02	2
 gene_count		GH139;EC:3.2.1.-	genome_02	1
 gene_count		GH13;EC:2.4.1.329	genome_01	1
-gene_count		GH13;EC:2.4.1.329	genome_02	4
+gene_count		GH13;EC:2.4.1.329	genome_02	5
 gene_count		GH13;EC:2.4.1.7	genome_01	1
-gene_count		GH13;EC:2.4.1.7	genome_02	4
+gene_count		GH13;EC:2.4.1.7	genome_02	5
 gene_count		GH13;EC:3.2.1.1	genome_01	4
 gene_count		GH13;EC:3.2.1.1	genome_02	4
 gene_count		GH13;EC:3.2.1.1	genome_03	4
@@ -212,7 +212,7 @@ gene_count		GH13;EC:3.2.1.20	genome_06	3
 gene_count		GH13;EC:3.2.1.28	genome_01	2
 gene_count		GH13;EC:3.2.1.28	genome_02	4
 gene_count		GH13;EC:3.2.1.48	genome_01	1
-gene_count		GH13;EC:3.2.1.48	genome_02	4
+gene_count		GH13;EC:3.2.1.48	genome_02	5
 gene_count		GH13;EC:3.2.1.54	genome_01	4
 gene_count		GH13;EC:3.2.1.54	genome_02	4
 gene_count		GH13;EC:3.2.1.54	genome_03	4
@@ -450,6 +450,7 @@ gene_count		K00013	genome_01	1
 gene_count		K00013	genome_02	1
 gene_count		K00014	genome_01	1
 gene_count		K00014	genome_02	1
+gene_count		K00018	genome_01	1
 gene_count		K00024	genome_01	1
 gene_count		K00024	genome_02	1
 gene_count		K00027	genome_01	3
@@ -662,6 +663,9 @@ gene_count		K00817	genome_02	1
 gene_count		K00821	genome_01	1
 gene_count		K00821	genome_02	1
 gene_count		K00826	genome_02	1
+gene_count		K00830	genome_03	1
+gene_count		K00830	genome_05	1
+gene_count		K00830	genome_06	1
 gene_count		K00831	genome_01	1
 gene_count		K00832	genome_01	1
 gene_count		K00833	genome_01	1
@@ -985,58 +989,58 @@ gene_count		K01961	genome_02	3
 gene_count		K01962	genome_02	2
 gene_count		K01963	genome_02	1
 gene_count		K01969	genome_05	1
-gene_count		K01989 | 3.A.1.34.1_Q99ZY6	genome_01	1
-gene_count		K01990 | 3.A.1.105.17_P36879 | 3.A.1.132.1_O30489 | 3.A.1.142.1_Q8DNB9 | 3.A.1.143.1_P55339	genome_01	3
-gene_count		K01990 | 3.A.1.105.17_P36879 | 3.A.1.132.1_O30489 | 3.A.1.142.1_Q8DNB9 | 3.A.1.143.1_P55339	genome_02	3
-gene_count		K01991 | 1.B.18.2.2_Q27SU9 | 1.B.18.3.2_Q45407 | 1.B.18.3.4_F8KVN6 | 1.B.18.3.5_K9TEU5 | 1.B.18.3.7_B0RRH7	genome_01	2
-gene_count		K01991 | 1.B.18.2.2_Q27SU9 | 1.B.18.3.2_Q45407 | 1.B.18.3.4_F8KVN6 | 1.B.18.3.5_K9TEU5 | 1.B.18.3.7_B0RRH7	genome_02	1
-gene_count		K01992 | 3.A.1.105.17_P0AFN6 | 3.A.1.132.1_Q93LN1 | 3.A.1.142.1_Q8DNC0 | 3.A.1.143.1_P55340	genome_01	2
-gene_count		K01992 | 3.A.1.105.17_P0AFN6 | 3.A.1.132.1_Q93LN1 | 3.A.1.142.1_Q8DNC0 | 3.A.1.143.1_P55340	genome_02	5
-gene_count		K01995 | 3.A.1.4.10_Q8DQH7 | 3.A.1.4.10_Q8DQH8 | 3.A.1.4.1_P0A9S7 | 3.A.1.4.3_Q8VM83 | 3.A.1.4.8_P21629	genome_04	1
-gene_count		K01996 | 3.A.1.4.10_Q8DQH7 | 3.A.1.4.11_Q6N8W2 | 3.A.1.4.1_P22731 | 3.A.1.4.8_P21630	genome_01	2
+gene_count		K01989 | 3.A.1.34.1-Q99ZY6	genome_01	1
+gene_count		K01990 | 3.A.1.105.17-P36879 | 3.A.1.132.1-O30489 | 3.A.1.142.1-Q8DNB9 | 3.A.1.143.1-P55339	genome_01	3
+gene_count		K01990 | 3.A.1.105.17-P36879 | 3.A.1.132.1-O30489 | 3.A.1.142.1-Q8DNB9 | 3.A.1.143.1-P55339	genome_02	3
+gene_count		K01991 | 1.B.18.2.2-Q27SU9 | 1.B.18.3.2-Q45407 | 1.B.18.3.4-F8KVN6 | 1.B.18.3.5-K9TEU5 | 1.B.18.3.7-B0RRH7	genome_01	2
+gene_count		K01991 | 1.B.18.2.2-Q27SU9 | 1.B.18.3.2-Q45407 | 1.B.18.3.4-F8KVN6 | 1.B.18.3.5-K9TEU5 | 1.B.18.3.7-B0RRH7	genome_02	1
+gene_count		K01992 | 3.A.1.105.17-P0AFN6 | 3.A.1.132.1-Q93LN1 | 3.A.1.142.1-Q8DNC0 | 3.A.1.143.1-P55340	genome_01	2
+gene_count		K01992 | 3.A.1.105.17-P0AFN6 | 3.A.1.132.1-Q93LN1 | 3.A.1.142.1-Q8DNC0 | 3.A.1.143.1-P55340	genome_02	5
+gene_count		K01995 | 3.A.1.4.10-Q8DQH7 | 3.A.1.4.10-Q8DQH8 | 3.A.1.4.1-P0A9S7 | 3.A.1.4.3-Q8VM83 | 3.A.1.4.8-P21629	genome_04	1
+gene_count		K01996 | 3.A.1.4.10-Q8DQH7 | 3.A.1.4.11-Q6N8W2 | 3.A.1.4.1-P22731 | 3.A.1.4.8-P21630	genome_01	2
 gene_count		K01997	genome_01	1
-gene_count		K01997 | 3.A.1.4.10_Q8DQI0 | 3.A.1.4.11_Q6N8W0 | 3.A.1.4.1_P0AEX7 | 3.A.1.4.3_Q8VM85 | 3.A.1.4.8_P21627	genome_01	1
+gene_count		K01997 | 3.A.1.4.10-Q8DQI0 | 3.A.1.4.11-Q6N8W0 | 3.A.1.4.1-P0AEX7 | 3.A.1.4.3-Q8VM85 | 3.A.1.4.8-P21627	genome_01	1
 gene_count		K01998	genome_01	1
-gene_count		K01998 | 3.A.1.4.10_Q8DQH9 | 3.A.1.4.11_Q6N8W1 | 3.A.1.4.1_P22729 | 3.A.1.4.3_Q8VM84 | 3.A.1.4.8_P21628	genome_01	1
+gene_count		K01998 | 3.A.1.4.10-Q8DQH9 | 3.A.1.4.11-Q6N8W1 | 3.A.1.4.1-P22729 | 3.A.1.4.3-Q8VM84 | 3.A.1.4.8-P21628	genome_01	1
 gene_count		K01999	genome_01	9
 gene_count		K01999	genome_02	1
-gene_count		K01999 | 3.A.1.4.10_Q8DQI1 | 3.A.1.4.11_Q6N8W4 | 3.A.1.4.1_P04816 | 3.A.1.4.1_P0AD96 | 3.A.1.4.3_Q9L3M3 | 3.A.1.4.8_P21175	genome_01	9
-gene_count		K01999 | 3.A.1.4.10_Q8DQI1 | 3.A.1.4.11_Q6N8W4 | 3.A.1.4.1_P04816 | 3.A.1.4.1_P0AD96 | 3.A.1.4.3_Q9L3M3 | 3.A.1.4.8_P21175	genome_02	1
-gene_count		K02003 | 3.A.1.114.1_O50296	genome_01	4
-gene_count		K02003 | 3.A.1.114.1_O50296	genome_02	4
-gene_count		K02004 | 3.A.1.114.1_O50295	genome_01	5
-gene_count		K02004 | 3.A.1.114.1_O50295	genome_02	12
-gene_count		K02005 | 3.A.1.114.1_Q7A2B0	genome_01	2
-gene_count		K02005 | 3.A.1.114.1_Q7A2B0	genome_02	6
+gene_count		K01999 | 3.A.1.4.10-Q8DQI1 | 3.A.1.4.11-Q6N8W4 | 3.A.1.4.1-P04816 | 3.A.1.4.1-P0AD96 | 3.A.1.4.3-Q9L3M3 | 3.A.1.4.8-P21175	genome_01	9
+gene_count		K01999 | 3.A.1.4.10-Q8DQI1 | 3.A.1.4.11-Q6N8W4 | 3.A.1.4.1-P04816 | 3.A.1.4.1-P0AD96 | 3.A.1.4.3-Q9L3M3 | 3.A.1.4.8-P21175	genome_02	1
+gene_count		K02003 | 3.A.1.114.1-O50296	genome_01	4
+gene_count		K02003 | 3.A.1.114.1-O50296	genome_02	4
+gene_count		K02004 | 3.A.1.114.1-O50295	genome_01	5
+gene_count		K02004 | 3.A.1.114.1-O50295	genome_02	12
+gene_count		K02005 | 3.A.1.114.1-Q7A2B0	genome_01	2
+gene_count		K02005 | 3.A.1.114.1-Q7A2B0	genome_02	6
 gene_count		K02006 | 3.A.1.18 | 3.A.1.22 | 3.A.1.23	genome_01	2
 gene_count		K02007 | 3.A.1.18 | 3.A.1.22 | 3.A.1.23	genome_01	2
 gene_count		K02008 | 3.A.1.18 | 3.A.1.22 | 3.A.1.23	genome_01	2
 gene_count		K02009 | 3.A.1.18	genome_01	2
-gene_count		K02010 | 3.A.1.1.14_Q97UF2 | 3.A.1.20.2_Q9KLQ5 | 3.A.1.10.4_Q82VN5 | 3.A.1.10.5_A1JLH0 | 3.A.1.19.2_Q73RE4	genome_01	1
-gene_count		K02011 | 3.A.1.20.2_Q9KLQ6 | 3.A.1.10.4_Q82VN6 | 3.A.1.10.5_Q56926	genome_01	1
-gene_count		K02012 | 3.A.1.20.2_Q9KLQ7 | 3.A.1.10.4_Q82VN7 | 3.A.1.10.5_Q56925	genome_01	2
-gene_count		K02013 | 3.A.1.13.2_A9WCZ7 | 3.A.1.14.13_Q9RK11 | 3.A.1.14.14_Q9A197 | 3.A.1.14.1_P15031 | 3.A.1.14.2_P23878 | 3.A.1.14.3_P07821 | 3.A.1.14.4_Q47087 | 3.A.1.14.6_Q9RCF3 | 3.A.1.14.7_Q9X665 | 3.A.1.14.8_Q8GRB0	genome_01	2
+gene_count		K02010 | 3.A.1.1.14-Q97UF2 | 3.A.1.20.2-Q9KLQ5 | 3.A.1.10.4-Q82VN5 | 3.A.1.10.5-A1JLH0 | 3.A.1.19.2-Q73RE4	genome_01	1
+gene_count		K02011 | 3.A.1.20.2-Q9KLQ6 | 3.A.1.10.4-Q82VN6 | 3.A.1.10.5-Q56926	genome_01	1
+gene_count		K02012 | 3.A.1.20.2-Q9KLQ7 | 3.A.1.10.4-Q82VN7 | 3.A.1.10.5-Q56925	genome_01	2
+gene_count		K02013 | 3.A.1.13.2-A9WCZ7 | 3.A.1.14.13-Q9RK11 | 3.A.1.14.14-Q9A197 | 3.A.1.14.1-P15031 | 3.A.1.14.2-P23878 | 3.A.1.14.3-P07821 | 3.A.1.14.4-Q47087 | 3.A.1.14.6-Q9RCF3 | 3.A.1.14.7-Q9X665 | 3.A.1.14.8-Q8GRB0	genome_01	2
 gene_count		K02014	genome_01	1
 gene_count		K02014	genome_02	3
-gene_count		K02014 | 1.B.14.12.1_Q9A608 | 1.B.14.12.2_Q9AAZ6 | 1.B.14.6.1_Q45780 | 1.B.14.1.10_Q82VI7 | 1.B.14.1.11_P11461 | 1.B.14.1.12_Q9HXB2 | 1.B.14.1.15_Q05202 | 1.B.14.1.17_Q01674 | 1.B.14.1.21_B6R297 | 1.B.14.1.26_Q8G8W9 | 1.B.14.1.7_A4LBD1 | 1.B.14.14.1_Q8A552 | 1.B.14.8.2_Q2M5P4 | 1.B.14.9.3_Q7CGN6	genome_01	1
-gene_count		K02014 | 1.B.14.12.1_Q9A608 | 1.B.14.12.2_Q9AAZ6 | 1.B.14.6.1_Q45780 | 1.B.14.1.10_Q82VI7 | 1.B.14.1.11_P11461 | 1.B.14.1.12_Q9HXB2 | 1.B.14.1.15_Q05202 | 1.B.14.1.17_Q01674 | 1.B.14.1.21_B6R297 | 1.B.14.1.26_Q8G8W9 | 1.B.14.1.7_A4LBD1 | 1.B.14.14.1_Q8A552 | 1.B.14.8.2_Q2M5P4 | 1.B.14.9.3_Q7CGN6	genome_02	3
-gene_count		K02015 | 3.A.1.13.2_A9WCZ6 | 3.A.1.14.13_Q9RK09 | 3.A.1.14.13_Q9RK10 | 3.A.1.14.14_Q06A41 | 3.A.1.14.14_Q9A199 | 3.A.1.14.15_P40410 | 3.A.1.14.15_P40411 | 3.A.1.14.1_P15029 | 3.A.1.14.1_P15030 | 3.A.1.14.2_P23876 | 3.A.1.14.2_P23877 | 3.A.1.14.3_P06972 | 3.A.1.14.4_Q47085 | 3.A.1.14.4_Q47086 | 3.A.1.14.6_Q9RCF4 | 3.A.1.14.6_Q9RCF5 | 3.A.1.14.7_Q9X664 | 3.A.1.14.8_Q8GRB1 | 3.A.1.14.8_Q8GRB2	genome_01	2
-gene_count		K02016 | 3.A.1.13.2_A9WCZ4 | 3.A.1.14.13_Q9RK12 | 3.A.1.14.14_Q9A198 | 3.A.1.14.15_P40409 | 3.A.1.14.1_P15028 | 3.A.1.14.2_C8U2V6 | 3.A.1.14.3_P07822 | 3.A.1.14.4_Q47084 | 3.A.1.14.6_Q9RCF6 | 3.A.1.14.7_Q93PN3 | 3.A.1.14.7_Q99RY8 | 3.A.1.14.8_Q8GRB3	genome_01	2
+gene_count		K02014 | 1.B.14.12.1-Q9A608 | 1.B.14.12.2-Q9AAZ6 | 1.B.14.6.1-Q45780 | 1.B.14.1.10-Q82VI7 | 1.B.14.1.11-P11461 | 1.B.14.1.12-Q9HXB2 | 1.B.14.1.15-Q05202 | 1.B.14.1.17-Q01674 | 1.B.14.1.21-B6R297 | 1.B.14.1.26-Q8G8W9 | 1.B.14.1.7-A4LBD1 | 1.B.14.14.1-Q8A552 | 1.B.14.8.2-Q2M5P4 | 1.B.14.9.3-Q7CGN6	genome_01	1
+gene_count		K02014 | 1.B.14.12.1-Q9A608 | 1.B.14.12.2-Q9AAZ6 | 1.B.14.6.1-Q45780 | 1.B.14.1.10-Q82VI7 | 1.B.14.1.11-P11461 | 1.B.14.1.12-Q9HXB2 | 1.B.14.1.15-Q05202 | 1.B.14.1.17-Q01674 | 1.B.14.1.21-B6R297 | 1.B.14.1.26-Q8G8W9 | 1.B.14.1.7-A4LBD1 | 1.B.14.14.1-Q8A552 | 1.B.14.8.2-Q2M5P4 | 1.B.14.9.3-Q7CGN6	genome_02	3
+gene_count		K02015 | 3.A.1.13.2-A9WCZ6 | 3.A.1.14.13-Q9RK09 | 3.A.1.14.13-Q9RK10 | 3.A.1.14.14-Q06A41 | 3.A.1.14.14-Q9A199 | 3.A.1.14.15-P40410 | 3.A.1.14.15-P40411 | 3.A.1.14.1-P15029 | 3.A.1.14.1-P15030 | 3.A.1.14.2-P23876 | 3.A.1.14.2-P23877 | 3.A.1.14.3-P06972 | 3.A.1.14.4-Q47085 | 3.A.1.14.4-Q47086 | 3.A.1.14.6-Q9RCF4 | 3.A.1.14.6-Q9RCF5 | 3.A.1.14.7-Q9X664 | 3.A.1.14.8-Q8GRB1 | 3.A.1.14.8-Q8GRB2	genome_01	2
+gene_count		K02016 | 3.A.1.13.2-A9WCZ4 | 3.A.1.14.13-Q9RK12 | 3.A.1.14.14-Q9A198 | 3.A.1.14.15-P40409 | 3.A.1.14.1-P15028 | 3.A.1.14.2-C8U2V6 | 3.A.1.14.3-P07822 | 3.A.1.14.4-Q47084 | 3.A.1.14.6-Q9RCF6 | 3.A.1.14.7-Q93PN3 | 3.A.1.14.7-Q99RY8 | 3.A.1.14.8-Q8GRB3	genome_01	2
 gene_count		K02017 | 3.A.1.8	genome_01	1
 gene_count		K02017 | 3.A.1.8	genome_02	1
 gene_count		K02018 | 3.A.1.8	genome_01	1
 gene_count		K02018 | 3.A.1.8	genome_02	1
 gene_count		K02020 | 3.A.1.8	genome_01	1
 gene_count		K02020 | 3.A.1.8	genome_02	2
-gene_count		K02025 | 3.A.1.1.31_O50452 | 3.A.1.1.37_Q9WYB4 | 3.A.1.1.41_G4FGN7 | 3.A.1.1.42_Q9FBS6 | 3.A.1.1.43_Q9FBS6 | 3.A.1.1.46_P0AFR7 | 3.A.1.1.48_D6ZW63 | 3.A.1.1.7_O51924	genome_04	1
-gene_count		K02026 | 3.A.1.1.31_O50453 | 3.A.1.1.41_G4FGN6 | 3.A.1.1.46_P77716 | 3.A.1.1.48_D6ZW62 | 3.A.1.1.7_O51925	genome_04	1
-gene_count		K02027 | 3.A.1.1.31_Q7D8J9 | 3.A.1.1.41_G4FGN8 | 3.A.1.1.42_Q9FBS5 | 3.A.1.1.43_Q9FBS5 | 3.A.1.1.46_P76042 | 3.A.1.1.48_D6ZW64 | 3.A.1.1.7_O51923	genome_01	1
+gene_count		K02025 | 3.A.1.1.31-O50452 | 3.A.1.1.37-Q9WYB4 | 3.A.1.1.41-G4FGN7 | 3.A.1.1.42-Q9FBS6 | 3.A.1.1.43-Q9FBS6 | 3.A.1.1.46-P0AFR7 | 3.A.1.1.48-D6ZW63 | 3.A.1.1.7-O51924	genome_04	1
+gene_count		K02026 | 3.A.1.1.31-O50453 | 3.A.1.1.41-G4FGN6 | 3.A.1.1.46-P77716 | 3.A.1.1.48-D6ZW62 | 3.A.1.1.7-O51925	genome_04	1
+gene_count		K02027 | 3.A.1.1.31-Q7D8J9 | 3.A.1.1.41-G4FGN8 | 3.A.1.1.42-Q9FBS5 | 3.A.1.1.43-Q9FBS5 | 3.A.1.1.46-P76042 | 3.A.1.1.48-D6ZW64 | 3.A.1.1.7-O51923	genome_01	1
 gene_count		K02028	genome_01	2
-gene_count		K02028 | 3.A.1.3.15_P54537 | 3.A.1.3.23_Q9HU32 | 3.A.1.3.24_Q9F3K7 | 3.A.1.3.25_Q9CES4	genome_01	2
+gene_count		K02028 | 3.A.1.3.15-P54537 | 3.A.1.3.23-Q9HU32 | 3.A.1.3.24-Q9F3K7 | 3.A.1.3.25-Q9CES4	genome_01	2
 gene_count		K02029	genome_01	4
-gene_count		K02029 | 3.A.1.3.15_P54536 | 3.A.1.3.23_Q9HU29 | 3.A.1.3.23_Q9HU30 | 3.A.1.3.24_Q9F3K6	genome_01	4
+gene_count		K02029 | 3.A.1.3.15-P54536 | 3.A.1.3.23-Q9HU29 | 3.A.1.3.23-Q9HU30 | 3.A.1.3.24-Q9F3K6	genome_01	4
 gene_count		K02030	genome_01	3
-gene_count		K02030 | 2.A.56.3.1_P74223 | 3.A.1.3.15_P54535 | 3.A.1.3.15_P54536 | 3.A.1.3.23_Q9HU31 | 3.A.1.3.24_Q9F3K5 | 3.A.1.3.25_Q9CES5 | 3.A.1.3.27_Q8RCC4	genome_01	3
+gene_count		K02030 | 2.A.56.3.1-P74223 | 3.A.1.3.15-P54535 | 3.A.1.3.15-P54536 | 3.A.1.3.23-Q9HU31 | 3.A.1.3.24-Q9F3K5 | 3.A.1.3.25-Q9CES5 | 3.A.1.3.27-Q8RCC4	genome_01	3
 gene_count		K02031	genome_02	2
 gene_count		K02032	genome_01	1
 gene_count		K02032	genome_02	1
@@ -1075,26 +1079,26 @@ gene_count		K02049	genome_01	5
 gene_count		K02049	genome_02	1
 gene_count		K02050	genome_01	9
 gene_count		K02050	genome_02	1
-gene_count		K02050 | 3.A.1.17.11_D1CEG9 | 3.A.1.17.14_A9WGD1 | 3.A.1.17.7_A7NLS3	genome_01	9
-gene_count		K02050 | 3.A.1.17.11_D1CEG9 | 3.A.1.17.14_A9WGD1 | 3.A.1.17.7_A7NLS3	genome_02	1
+gene_count		K02050 | 3.A.1.17.11-D1CEG9 | 3.A.1.17.14-A9WGD1 | 3.A.1.17.7-A7NLS3	genome_01	9
+gene_count		K02050 | 3.A.1.17.11-D1CEG9 | 3.A.1.17.14-A9WGD1 | 3.A.1.17.7-A7NLS3	genome_02	1
 gene_count		K02051	genome_01	2
-gene_count		K02051 | 3.A.1.17.11_D1CEG8 | 3.A.1.17.14_A9WGD2 | 3.A.1.17.7_A7NLS2	genome_01	2
-gene_count		K02056 | 3.A.1.2.14_Q0HIQ7 | 3.A.1.2.20_G4FGN3 | 3.A.1.2.23_Q8G847 | 3.A.1.2.25_Q6BEX0 | 3.A.1.2.27_P77509 | 3.A.1.2.10_O83341 | 3.A.1.2.12_Q8DU37 | 3.A.1.2.17_A2RKA7 | 3.A.1.2.28_R9USS2	genome_01	2
-gene_count		K02057 | 3.A.1.2.14_Q0HIQ5 | 3.A.1.2.14_Q0HIQ6 | 3.A.1.2.18_Q9WXW0 | 3.A.1.2.23_Q8G845 | 3.A.1.2.23_Q8G846 | 3.A.1.2.25_P37772 | 3.A.1.2.25_P39328 | 3.A.1.2.27_P77315 | 3.A.1.2.10_O83342 | 3.A.1.2.10_O83343 | 3.A.1.2.12_Q8DU38 | 3.A.1.2.12_Q8DU39 | 3.A.1.2.17_A2RKA5 | 3.A.1.2.17_A2RKA6 | 3.A.1.2.28_O83323 | 3.A.1.2.28_O83324	genome_01	3
-gene_count		K02058 | 3.A.1.2.14_Q0HIQ8 | 3.A.1.2.23_Q8G848 | 3.A.1.2.25_P39325 | 3.A.1.2.27_P77269 | 3.A.1.2.28_R9UW99	genome_01	2
-gene_count		K02065 | 3.A.1.27.3_P63386	genome_01	1
-gene_count		K02065 | 3.A.1.27.3_P63386	genome_02	3
-gene_count		K02066 | 3.A.1.27.3_P64606	genome_01	1
-gene_count		K02066 | 3.A.1.27.3_P64606	genome_02	1
-gene_count		K02067 | 3.A.1.27.3_P64604	genome_01	1
-gene_count		K02067 | 3.A.1.27.3_P64604	genome_02	1
+gene_count		K02051 | 3.A.1.17.11-D1CEG8 | 3.A.1.17.14-A9WGD2 | 3.A.1.17.7-A7NLS2	genome_01	2
+gene_count		K02056 | 3.A.1.2.14-Q0HIQ7 | 3.A.1.2.20-G4FGN3 | 3.A.1.2.23-Q8G847 | 3.A.1.2.25-Q6BEX0 | 3.A.1.2.27-P77509 | 3.A.1.2.10-O83341 | 3.A.1.2.12-Q8DU37 | 3.A.1.2.17-A2RKA7 | 3.A.1.2.28-R9USS2	genome_01	2
+gene_count		K02057 | 3.A.1.2.14-Q0HIQ5 | 3.A.1.2.14-Q0HIQ6 | 3.A.1.2.18-Q9WXW0 | 3.A.1.2.23-Q8G845 | 3.A.1.2.23-Q8G846 | 3.A.1.2.25-P37772 | 3.A.1.2.25-P39328 | 3.A.1.2.27-P77315 | 3.A.1.2.10-O83342 | 3.A.1.2.10-O83343 | 3.A.1.2.12-Q8DU38 | 3.A.1.2.12-Q8DU39 | 3.A.1.2.17-A2RKA5 | 3.A.1.2.17-A2RKA6 | 3.A.1.2.28-O83323 | 3.A.1.2.28-O83324	genome_01	3
+gene_count		K02058 | 3.A.1.2.14-Q0HIQ8 | 3.A.1.2.23-Q8G848 | 3.A.1.2.25-P39325 | 3.A.1.2.27-P77269 | 3.A.1.2.28-R9UW99	genome_01	2
+gene_count		K02065 | 3.A.1.27.3-P63386	genome_01	1
+gene_count		K02065 | 3.A.1.27.3-P63386	genome_02	3
+gene_count		K02066 | 3.A.1.27.3-P64606	genome_01	1
+gene_count		K02066 | 3.A.1.27.3-P64606	genome_02	1
+gene_count		K02067 | 3.A.1.27.3-P64604	genome_01	1
+gene_count		K02067 | 3.A.1.27.3-P64604	genome_02	1
 gene_count		K02068	genome_03	1
 gene_count		K02068	genome_04	1
 gene_count		K02069	genome_03	1
 gene_count		K02069	genome_04	1
-gene_count		K02071 | 3.A.1.24.1_P30750 | 3.A.1.24.2_O32169 | 3.A.1.24.3_Q8K8K8 | 3.A.1.24.4_Q8NSN2 | 3.A.1.24.5_Q9HT70	genome_01	2
-gene_count		K02072 | 3.A.1.24.1_P31547 | 3.A.1.24.2_O32168 | 3.A.1.24.3_Q8K8K7 | 3.A.1.24.4_Q8NSN3 | 3.A.1.24.5_Q9HT69	genome_01	2
-gene_count		K02073 | 3.A.1.24.1_P28635 | 3.A.1.24.2_O32167 | 3.A.1.24.3_Q8K8K9 | 3.A.1.24.4_Q8NSN1 | 3.A.1.24.5_Q9HT68	genome_01	4
+gene_count		K02071 | 3.A.1.24.1-P30750 | 3.A.1.24.2-O32169 | 3.A.1.24.3-Q8K8K8 | 3.A.1.24.4-Q8NSN2 | 3.A.1.24.5-Q9HT70	genome_01	2
+gene_count		K02072 | 3.A.1.24.1-P31547 | 3.A.1.24.2-O32168 | 3.A.1.24.3-Q8K8K7 | 3.A.1.24.4-Q8NSN3 | 3.A.1.24.5-Q9HT69	genome_01	2
+gene_count		K02073 | 3.A.1.24.1-P28635 | 3.A.1.24.2-O32167 | 3.A.1.24.3-Q8K8K9 | 3.A.1.24.4-Q8NSN1 | 3.A.1.24.5-Q9HT68	genome_01	4
 gene_count		K02077 | 3.A.1.15	genome_01	1
 gene_count		K02108	genome_01	1
 gene_count		K02108	genome_02	3
@@ -1119,7 +1123,7 @@ gene_count		K02190	genome_01	2
 gene_count		K02191	genome_01	1
 gene_count		K02194 | 3.A.1.107	genome_02	2
 gene_count		K02195 | 3.A.1.107	genome_02	1
-gene_count		K02205 | 2.A.3.1.11_P39137	genome_01	1
+gene_count		K02205 | 2.A.3.1.11-P39137	genome_01	1
 gene_count		K02217	genome_01	1
 gene_count		K02224	genome_01	1
 gene_count		K02224	genome_02	1
@@ -1204,14 +1208,14 @@ gene_count		K02421	genome_01	1
 gene_count		K02421	genome_02	1
 gene_count		K02422	genome_01	1
 gene_count		K02422	genome_02	1
-gene_count		K02424 | 3.A.1.3.28_B8F896	genome_01	1
+gene_count		K02424 | 3.A.1.3.28-B8F896	genome_01	1
 gene_count		K02426	genome_02	1
-gene_count		K02429 | 2.A.1.7.10_A1S5F4 | 2.A.1.7.11_A1S297 | 2.A.1.7.1_P11551 | 2.A.1.7.2_P0C105 | 2.A.1.7.5_Q8XEV7 | 2.A.1.7.7_O25788	genome_02	5
+gene_count		K02429 | 2.A.1.7.10-A1S5F4 | 2.A.1.7.11-A1S297 | 2.A.1.7.1-P11551 | 2.A.1.7.2-P0C105 | 2.A.1.7.5-Q8XEV7 | 2.A.1.7.7-O25788	genome_02	5
 gene_count		K02437	genome_01	1
 gene_count		K02437	genome_02	1
-gene_count		K02440 | 1.A.8.1.1_P0AER0 | 1.A.8.13.2_Q9C4Z5 | 1.A.8.2.1_P18156 | 1.A.8.2.2_P22094 | 1.A.8.2.3_P52280 | 1.A.8.2.4_C6VJ63 | 1.A.8.2.5_D7V7W8 | 1.A.8.2.6_D7V8E7 | 1.A.8.2.7_D7VEY8 | 1.A.8.2.8_D7VC84 | 1.A.8.2.9_D0JBC9	genome_01	2
-gene_count		K02440 | 1.A.8.1.1_P0AER0 | 1.A.8.13.2_Q9C4Z5 | 1.A.8.2.1_P18156 | 1.A.8.2.2_P22094 | 1.A.8.2.3_P52280 | 1.A.8.2.4_C6VJ63 | 1.A.8.2.5_D7V7W8 | 1.A.8.2.6_D7V8E7 | 1.A.8.2.7_D7VEY8 | 1.A.8.2.8_D7VC84 | 1.A.8.2.9_D0JBC9	genome_02	1
-gene_count		K02445 | 2.A.1.4.6_Q9Z7N9	genome_06	1
+gene_count		K02440 | 1.A.8.1.1-P0AER0 | 1.A.8.13.2-Q9C4Z5 | 1.A.8.2.1-P18156 | 1.A.8.2.2-P22094 | 1.A.8.2.3-P52280 | 1.A.8.2.4-C6VJ63 | 1.A.8.2.5-D7V7W8 | 1.A.8.2.6-D7V8E7 | 1.A.8.2.7-D7VEY8 | 1.A.8.2.8-D7VC84 | 1.A.8.2.9-D0JBC9	genome_01	2
+gene_count		K02440 | 1.A.8.1.1-P0AER0 | 1.A.8.13.2-Q9C4Z5 | 1.A.8.2.1-P18156 | 1.A.8.2.2-P22094 | 1.A.8.2.3-P52280 | 1.A.8.2.4-C6VJ63 | 1.A.8.2.5-D7V7W8 | 1.A.8.2.6-D7V8E7 | 1.A.8.2.7-D7VEY8 | 1.A.8.2.8-D7VC84 | 1.A.8.2.9-D0JBC9	genome_02	1
+gene_count		K02445 | 2.A.1.4.6-Q9Z7N9	genome_06	1
 gene_count		K02495	genome_02	1
 gene_count		K02500	genome_01	1
 gene_count		K02500	genome_02	1
@@ -1253,42 +1257,42 @@ gene_count		K02668	genome_03	1
 gene_count		K02668	genome_05	1
 gene_count		K02668	genome_06	1
 gene_count		K02669	genome_01	1
-gene_count		K02757 | 4.A.1.2.11_P40739 | 4.A.1.2.14_ART98499 | 4.A.1.2.15_ART98417 | 4.A.1.2.2_P08722 | 4.A.1.2.5_Q8GGK3	genome_01	1
-gene_count		K02759 | 4.A.3.2.1_P69791 | 4.A.3.2.3_O50981 | 4.A.3.2.6_Q9KSH3 | 4.A.3.2.7_C4X746 | 4.A.3.2.9_U5MLJ3 | 4.A.3.2.2_P46319	genome_01	2
-gene_count		K02760 | 4.A.3.2.1_P69795 | 4.A.3.2.3_O50982 | 4.A.3.2.5_Q8L3C3 | 4.A.3.2.6_Q9KSH5 | 4.A.3.2.7_C4X744 | 4.A.3.2.9_U5MIE1 | 4.A.3.2.2_P46318	genome_01	2
-gene_count		K02761 | 4.A.3.2.1_P17334 | 4.A.3.2.3_O50980 | 4.A.3.2.5_Q8L3C2 | 4.A.3.2.6_Q9KSH4 | 4.A.3.2.7_C4X745 | 4.A.3.2.9_U5MFA1 | 4.A.3.2.2_P46317	genome_01	2
-gene_count		K02768 | 4.A.2.1.14_D2RXA7 | 4.A.2.1.15_D4GYE4 | 4.A.2.1.20_Q3K0G6 | 4.A.2.1.21_F8Y3B4 | 4.A.2.1.22_Q3JZE3 | 4.A.2.1.23_T5HNP5 | 4.A.2.1.25_P32155 | 4.A.2.1.26_Q5V5X4 | 4.A.2.1.7_Q1LZ59 | 4.A.2.1.8_Q1LZ68 | 4.A.2.1.9_Q1R4S9	genome_01	2
-gene_count		K02769 | 4.A.2.1.14_D2RXA4 | 4.A.2.1.15_D4GYE1 | 4.A.2.1.22_Q3JZE2 | 4.A.2.1.26_Q5V5X1 | 4.A.2.1.7_Q1LZ59 | 4.A.2.1.9_Q8FC73	genome_01	1
+gene_count		K02757 | 4.A.1.2.11-P40739 | 4.A.1.2.14-ART98499 | 4.A.1.2.15-ART98417 | 4.A.1.2.2-P08722 | 4.A.1.2.5-Q8GGK3	genome_01	1
+gene_count		K02759 | 4.A.3.2.1-P69791 | 4.A.3.2.3-O50981 | 4.A.3.2.6-Q9KSH3 | 4.A.3.2.7-C4X746 | 4.A.3.2.9-U5MLJ3 | 4.A.3.2.2-P46319	genome_01	2
+gene_count		K02760 | 4.A.3.2.1-P69795 | 4.A.3.2.3-O50982 | 4.A.3.2.5-Q8L3C3 | 4.A.3.2.6-Q9KSH5 | 4.A.3.2.7-C4X744 | 4.A.3.2.9-U5MIE1 | 4.A.3.2.2-P46318	genome_01	2
+gene_count		K02761 | 4.A.3.2.1-P17334 | 4.A.3.2.3-O50980 | 4.A.3.2.5-Q8L3C2 | 4.A.3.2.6-Q9KSH4 | 4.A.3.2.7-C4X745 | 4.A.3.2.9-U5MFA1 | 4.A.3.2.2-P46317	genome_01	2
+gene_count		K02768 | 4.A.2.1.14-D2RXA7 | 4.A.2.1.15-D4GYE4 | 4.A.2.1.20-Q3K0G6 | 4.A.2.1.21-F8Y3B4 | 4.A.2.1.22-Q3JZE3 | 4.A.2.1.23-T5HNP5 | 4.A.2.1.25-P32155 | 4.A.2.1.26-Q5V5X4 | 4.A.2.1.7-Q1LZ59 | 4.A.2.1.8-Q1LZ68 | 4.A.2.1.9-Q1R4S9	genome_01	2
+gene_count		K02769 | 4.A.2.1.14-D2RXA4 | 4.A.2.1.15-D4GYE1 | 4.A.2.1.22-Q3JZE2 | 4.A.2.1.26-Q5V5X1 | 4.A.2.1.7-Q1LZ59 | 4.A.2.1.9-Q8FC73	genome_01	1
 gene_count		K02770	genome_01	2
-gene_count		K02770 | 4.A.2.1.13_Q0S1N2 | 4.A.2.1.14_D2RXA8 | 4.A.2.1.15_D4GYE5 | 4.A.2.1.16_Q9RMF5 | 4.A.2.1.17_Q9HY57 | 4.A.2.1.18_Q9RZP7 | 4.A.2.1.19_M7PF02 | 4.A.2.1.1_P20966 | 4.A.2.1.20_Q3K0G6 | 4.A.2.1.21_F8Y3B5 | 4.A.2.1.22_Q3JZE4 | 4.A.2.1.23_T5HN74 | 4.A.2.1.26_q5v5x5 | 4.A.2.1.4_P71012 | 4.A.2.1.6_O31645 | 4.A.2.1.7_Q1LZ59 | 4.A.2.1.8_Q8DWE7 | 4.A.2.1.9_Q1R4T1	genome_01	2
-gene_count		K02773 | 4.A.5.1.1_P69828 | 4.A.5.1.2_Q71WA4 | 4.A.5.1.4_Q8FCM6 | 4.A.5.1.5_D4GUP9 | 4.A.5.1.6_C9MZ76	genome_01	7
-gene_count		K02774 | 4.A.5.1.1_P37188 | 4.A.5.1.2_Q71WA5 | 4.A.5.1.4_Q8FCM5 | 4.A.5.1.5_D4GUQ1 | 4.A.5.1.6_C9MZ78	genome_01	7
-gene_count		K02775 | 4.A.5.1.1_P69831 | 4.A.5.1.2_Q71WA6 | 4.A.5.1.4_Q8FCM4 | 4.A.5.1.5_D4GUQ0 | 4.A.5.1.6_C9MZ79	genome_01	9
-gene_count		K02777 | 4.A.1.1.1_P69783 | 4.A.3.2.5_Q8L3C4	genome_04	1
+gene_count		K02770 | 4.A.2.1.13-Q0S1N2 | 4.A.2.1.14-D2RXA8 | 4.A.2.1.15-D4GYE5 | 4.A.2.1.16-Q9RMF5 | 4.A.2.1.17-Q9HY57 | 4.A.2.1.18-Q9RZP7 | 4.A.2.1.19-M7PF02 | 4.A.2.1.1-P20966 | 4.A.2.1.20-Q3K0G6 | 4.A.2.1.21-F8Y3B5 | 4.A.2.1.22-Q3JZE4 | 4.A.2.1.23-T5HN74 | 4.A.2.1.26-q5v5x5 | 4.A.2.1.4-P71012 | 4.A.2.1.6-O31645 | 4.A.2.1.7-Q1LZ59 | 4.A.2.1.8-Q8DWE7 | 4.A.2.1.9-Q1R4T1	genome_01	2
+gene_count		K02773 | 4.A.5.1.1-P69828 | 4.A.5.1.2-Q71WA4 | 4.A.5.1.4-Q8FCM6 | 4.A.5.1.5-D4GUP9 | 4.A.5.1.6-C9MZ76	genome_01	7
+gene_count		K02774 | 4.A.5.1.1-P37188 | 4.A.5.1.2-Q71WA5 | 4.A.5.1.4-Q8FCM5 | 4.A.5.1.5-D4GUQ1 | 4.A.5.1.6-C9MZ78	genome_01	7
+gene_count		K02775 | 4.A.5.1.1-P69831 | 4.A.5.1.2-Q71WA6 | 4.A.5.1.4-Q8FCM4 | 4.A.5.1.5-D4GUQ0 | 4.A.5.1.6-C9MZ79	genome_01	9
+gene_count		K02777 | 4.A.1.1.1-P69783 | 4.A.3.2.5-Q8L3C4	genome_04	1
 gene_count		K02781	genome_01	2
-gene_count		K02781 | 4.A.4.1.1_P05706 | 4.A.4.1.2_O32334	genome_01	2
+gene_count		K02781 | 4.A.4.1.1-P05706 | 4.A.4.1.2-O32334	genome_01	2
 gene_count		K02782	genome_01	4
 gene_count		K02782 | 4.A.4.1	genome_01	4
 gene_count		K02783	genome_01	4
-gene_count		K02783 | 4.A.4.1.1_P56579 | 4.A.4.1.1_P56580 | 4.A.4.1.2_O32332 | 4.A.4.1.2_O32333	genome_01	4
+gene_count		K02783 | 4.A.4.1.1-P56579 | 4.A.4.1.1-P56580 | 4.A.4.1.2-O32332 | 4.A.4.1.2-O32333	genome_01	4
 gene_count		K02784 | 8.A.8.1.1	genome_01	4
 gene_count		K02793	genome_01	2
-gene_count		K02793 | 4.A.6.1.12_Q1CY66 | 4.A.6.1.14_Q8DR78 | 4.A.6.1.16_Q8Y8V8 | 4.A.6.1.18_B3W757 | 4.A.6.1.21_Q1K314 | 4.A.6.1.24_A1RZ67 | 4.A.6.1.25_CAQ67974.1 | 4.A.6.1.2_P26379 | 4.A.6.1.9_Q97N91 | 4.A.6.2.2_C8X384	genome_01	2
+gene_count		K02793 | 4.A.6.1.12-Q1CY66 | 4.A.6.1.14-Q8DR78 | 4.A.6.1.16-Q8Y8V8 | 4.A.6.1.18-B3W757 | 4.A.6.1.21-Q1K314 | 4.A.6.1.24-A1RZ67 | 4.A.6.1.25-CAQ67974.1 | 4.A.6.1.2-P26379 | 4.A.6.1.9-Q97N91 | 4.A.6.2.2-C8X384	genome_01	2
 gene_count		K02795	genome_01	1
-gene_count		K02795 | 4.A.6.1.10_Q04GK0 | 4.A.6.1.11_D2BKY8 | 4.A.6.1.12_Q1CY68 | 4.A.6.1.13_B3WB10 | 4.A.6.1.15_E1UCI1 | 4.A.6.1.16_Q8Y8W0 | 4.A.6.1.18_B3W755 | 4.A.6.1.1_P69801 | 4.A.6.1.21_Q1K316 | 4.A.6.1.23_C1A8G2 | 4.A.6.1.25_CAQ67972.1 | 4.A.6.1.2_P26381 | 4.A.6.1.6_Q2QKM3 | 4.A.6.1.7_Q5M5W7 | 4.A.6.1.9_Q97N93 | 4.A.6.2.2_C8X382 | 4.A.6.4.1_D9QU69	genome_01	1
+gene_count		K02795 | 4.A.6.1.10-Q04GK0 | 4.A.6.1.11-D2BKY8 | 4.A.6.1.12-Q1CY68 | 4.A.6.1.13-B3WB10 | 4.A.6.1.15-E1UCI1 | 4.A.6.1.16-Q8Y8W0 | 4.A.6.1.18-B3W755 | 4.A.6.1.1-P69801 | 4.A.6.1.21-Q1K316 | 4.A.6.1.23-C1A8G2 | 4.A.6.1.25-CAQ67972.1 | 4.A.6.1.2-P26381 | 4.A.6.1.6-Q2QKM3 | 4.A.6.1.7-Q5M5W7 | 4.A.6.1.9-Q97N93 | 4.A.6.2.2-C8X382 | 4.A.6.4.1-D9QU69	genome_01	1
 gene_count		K02796	genome_01	2
-gene_count		K02796 | 4.A.6.1.10_Q04GJ9 | 4.A.6.1.11_D2BKY9 | 4.A.6.1.12_Q1CY69 | 4.A.6.1.13_B3WB11 | 4.A.6.1.15_E1UCI2 | 4.A.6.1.16_Q8Y8W1 | 4.A.6.1.18_B3W756 | 4.A.6.1.1_P69805 | 4.A.6.1.21_Q1K317 | 4.A.6.1.23_C1A8G3 | 4.A.6.1.24_A1RZ69 | 4.A.6.1.25_CAQ67971.1 | 4.A.6.1.25_CAQ67972.1 | 4.A.6.1.6_Q2QKM2 | 4.A.6.1.7_Q5M5W8 | 4.A.6.1.9_Q97N94 | 4.A.6.2.2_C8X4S8	genome_01	2
+gene_count		K02796 | 4.A.6.1.10-Q04GJ9 | 4.A.6.1.11-D2BKY9 | 4.A.6.1.12-Q1CY69 | 4.A.6.1.13-B3WB11 | 4.A.6.1.15-E1UCI2 | 4.A.6.1.16-Q8Y8W1 | 4.A.6.1.18-B3W756 | 4.A.6.1.1-P69805 | 4.A.6.1.21-Q1K317 | 4.A.6.1.23-C1A8G3 | 4.A.6.1.24-A1RZ69 | 4.A.6.1.25-CAQ67971.1 | 4.A.6.1.25-CAQ67972.1 | 4.A.6.1.6-Q2QKM2 | 4.A.6.1.7-Q5M5W8 | 4.A.6.1.9-Q97N94 | 4.A.6.2.2-C8X4S8	genome_01	2
 gene_count		K02798	genome_01	1
-gene_count		K02798 | 4.A.2.1.24_P69824 | 4.A.2.1.5_C0H3V2	genome_01	1
-gene_count		K02800 | 4.A.2.1.12_Q9KKQ7 | 4.A.2.1.24_P69826 | 4.A.2.1.2_P00550 | 4.A.2.1.5_P42956	genome_01	3
-gene_count		K02804 | 4.A.1.1.15_Q9HXN4 | 4.A.1.1.2_P09323 | 4.A.1.1.5_Q8GBT6 | 4.A.1.1.5_Q8GBT7 | 4.A.1.1.6_P39816 | 4.A.1.1.7_O34521	genome_01	1
+gene_count		K02798 | 4.A.2.1.24-P69824 | 4.A.2.1.5-C0H3V2	genome_01	1
+gene_count		K02800 | 4.A.2.1.12-Q9KKQ7 | 4.A.2.1.24-P69826 | 4.A.2.1.2-P00550 | 4.A.2.1.5-P42956	genome_01	3
+gene_count		K02804 | 4.A.1.1.15-Q9HXN4 | 4.A.1.1.2-P09323 | 4.A.1.1.5-Q8GBT6 | 4.A.1.1.5-Q8GBT7 | 4.A.1.1.6-P39816 | 4.A.1.1.7-O34521	genome_01	1
 gene_count		K02810	genome_01	2
-gene_count		K02810 | 4.A.1.2.10_P15400 | 4.A.1.2.12_Q8NMD6 | 4.A.1.2.16_ART98386 | 4.A.1.2.1_P08470 | 4.A.1.2.9_P05306	genome_01	2
+gene_count		K02810 | 4.A.1.2.10-P15400 | 4.A.1.2.12-Q8NMD6 | 4.A.1.2.16-ART98386 | 4.A.1.2.1-P08470 | 4.A.1.2.9-P05306	genome_01	2
 gene_count		K02819	genome_01	1
-gene_count		K02819 | 4.A.1.2.13_Q720G7 | 4.A.1.2.4_P36672 | 4.A.1.2.8_P39794	genome_01	1
+gene_count		K02819 | 4.A.1.2.13-Q720G7 | 4.A.1.2.4-P36672 | 4.A.1.2.8-P39794	genome_01	1
 gene_count		K02822 | 4.A.7.1	genome_01	1
-gene_count		K02824 | 2.A.40.1.1_P0AGM7 | 2.A.40.1.2_Q9CF78 | 2.A.40.1.4_P39766	genome_01	1
-gene_count		K02856 | 2.A.7.6.1_P27125 | 2.A.7.6.2_M5UGY9 | 2.A.7.6.3_I3CAS8	genome_02	2
+gene_count		K02824 | 2.A.40.1.1-P0AGM7 | 2.A.40.1.2-Q9CF78 | 2.A.40.1.4-P39766	genome_01	1
+gene_count		K02856 | 2.A.7.6.1-P27125 | 2.A.7.6.2-M5UGY9 | 2.A.7.6.3-I3CAS8	genome_02	2
 gene_count		K02863	genome_02	2
 gene_count		K02864	genome_02	2
 gene_count		K02867	genome_02	2
@@ -1392,31 +1396,31 @@ gene_count		K03210	genome_01	1
 gene_count		K03210	genome_02	1
 gene_count		K03217	genome_01	2
 gene_count		K03217	genome_02	1
-gene_count		K03282 | 1.A.22.1.1_P0A742 | 1.A.22.1.3_P94585	genome_03	1
-gene_count		K03282 | 1.A.22.1.1_P0A742 | 1.A.22.1.3_P94585	genome_05	1
-gene_count		K03282 | 1.A.22.1.1_P0A742 | 1.A.22.1.3_P94585	genome_06	1
+gene_count		K03282 | 1.A.22.1.1-P0A742 | 1.A.22.1.3-P94585	genome_03	1
+gene_count		K03282 | 1.A.22.1.1-P0A742 | 1.A.22.1.3-P94585	genome_05	1
+gene_count		K03282 | 1.A.22.1.1-P0A742 | 1.A.22.1.3-P94585	genome_06	1
 gene_count		K03284 | 1.A.35.1 | 1.A.35.3	genome_01	2
-gene_count		K03292 | 2.A.2.3.12_Q745T8 | 2.A.2.3.7_Q0HIQ0	genome_01	2
-gene_count		K03292 | 2.A.2.3.12_Q745T8 | 2.A.2.3.7_Q0HIQ0	genome_02	1
-gene_count		K03293 | 2.A.3.1.20_F2HQ24 | 2.A.3.1.21_F2HQ25	genome_01	3
-gene_count		K03294 | 2.A.3.3.16_Q9L100 | 2.A.3.3.22_Q8R706 | 2.A.3.3.23_s6ex81 | 2.A.3.8.12_O34739 | 2.A.3.8.28_K1M2K1	genome_01	2
-gene_count		K03294 | 2.A.3.3.16_Q9L100 | 2.A.3.3.22_Q8R706 | 2.A.3.3.23_s6ex81 | 2.A.3.8.12_O34739 | 2.A.3.8.28_K1M2K1	genome_02	6
-gene_count		K03296 | 2.A.6.3.1_P25197 | 2.A.6.3.2_A9CGX6 | 2.A.6.3.3_E8PBU7 | 2.A.6.3.4_Q1DEX6 | 2.A.6.3.6_Q8CX78 | 2.A.6.2.23_Q6VV68	genome_02	1
+gene_count		K03292 | 2.A.2.3.12-Q745T8 | 2.A.2.3.7-Q0HIQ0	genome_01	2
+gene_count		K03292 | 2.A.2.3.12-Q745T8 | 2.A.2.3.7-Q0HIQ0	genome_02	1
+gene_count		K03293 | 2.A.3.1.20-F2HQ24 | 2.A.3.1.21-F2HQ25	genome_01	3
+gene_count		K03294 | 2.A.3.3.16-Q9L100 | 2.A.3.3.22-Q8R706 | 2.A.3.3.23-s6ex81 | 2.A.3.8.12-O34739 | 2.A.3.8.28-K1M2K1	genome_01	2
+gene_count		K03294 | 2.A.3.3.16-Q9L100 | 2.A.3.3.22-Q8R706 | 2.A.3.3.23-s6ex81 | 2.A.3.8.12-O34739 | 2.A.3.8.28-K1M2K1	genome_02	6
+gene_count		K03296 | 2.A.6.3.1-P25197 | 2.A.6.3.2-A9CGX6 | 2.A.6.3.3-E8PBU7 | 2.A.6.3.4-Q1DEX6 | 2.A.6.3.6-Q8CX78 | 2.A.6.2.23-Q6VV68	genome_02	1
 gene_count		K03297	genome_01	1
 gene_count		K03297 | 2.A.7.1	genome_01	1
 gene_count		K03299 | 2.A.8	genome_01	2
-gene_count		K03300 | 2.A.11.1.6_A4QA05	genome_04	1
-gene_count		K03307 | 2.A.21.2.2_Q7A4Q7 | 2.A.21.2.5_M1TZ79 | 2.A.21.3.19_Q8AAV7 | 2.A.21.3.21_P31448 | 2.A.21.3.2_P96169 | 2.A.21.3.9_A8H019 | 2.A.21.4.1_Q8VM88	genome_01	3
-gene_count		K03307 | 2.A.21.2.2_Q7A4Q7 | 2.A.21.2.5_M1TZ79 | 2.A.21.3.19_Q8AAV7 | 2.A.21.3.21_P31448 | 2.A.21.3.2_P96169 | 2.A.21.3.9_A8H019 | 2.A.21.4.1_Q8VM88	genome_02	5
-gene_count		K03308 | 2.A.22.4.1_O50649 | 2.A.22.4.3_Q8NRL8 | 2.A.22.5.2_Q8RHM5	genome_01	1
-gene_count		K03317 | 2.A.41.2.11_Q9KPL5	genome_02	2
-gene_count		K03319 | 2.A.47.3.4_Q6D017	genome_01	3
+gene_count		K03300 | 2.A.11.1.6-A4QA05	genome_04	1
+gene_count		K03307 | 2.A.21.2.2-Q7A4Q7 | 2.A.21.2.5-M1TZ79 | 2.A.21.3.19-Q8AAV7 | 2.A.21.3.21-P31448 | 2.A.21.3.2-P96169 | 2.A.21.3.9-A8H019 | 2.A.21.4.1-Q8VM88	genome_01	3
+gene_count		K03307 | 2.A.21.2.2-Q7A4Q7 | 2.A.21.2.5-M1TZ79 | 2.A.21.3.19-Q8AAV7 | 2.A.21.3.21-P31448 | 2.A.21.3.2-P96169 | 2.A.21.3.9-A8H019 | 2.A.21.4.1-Q8VM88	genome_02	5
+gene_count		K03308 | 2.A.22.4.1-O50649 | 2.A.22.4.3-Q8NRL8 | 2.A.22.5.2-Q8RHM5	genome_01	1
+gene_count		K03317 | 2.A.41.2.11-Q9KPL5	genome_02	2
+gene_count		K03319 | 2.A.47.3.4-Q6D017	genome_01	3
 gene_count		K03320	genome_01	1
 gene_count		K03320	genome_02	3
 gene_count		K03320 | 1.A.11	genome_01	1
 gene_count		K03320 | 1.A.11	genome_02	3
-gene_count		K03321 | 2.A.53.3.13_Q1J2S8	genome_01	1
-gene_count		K03321 | 2.A.53.3.13_Q1J2S8	genome_02	1
+gene_count		K03321 | 2.A.53.3.13-Q1J2S8	genome_01	1
+gene_count		K03321 | 2.A.53.3.13-Q1J2S8	genome_02	1
 gene_count		K03322 | 2.A.55.2.6 | 2.A.55.3	genome_01	3
 gene_count		K03322 | 2.A.55.2.6 | 2.A.55.3	genome_02	1
 gene_count		K03324 | 2.A.58.2	genome_01	1
@@ -1424,7 +1428,7 @@ gene_count		K03325	genome_01	1
 gene_count		K03325	genome_02	1
 gene_count		K03325 | 2.A.59	genome_01	1
 gene_count		K03325 | 2.A.59	genome_02	1
-gene_count		K03326 | 2.A.61.1.1_P0ABP3 | 2.A.61.1.2_P45428	genome_01	1
+gene_count		K03326 | 2.A.61.1.1-P0ABP3 | 2.A.61.1.2-P45428	genome_01	1
 gene_count		K03386	genome_01	1
 gene_count		K03387	genome_01	2
 gene_count		K03388	genome_02	1
@@ -1443,18 +1447,18 @@ gene_count		K03412	genome_02	2
 gene_count		K03413	genome_01	7
 gene_count		K03413	genome_02	1
 gene_count		K03415	genome_01	1
-gene_count		K03446 | 2.A.1.3.20_Q9RQ29 | 2.A.1.3.36_C5W789	genome_02	5
-gene_count		K03457 | 2.A.39.5.1_Q082R8 | 2.A.39.1.5_P94369 | 2.A.39.3.12_V9SBV7	genome_01	1
+gene_count		K03446 | 2.A.1.3.20-Q9RQ29 | 2.A.1.3.36-C5W789	genome_02	5
+gene_count		K03457 | 2.A.39.5.1-Q082R8 | 2.A.39.1.5-P94369 | 2.A.39.3.12-V9SBV7	genome_01	1
 gene_count		K03475 | 4.A.7.1	genome_01	1
 gene_count		K03517	genome_01	1
 gene_count		K03517	genome_02	2
 gene_count		K03518	genome_01	2
-gene_count		K03523 | 3.A.1.25.5_Q9WZQ6 | 3.A.1.25.7_D5ARG8	genome_01	2
-gene_count		K03523 | 3.A.1.25.5_Q9WZQ6 | 3.A.1.25.7_D5ARG8	genome_02	1
+gene_count		K03523 | 3.A.1.25.5-Q9WZQ6 | 3.A.1.25.7-D5ARG8	genome_01	2
+gene_count		K03523 | 3.A.1.25.5-Q9WZQ6 | 3.A.1.25.7-D5ARG8	genome_02	1
 gene_count		K03525	genome_01	1
 gene_count		K03525	genome_02	1
-gene_count		K03543 | 2.A.1.3.36_C5W790	genome_01	4
-gene_count		K03543 | 2.A.1.3.36_C5W790	genome_02	3
+gene_count		K03543 | 2.A.1.3.36-C5W790	genome_01	4
+gene_count		K03543 | 2.A.1.3.36-C5W790	genome_02	3
 gene_count		K03549 | 2.A.72	genome_04	1
 gene_count		K03553	genome_01	1
 gene_count		K03553	genome_02	3
@@ -1471,7 +1475,7 @@ gene_count		K03575	genome_02	1
 gene_count		K03584	genome_01	1
 gene_count		K03584	genome_02	2
 gene_count		K03585	genome_01	5
-gene_count		K03585 | 2.A.6.2.5_P43505 | 2.A.6.2.6_P52477 | 2.A.6.2.9_Q9WWZ9 | 2.A.6.2.23_Q6VV69	genome_01	5
+gene_count		K03585 | 2.A.6.2.5-P43505 | 2.A.6.2.6-P52477 | 2.A.6.2.9-Q9WWZ9 | 2.A.6.2.23-Q6VV69	genome_01	5
 gene_count		K03594	genome_03	2
 gene_count		K03594	genome_05	3
 gene_count		K03594	genome_06	3
@@ -1521,7 +1525,7 @@ gene_count		K03799	genome_03	1
 gene_count		K03799	genome_04	1
 gene_count		K03799	genome_05	1
 gene_count		K03801	genome_02	1
-gene_count		K03811 | 4.B.1.1.1_P24520 | 4.B.1.1.2_Q4QLL1 | 4.B.1.1.3_Q9EWJ7 | 4.B.1.1.5_Q8NU75 | 4.B.1.1.6_Q837U1	genome_02	1
+gene_count		K03811 | 4.B.1.1.1-P24520 | 4.B.1.1.2-Q4QLL1 | 4.B.1.1.3-Q9EWJ7 | 4.B.1.1.5-Q8NU75 | 4.B.1.1.6-Q837U1	genome_02	1
 gene_count		K03831	genome_01	1
 gene_count		K03856	genome_01	2
 gene_count		K03856	genome_02	3
@@ -1560,10 +1564,10 @@ gene_count		K04564	genome_01	2
 gene_count		K04564	genome_02	2
 gene_count		K04565	genome_01	1
 gene_count		K04720	genome_01	1
-gene_count		K04744 | 1.B.42.1.12_L0KAJ8 | 1.B.42.1.1_Q9K187 | 1.B.42.1.2_P31554 | 1.B.42.1.3_Q1D8U8 | 1.B.42.1.4_Q215S1 | 1.B.42.1.5_E8QT47 | 1.B.42.1.6_B4U7L6 | 1.B.42.1.9_B3DWJ6	genome_02	1
+gene_count		K04744 | 1.B.42.1.12-L0KAJ8 | 1.B.42.1.1-Q9K187 | 1.B.42.1.2-P31554 | 1.B.42.1.3-Q1D8U8 | 1.B.42.1.4-Q215S1 | 1.B.42.1.5-E8QT47 | 1.B.42.1.6-B4U7L6 | 1.B.42.1.9-B3DWJ6	genome_02	1
 gene_count		K04761	genome_02	1
 gene_count		K04762	genome_02	1
-gene_count		K05340 | 2.A.7.5.1_O07881 | 2.A.7.5.3_Q9CDF7 | 2.A.7.5.4_P40420 | 2.A.7.5.5_L8DP77	genome_02	1
+gene_count		K05340 | 2.A.7.5.1-O07881 | 2.A.7.5.3-Q9CDF7 | 2.A.7.5.4-P40420 | 2.A.7.5.5-L8DP77	genome_02	1
 gene_count		K05343	genome_02	1
 gene_count		K05349	genome_02	15
 gene_count		K05350	genome_03	1
@@ -1579,11 +1583,11 @@ gene_count		K05568 | 2.A.63.1 | 2.A.63.2	genome_02	1
 gene_count		K05586	genome_02	3
 gene_count		K05587	genome_02	3
 gene_count		K05588	genome_02	4
-gene_count		K05595 | 2.A.95.1.4_Q8J305 | 2.A.95.1.6_D3P9M4 | 2.A.95.1.7_P25743	genome_02	1
+gene_count		K05595 | 2.A.95.1.4-Q8J305 | 2.A.95.1.6-D3P9M4 | 2.A.95.1.7-P25743	genome_02	1
 gene_count		K05606	genome_01	1
-gene_count		K05685 | 3.A.1.122.1_P75831 | 3.A.1.122.12	genome_03	1
-gene_count		K05685 | 3.A.1.122.1_P75831 | 3.A.1.122.12	genome_05	1
-gene_count		K05685 | 3.A.1.122.1_P75831 | 3.A.1.122.12	genome_06	1
+gene_count		K05685 | 3.A.1.122.1-P75831 | 3.A.1.122.12	genome_03	1
+gene_count		K05685 | 3.A.1.122.1-P75831 | 3.A.1.122.12	genome_05	1
+gene_count		K05685 | 3.A.1.122.1-P75831 | 3.A.1.122.12	genome_06	1
 gene_count		K05772 | 3.A.1.6.2 | 3.A.1.6.4	genome_03	2
 gene_count		K05772 | 3.A.1.6.2 | 3.A.1.6.4	genome_05	1
 gene_count		K05772 | 3.A.1.6.2 | 3.A.1.6.4	genome_06	1
@@ -1593,13 +1597,13 @@ gene_count		K05773 | 3.A.1.6.2 | 3.A.1.6.4	genome_06	1
 gene_count		K05801	genome_02	1
 gene_count		K05810	genome_01	1
 gene_count		K05810	genome_02	1
-gene_count		K05820 | 2.A.1.65.9_Q45632	genome_01	1
+gene_count		K05820 | 2.A.1.65.9-Q45632	genome_01	1
 gene_count		K05845	genome_01	3
-gene_count		K05845 | 3.A.1.12.10_Q87WH3 | 3.A.1.12.11_Q8Q040 | 3.A.1.12.14_Q8ZPK2 | 3.A.1.12.15_P33362 | 3.A.1.12.4_O32243	genome_01	3
+gene_count		K05845 | 3.A.1.12.10-Q87WH3 | 3.A.1.12.11-Q8Q040 | 3.A.1.12.14-Q8ZPK2 | 3.A.1.12.15-P33362 | 3.A.1.12.4-O32243	genome_01	3
 gene_count		K05846	genome_01	4
-gene_count		K05846 | 3.A.1.12.10_Q87WH4 | 3.A.1.12.11_Q8Q042 | 3.A.1.12.11_Q8Q043 | 3.A.1.12.14_Q8ZPK1 | 3.A.1.12.14_Q8ZPK3 | 3.A.1.12.15_P33359 | 3.A.1.12.15_P33361 | 3.A.1.12.4_O34742 | 3.A.1.12.4_O34878 | 3.A.1.12.8_Q93A34	genome_01	4
+gene_count		K05846 | 3.A.1.12.10-Q87WH4 | 3.A.1.12.11-Q8Q042 | 3.A.1.12.11-Q8Q043 | 3.A.1.12.14-Q8ZPK1 | 3.A.1.12.14-Q8ZPK3 | 3.A.1.12.15-P33359 | 3.A.1.12.15-P33361 | 3.A.1.12.4-O34742 | 3.A.1.12.4-O34878 | 3.A.1.12.8-Q93A34	genome_01	4
 gene_count		K05847	genome_01	2
-gene_count		K05847 | 3.A.1.12.10_Q87WH5 | 3.A.1.12.11_Q8Q041 | 3.A.1.12.14_Q8ZPK4 | 3.A.1.12.15_P33360 | 3.A.1.12.4_O34992 | 3.A.1.12.8_Q93A35	genome_01	2
+gene_count		K05847 | 3.A.1.12.10-Q87WH5 | 3.A.1.12.11-Q8Q041 | 3.A.1.12.14-Q8ZPK4 | 3.A.1.12.15-P33360 | 3.A.1.12.4-O34992 | 3.A.1.12.8-Q93A35	genome_01	2
 gene_count		K05895	genome_01	2
 gene_count		K05919	genome_01	1
 gene_count		K05934	genome_01	1
@@ -1612,7 +1616,7 @@ gene_count		K06042	genome_01	1
 gene_count		K06044	genome_03	1
 gene_count		K06044	genome_05	1
 gene_count		K06044	genome_06	1
-gene_count		K06147 | 3.A.1.106.14_P73239 | 3.A.1.106.15_Q0P9C4 | 3.A.1.21.1_Q9R7V3 | 3.A.1.21.1_Q9Z375	genome_01	3
+gene_count		K06147 | 3.A.1.106.14-P73239 | 3.A.1.106.15-Q0P9C4 | 3.A.1.21.1-Q9R7V3 | 3.A.1.21.1-Q9Z375	genome_01	3
 gene_count		K06155 | 2.A.8.1.4	genome_01	1
 gene_count		K06208	genome_01	1
 gene_count		K06209	genome_01	1
@@ -1628,19 +1632,19 @@ gene_count		K06596	genome_06	1
 gene_count		K06857 | 3.A.1.6.2 | 3.A.1.6.4	genome_03	1
 gene_count		K06857 | 3.A.1.6.2 | 3.A.1.6.4	genome_05	1
 gene_count		K06857 | 3.A.1.6.2 | 3.A.1.6.4	genome_06	1
-gene_count		K06861 | 1.B.42.1.2_P0A9V1 | 3.A.1.142.1_Q8DNB9 | 3.A.1.152.1_Q9HVV6	genome_01	1
-gene_count		K06861 | 1.B.42.1.2_P0A9V1 | 3.A.1.142.1_Q8DNB9 | 3.A.1.152.1_Q9HVV6	genome_02	1
-gene_count		K06895 | 2.A.75.1.1_P94633 | 2.A.75.1.2_P11667 | 2.A.75.1.3_P64711	genome_01	1
-gene_count		K06901 | 2.A.40.7.2_O34987 | 2.A.40.7.4_P31440 | 2.A.40.7.5_P0AF52 | 2.A.40.7.6_P31466 | 2.A.40.7.7_Q46817	genome_01	2
-gene_count		K06901 | 2.A.40.7.2_O34987 | 2.A.40.7.4_P31440 | 2.A.40.7.5_P0AF52 | 2.A.40.7.6_P31466 | 2.A.40.7.7_Q46817	genome_02	1
+gene_count		K06861 | 1.B.42.1.2-P0A9V1 | 3.A.1.142.1-Q8DNB9 | 3.A.1.152.1-Q9HVV6	genome_01	1
+gene_count		K06861 | 1.B.42.1.2-P0A9V1 | 3.A.1.142.1-Q8DNB9 | 3.A.1.152.1-Q9HVV6	genome_02	1
+gene_count		K06895 | 2.A.75.1.1-P94633 | 2.A.75.1.2-P11667 | 2.A.75.1.3-P64711	genome_01	1
+gene_count		K06901 | 2.A.40.7.2-O34987 | 2.A.40.7.4-P31440 | 2.A.40.7.5-P0AF52 | 2.A.40.7.6-P31466 | 2.A.40.7.7-Q46817	genome_01	2
+gene_count		K06901 | 2.A.40.7.2-O34987 | 2.A.40.7.4-P31440 | 2.A.40.7.5-P0AF52 | 2.A.40.7.6-P31466 | 2.A.40.7.7-Q46817	genome_02	1
 gene_count		K06998	genome_03	1
 gene_count		K06998	genome_05	1
 gene_count		K06998	genome_06	1
-gene_count		K07034 | 2.A.96.1.1_P0AC98	genome_03	2
-gene_count		K07034 | 2.A.96.1.1_P0AC98	genome_05	2
-gene_count		K07034 | 2.A.96.1.1_P0AC98	genome_06	2
+gene_count		K07034 | 2.A.96.1.1-P0AC98	genome_03	2
+gene_count		K07034 | 2.A.96.1.1-P0AC98	genome_05	2
+gene_count		K07034 | 2.A.96.1.1-P0AC98	genome_06	2
 gene_count		K07089	genome_01	2
-gene_count		K07091 | 1.B.42.1.2_P0AF98 | 3.A.1.152.1_Q9HXH4 | 3.A.1.152.3_Q5SL96	genome_02	1
+gene_count		K07091 | 1.B.42.1.2-P0AF98 | 3.A.1.152.1-Q9HXH4 | 3.A.1.152.3-Q5SL96	genome_02	1
 gene_count		K07141	genome_01	2
 gene_count		K07141	genome_02	2
 gene_count		K07230 | 2.A.108.2.10 | 2.A.108.2.4 | 2.A.108.2.9	genome_01	1
@@ -1650,14 +1654,14 @@ gene_count		K07240 | 2.A.51.1	genome_01	2
 gene_count		K07240 | 2.A.51.1	genome_02	1
 gene_count		K07241 | 2.A.52.1	genome_01	1
 gene_count		K07241 | 2.A.52.1	genome_02	1
-gene_count		K07267 | 1.B.19.1.1_Q51485 | 1.B.19.1.2_A4LTL1	genome_02	2
+gene_count		K07267 | 1.B.19.1.1-Q51485 | 1.B.19.1.2-A4LTL1	genome_02	2
 gene_count		K07301 | 2.A.19.5	genome_01	1
 gene_count		K07304	genome_02	1
 gene_count		K07305	genome_01	1
 gene_count		K07305	genome_02	2
 gene_count		K07306	genome_01	1
 gene_count		K07404	genome_02	2
-gene_count		K07552 | 2.A.1.2.7_P28246	genome_01	2
+gene_count		K07552 | 2.A.1.2.7-P28246	genome_01	2
 gene_count		K07636	genome_01	1
 gene_count		K07636	genome_02	1
 gene_count		K07646	genome_01	1
@@ -1673,26 +1677,26 @@ gene_count		K07692	genome_01	1
 gene_count		K07699	genome_01	1
 gene_count		K07755	genome_01	1
 gene_count		K07755	genome_02	2
-gene_count		K07783 | 2.A.1.4.4_P09836 | 2.A.1.4.6_Q9Z7N9	genome_01	1
+gene_count		K07783 | 2.A.1.4.4-P09836 | 2.A.1.4.6-Q9Z7N9	genome_01	1
 gene_count		K07787	genome_01	1
 gene_count		K07787	genome_02	2
 gene_count		K07787 | 2.A.6.1.4	genome_01	1
 gene_count		K07787 | 2.A.6.1.4	genome_02	2
 gene_count		K07788 | 2.A.6.2	genome_02	2
 gene_count		K07789 | 2.A.6.2	genome_02	1
-gene_count		K07792 | 2.A.13.1.2_P0ABN9 | 2.A.13.1.3_Q8ZLD2 | 2.A.13.1.4_K0K2U6	genome_01	1
+gene_count		K07792 | 2.A.13.1.2-P0ABN9 | 2.A.13.1.3-Q8ZLD2 | 2.A.13.1.4-K0K2U6	genome_01	1
 gene_count		K07798	genome_01	1
 gene_count		K07798	genome_02	1
 gene_count		K08094	genome_01	2
-gene_count		K08138 | 2.A.1.1.3_P0AGF4	genome_02	1
+gene_count		K08138 | 2.A.1.1.3-P0AGF4	genome_02	1
 gene_count		K08151	genome_01	1
-gene_count		K08177 | 2.A.1.11.3_P37662	genome_01	1
-gene_count		K08222 | 2.A.1.33.1_P54487	genome_03	1
-gene_count		K08224 | 2.A.1.36.1_P43531	genome_01	1
-gene_count		K08224 | 2.A.1.36.1_P43531	genome_02	1
-gene_count		K08227 | 2.A.1.42.1_P39196	genome_01	1
-gene_count		K08369 | 2.A.1.82.4_O34691	genome_01	1
-gene_count		K08483 | 4.A.2.1.26_Q5V5X2	genome_01	2
+gene_count		K08177 | 2.A.1.11.3-P37662	genome_01	1
+gene_count		K08222 | 2.A.1.33.1-P54487	genome_03	1
+gene_count		K08224 | 2.A.1.36.1-P43531	genome_01	1
+gene_count		K08224 | 2.A.1.36.1-P43531	genome_02	1
+gene_count		K08227 | 2.A.1.42.1-P39196	genome_01	1
+gene_count		K08369 | 2.A.1.82.4-O34691	genome_01	1
+gene_count		K08483 | 4.A.2.1.26-Q5V5X2	genome_01	2
 gene_count		K08678	genome_01	1
 gene_count		K08681	genome_01	1
 gene_count		K08681	genome_02	1
@@ -1711,15 +1715,15 @@ gene_count		K09014	genome_06	1
 gene_count		K09015	genome_05	1
 gene_count		K09458	genome_01	3
 gene_count		K09458	genome_02	1
-gene_count		K09694 | 3.A.1.102.1_P50333	genome_01	1
-gene_count		K09695 | 3.A.1.102.1_P50332	genome_01	1
+gene_count		K09694 | 3.A.1.102.1-P50333	genome_01	1
+gene_count		K09695 | 3.A.1.102.1-P50332	genome_01	1
 gene_count		K09773	genome_01	1
 gene_count		K09774	genome_01	1
-gene_count		K09774 | 1.B.42.1.2_P0ADV1	genome_01	1
+gene_count		K09774 | 1.B.42.1.2-P0ADV1	genome_01	1
 gene_count		K09775	genome_01	2
-gene_count		K09808 | 3.A.1.125.1_P0ADC3 | 3.A.1.125.1_P75958	genome_02	1
-gene_count		K09810 | 3.A.1.125.1_P75957	genome_01	1
-gene_count		K09810 | 3.A.1.125.1_P75957	genome_02	1
+gene_count		K09808 | 3.A.1.125.1-P0ADC3 | 3.A.1.125.1-P75958	genome_02	1
+gene_count		K09810 | 3.A.1.125.1-P75957	genome_01	1
+gene_count		K09810 | 3.A.1.125.1-P75957	genome_02	1
 gene_count		K09811	genome_01	1
 gene_count		K09812	genome_01	1
 gene_count		K09815 | 3.A.1.15.3 | 3.A.1.15.5 | 3.A.1.15.11 | 3.A.1.15.13 | 3.A.1.15.18	genome_01	2
@@ -1728,67 +1732,67 @@ gene_count		K09817 | 3.A.1.15.3 | 3.A.1.15.5 | 3.A.1.15.11 | 3.A.1.15.13 | 3.A.1
 gene_count		K09823	genome_05	1
 gene_count		K09825	genome_01	1
 gene_count		K09936	genome_01	1
-gene_count		K09936 | 2.A.7.21.9_D3P9M1 | 2.A.7.21.5_G8WDN2 | 2.A.7.21.5_G8WDN3	genome_01	1
-gene_count		K10009 | 3.A.1.3.28_B8F897	genome_01	1
-gene_count		K10010 | 3.A.1.3.28_B8F898	genome_01	1
+gene_count		K09936 | 2.A.7.21.9-D3P9M1 | 2.A.7.21.5-G8WDN2 | 2.A.7.21.5-G8WDN3	genome_01	1
+gene_count		K10009 | 3.A.1.3.28-B8F897	genome_01	1
+gene_count		K10010 | 3.A.1.3.28-B8F898	genome_01	1
 gene_count		K10036	genome_01	2
-gene_count		K10036 | 3.A.1.3.2_P0AEQ3	genome_01	2
+gene_count		K10036 | 3.A.1.3.2-P0AEQ3	genome_01	2
 gene_count		K10037	genome_01	1
-gene_count		K10037 | 3.A.1.3.2_P0AEQ6	genome_01	1
+gene_count		K10037 | 3.A.1.3.2-P0AEQ6	genome_01	1
 gene_count		K10038	genome_01	1
-gene_count		K10038 | 3.A.1.3.2_P10346	genome_01	1
-gene_count		K10039 | 3.A.1.3.16_Q0P9X8	genome_01	1
-gene_count		K10040 | 3.A.1.3.16_A1VZQ3	genome_01	2
-gene_count		K10041 | 3.A.1.3.16_A3ZI83	genome_01	1
+gene_count		K10038 | 3.A.1.3.2-P10346	genome_01	1
+gene_count		K10039 | 3.A.1.3.16-Q0P9X8	genome_01	1
+gene_count		K10040 | 3.A.1.3.16-A1VZQ3	genome_01	2
+gene_count		K10041 | 3.A.1.3.16-A3ZI83	genome_01	1
 gene_count		K10206	genome_01	2
-gene_count		K10439 | 3.A.1.2.20_G4FGN5	genome_01	4
-gene_count		K10439 | 3.A.1.2.20_G4FGN5	genome_02	5
-gene_count		K10440 | 3.A.1.2.18_Q9WXW7 | 3.A.1.2.20_G4FGN4 | 3.A.1.2.6_P32720	genome_01	4
-gene_count		K10441 | 3.A.1.2.20_G4FGN3	genome_01	3
-gene_count		K10540 | 3.A.1.2.3_P0AEE5	genome_01	1
-gene_count		K10541 | 3.A.1.2.3_P23200	genome_01	1
-gene_count		K10542 | 3.A.1.2.3_P0AAG8	genome_01	1
-gene_count		K10543 | 3.A.1.2.24_O50503 | 3.A.1.2.26_A6LW10 | 3.A.1.2.4_P37387	genome_01	2
-gene_count		K10544 | 3.A.1.2.24_O50505 | 3.A.1.2.26_A6LW12 | 3.A.1.2.4_P0AGI4	genome_01	2
-gene_count		K10545 | 3.A.1.2.24_O50504 | 3.A.1.2.26_A6LW11 | 3.A.1.2.4_P37388	genome_01	2
-gene_count		K10546 | 3.A.1.2.22_Q8G3R1 | 3.A.1.2.5_P25548	genome_01	1
-gene_count		K10547 | 3.A.1.2.22_Q8G3Q9 | 3.A.1.2.5_O05177	genome_01	2
-gene_count		K10548 | 3.A.1.2.22_Q8G3R0 | 3.A.1.2.5_O05176	genome_01	1
-gene_count		K10559 | 3.A.1.2.9_Q7BSH5	genome_01	1
-gene_count		K10560 | 3.A.1.2.9_Q7BSH3	genome_01	1
+gene_count		K10439 | 3.A.1.2.20-G4FGN5	genome_01	4
+gene_count		K10439 | 3.A.1.2.20-G4FGN5	genome_02	5
+gene_count		K10440 | 3.A.1.2.18-Q9WXW7 | 3.A.1.2.20-G4FGN4 | 3.A.1.2.6-P32720	genome_01	4
+gene_count		K10441 | 3.A.1.2.20-G4FGN3	genome_01	3
+gene_count		K10540 | 3.A.1.2.3-P0AEE5	genome_01	1
+gene_count		K10541 | 3.A.1.2.3-P23200	genome_01	1
+gene_count		K10542 | 3.A.1.2.3-P0AAG8	genome_01	1
+gene_count		K10543 | 3.A.1.2.24-O50503 | 3.A.1.2.26-A6LW10 | 3.A.1.2.4-P37387	genome_01	2
+gene_count		K10544 | 3.A.1.2.24-O50505 | 3.A.1.2.26-A6LW12 | 3.A.1.2.4-P0AGI4	genome_01	2
+gene_count		K10545 | 3.A.1.2.24-O50504 | 3.A.1.2.26-A6LW11 | 3.A.1.2.4-P37388	genome_01	2
+gene_count		K10546 | 3.A.1.2.22-Q8G3R1 | 3.A.1.2.5-P25548	genome_01	1
+gene_count		K10547 | 3.A.1.2.22-Q8G3Q9 | 3.A.1.2.5-O05177	genome_01	2
+gene_count		K10548 | 3.A.1.2.22-Q8G3R0 | 3.A.1.2.5-O05176	genome_01	1
+gene_count		K10559 | 3.A.1.2.9-Q7BSH5	genome_01	1
+gene_count		K10560 | 3.A.1.2.9-Q7BSH3	genome_01	1
 gene_count		K10561 | 3.A.1.2.9	genome_01	1
-gene_count		K10562 | 3.A.1.2.9_Q7BSH4	genome_01	1
+gene_count		K10562 | 3.A.1.2.9-Q7BSH4	genome_01	1
 gene_count		K10563	genome_01	1
 gene_count		K10563	genome_02	2
 gene_count		K10716 | 1.A.1.1 | 1.A.1.6 | 1.A.1.13 | 1.A.1.17 | 1.A.1.24 | 1.A.1.25	genome_01	2
 gene_count		K10716 | 1.A.1.1 | 1.A.1.6 | 1.A.1.13 | 1.A.1.17 | 1.A.1.24 | 1.A.1.25	genome_02	1
 gene_count		K10773	genome_01	2
 gene_count		K10773	genome_02	1
-gene_count		K10823 | 3.A.1.5.18_O31310 | 3.A.1.5.19_Q2FZR4 | 3.A.1.5.1_P08007 | 3.A.1.5.20_P42065 | 3.A.1.5.25_Q9CIK8 | 3.A.1.5.37_B1W1L8 | 3.A.1.5.41_P77737	genome_04	2
+gene_count		K10823 | 3.A.1.5.18-O31310 | 3.A.1.5.19-Q2FZR4 | 3.A.1.5.1-P08007 | 3.A.1.5.20-P42065 | 3.A.1.5.25-Q9CIK8 | 3.A.1.5.37-B1W1L8 | 3.A.1.5.41-P77737	genome_04	2
 gene_count		K10831 | 3.A.1.17.1 | 3.A.1.17.4	genome_01	3
 gene_count		K10914	genome_02	7
 gene_count		K11065	genome_01	1
-gene_count		K11085 | 3.A.1.106.1_P60752	genome_01	2
-gene_count		K11085 | 3.A.1.106.1_P60752	genome_02	1
-gene_count		K11103 | 2.A.23.1.10_Q848I3 | 2.A.23.1.3_Q01857 | 2.A.23.1.6_P96603 | 2.A.23.1.9_Q1J1H5	genome_01	1
-gene_count		K11103 | 2.A.23.1.10_Q848I3 | 2.A.23.1.3_Q01857 | 2.A.23.1.6_P96603 | 2.A.23.1.9_Q1J1H5	genome_02	1
+gene_count		K11085 | 3.A.1.106.1-P60752	genome_01	2
+gene_count		K11085 | 3.A.1.106.1-P60752	genome_02	1
+gene_count		K11103 | 2.A.23.1.10-Q848I3 | 2.A.23.1.3-Q01857 | 2.A.23.1.6-P96603 | 2.A.23.1.9-Q1J1H5	genome_01	1
+gene_count		K11103 | 2.A.23.1.10-Q848I3 | 2.A.23.1.3-Q01857 | 2.A.23.1.6-P96603 | 2.A.23.1.9-Q1J1H5	genome_02	1
 gene_count		K11175	genome_01	1
 gene_count		K11175	genome_02	1
 gene_count		K11180	genome_02	1
 gene_count		K11180 | dsrA	genome_02	1
 gene_count		K11181 | dsrB	genome_02	1
 gene_count		K11202 | 4.A.2.1	genome_01	1
-gene_count		K11203 | 4.A.2.1.25_P32154	genome_01	1
-gene_count		K11249 | 2.A.76.1.4_P38101	genome_01	1
+gene_count		K11203 | 4.A.2.1.25-P32154	genome_01	1
+gene_count		K11249 | 2.A.76.1.4-P38101	genome_01	1
 gene_count		K11381	genome_02	1
 gene_count		K11532	genome_03	1
 gene_count		K11532	genome_05	1
 gene_count		K11532	genome_06	1
-gene_count		K11535 | 2.A.41.1.1_P0AFF2 | 2.A.41.1.2_P39141	genome_01	1
-gene_count		K11616 | 2.A.24.2.3_O05256	genome_01	1
+gene_count		K11535 | 2.A.41.1.1-P0AFF2 | 2.A.41.1.2-P39141	genome_01	1
+gene_count		K11616 | 2.A.24.2.3-O05256	genome_01	1
 gene_count		K11717	genome_01	1
-gene_count		K11720 | 1.B.42.1.2_P0ADC6 | 3.A.1.152.1_Q9HXH5	genome_01	1
-gene_count		K11720 | 1.B.42.1.2_P0ADC6 | 3.A.1.152.1_Q9HXH5	genome_02	1
+gene_count		K11720 | 1.B.42.1.2-P0ADC6 | 3.A.1.152.1-Q9HXH5	genome_01	1
+gene_count		K11720 | 1.B.42.1.2-P0ADC6 | 3.A.1.152.1-Q9HXH5	genome_02	1
 gene_count		K11752	genome_01	1
 gene_count		K11752	genome_02	1
 gene_count		K11753	genome_01	1
@@ -1804,7 +1808,7 @@ gene_count		K11785	genome_02	1
 gene_count		K11931	genome_01	2
 gene_count		K12340	genome_01	2
 gene_count		K12340	genome_02	6
-gene_count		K12942 | 2.A.68.1.1_P46133 | 2.A.68.1.3_D9QJW1 | 2.A.68.1.4_Q0VR69	genome_01	1
+gene_count		K12942 | 2.A.68.1.1-P46133 | 2.A.68.1.3-D9QJW1 | 2.A.68.1.4-Q0VR69	genome_01	1
 gene_count		K12957	genome_02	1
 gene_count		K13038	genome_01	1
 gene_count		K13542	genome_01	1
@@ -1817,9 +1821,9 @@ gene_count		K13810	genome_03	2
 gene_count		K13810	genome_05	2
 gene_count		K13810	genome_06	2
 gene_count		K13832	genome_02	2
-gene_count		K13888 | 3.A.1.122.1_P75830	genome_03	1
-gene_count		K13888 | 3.A.1.122.1_P75830	genome_05	1
-gene_count		K13888 | 3.A.1.122.1_P75830	genome_06	1
+gene_count		K13888 | 3.A.1.122.1-P75830	genome_03	1
+gene_count		K13888 | 3.A.1.122.1-P75830	genome_05	1
+gene_count		K13888 | 3.A.1.122.1-P75830	genome_06	1
 gene_count		K13919	genome_01	1
 gene_count		K13920	genome_01	1
 gene_count		K13922	genome_01	1
@@ -1834,9 +1838,9 @@ gene_count		K14155	genome_01	4
 gene_count		K14170	genome_03	1
 gene_count		K14170	genome_05	1
 gene_count		K14170	genome_06	1
-gene_count		K14393 | 2.A.21.7.2_P32705 | 2.A.21.7.3_Q8NS49 | 2.A.21.7.4_D5AU53 | 2.A.21.7.5_D5APM1	genome_03	1
-gene_count		K14393 | 2.A.21.7.2_P32705 | 2.A.21.7.3_Q8NS49 | 2.A.21.7.4_D5AU53 | 2.A.21.7.5_D5APM1	genome_05	1
-gene_count		K14393 | 2.A.21.7.2_P32705 | 2.A.21.7.3_Q8NS49 | 2.A.21.7.4_D5AU53 | 2.A.21.7.5_D5APM1	genome_06	2
+gene_count		K14393 | 2.A.21.7.2-P32705 | 2.A.21.7.3-Q8NS49 | 2.A.21.7.4-D5AU53 | 2.A.21.7.5-D5APM1	genome_03	1
+gene_count		K14393 | 2.A.21.7.2-P32705 | 2.A.21.7.3-Q8NS49 | 2.A.21.7.4-D5AU53 | 2.A.21.7.5-D5APM1	genome_05	1
+gene_count		K14393 | 2.A.21.7.2-P32705 | 2.A.21.7.3-Q8NS49 | 2.A.21.7.4-D5AU53 | 2.A.21.7.5-D5APM1	genome_06	2
 gene_count		K14652	genome_01	1
 gene_count		K14652	genome_02	2
 gene_count		K14982	genome_01	2
@@ -1855,12 +1859,12 @@ gene_count		K15554 | 3.A.1.17.2	genome_01	2
 gene_count		K15555	genome_01	2
 gene_count		K15555 | 3.A.1.17.2	genome_01	2
 gene_count		K15580	genome_01	1
-gene_count		K15580 | 3.A.1.5.18_O31315 | 3.A.1.5.18_O50927 | 3.A.1.5.18_O51307 | 3.A.1.5.18_O51308 | 3.A.1.5.18_O54584 | 3.A.1.5.19_Q2FZR3 | 3.A.1.5.1_P06202 | 3.A.1.5.1_P77348 | 3.A.1.5.25_Q64K09 | 3.A.1.5.25_Q9CIL2 | 3.A.1.5.37_B1W1M2 | 3.A.1.5.41_P23843 | 3.A.1.5.41_P77348 | 3.A.1.5.41_Q46863	genome_01	1
+gene_count		K15580 | 3.A.1.5.18-O31315 | 3.A.1.5.18-O50927 | 3.A.1.5.18-O51307 | 3.A.1.5.18-O51308 | 3.A.1.5.18-O54584 | 3.A.1.5.19-Q2FZR3 | 3.A.1.5.1-P06202 | 3.A.1.5.1-P77348 | 3.A.1.5.25-Q64K09 | 3.A.1.5.25-Q9CIL2 | 3.A.1.5.37-B1W1M2 | 3.A.1.5.41-P23843 | 3.A.1.5.41-P77348 | 3.A.1.5.41-Q46863	genome_01	1
 gene_count		K15581	genome_04	1
-gene_count		K15581 | 3.A.1.5.18_O31307 | 3.A.1.5.19_Q2FZR7 | 3.A.1.5.1_P08005 | 3.A.1.5.25_Q9CIL1 | 3.A.1.5.37_B1W1M1 | 3.A.1.5.41_P0AFH2	genome_04	1
+gene_count		K15581 | 3.A.1.5.18-O31307 | 3.A.1.5.19-Q2FZR7 | 3.A.1.5.1-P08005 | 3.A.1.5.25-Q9CIL1 | 3.A.1.5.37-B1W1M1 | 3.A.1.5.41-P0AFH2	genome_04	1
 gene_count		K15582	genome_04	1
-gene_count		K15582 | 3.A.1.5.18_O51310 | 3.A.1.5.19_Q2FZR6 | 3.A.1.5.1_P08006 | 3.A.1.5.25_Q9CIL0 | 3.A.1.5.37_B1W1M0 | 3.A.1.5.41_P0AFH6	genome_04	1
-gene_count		K15583 | 3.A.1.5.18_O31309 | 3.A.1.5.19_Q2FZR5 | 3.A.1.5.1_P04285 | 3.A.1.5.20_P42064 | 3.A.1.5.25_Q9CIK9 | 3.A.1.5.37_B1W1L9 | 3.A.1.5.41_P76027	genome_04	1
+gene_count		K15582 | 3.A.1.5.18-O51310 | 3.A.1.5.19-Q2FZR6 | 3.A.1.5.1-P08006 | 3.A.1.5.25-Q9CIL0 | 3.A.1.5.37-B1W1M0 | 3.A.1.5.41-P0AFH6	genome_04	1
+gene_count		K15583 | 3.A.1.5.18-O31309 | 3.A.1.5.19-Q2FZR5 | 3.A.1.5.1-P04285 | 3.A.1.5.20-P42064 | 3.A.1.5.25-Q9CIK9 | 3.A.1.5.37-B1W1L9 | 3.A.1.5.41-P76027	genome_04	1
 gene_count		K15633	genome_02	1
 gene_count		K15725	genome_01	1
 gene_count		K15725	genome_02	1
@@ -1873,35 +1877,35 @@ gene_count		K15727	genome_05	1
 gene_count		K15727	genome_06	1
 gene_count		K15778	genome_01	1
 gene_count		K16011	genome_01	1
-gene_count		K16012 | 3.A.1.129.1_P23886	genome_01	1
-gene_count		K16013 | 3.A.1.129.1_P29018	genome_01	2
+gene_count		K16012 | 3.A.1.129.1-P23886	genome_01	1
+gene_count		K16013 | 3.A.1.129.1-P29018	genome_01	2
 gene_count		K16089	genome_03	1
 gene_count		K16089	genome_04	1
 gene_count		K16089	genome_05	1
 gene_count		K16089	genome_06	1
-gene_count		K16089 | 1.B.14.1.3_O54507 | 1.B.14.1.4_P17315	genome_03	1
-gene_count		K16089 | 1.B.14.1.3_O54507 | 1.B.14.1.4_P17315	genome_04	1
-gene_count		K16089 | 1.B.14.1.3_O54507 | 1.B.14.1.4_P17315	genome_05	1
-gene_count		K16089 | 1.B.14.1.3_O54507 | 1.B.14.1.4_P17315	genome_06	1
-gene_count		K16092 | 1.B.14.3.1_P06129	genome_01	1
-gene_count		K16092 | 1.B.14.3.1_P06129	genome_02	2
+gene_count		K16089 | 1.B.14.1.3-O54507 | 1.B.14.1.4-P17315	genome_03	1
+gene_count		K16089 | 1.B.14.1.3-O54507 | 1.B.14.1.4-P17315	genome_04	1
+gene_count		K16089 | 1.B.14.1.3-O54507 | 1.B.14.1.4-P17315	genome_05	1
+gene_count		K16089 | 1.B.14.1.3-O54507 | 1.B.14.1.4-P17315	genome_06	1
+gene_count		K16092 | 1.B.14.3.1-P06129	genome_01	1
+gene_count		K16092 | 1.B.14.3.1-P06129	genome_02	2
 gene_count		K16168	genome_01	1
 gene_count		K16179	genome_01	1
-gene_count		K16211 | 2.A.2.6.2_Q9A612 | 2.A.2.6.3_Q8EEC4	genome_02	1
-gene_count		K16235 | 2.A.3.1.11_P39137	genome_01	1
-gene_count		K16263 | 2.A.3.13.1_P39277	genome_01	1
+gene_count		K16211 | 2.A.2.6.2-Q9A612 | 2.A.2.6.3-Q8EEC4	genome_02	1
+gene_count		K16235 | 2.A.3.1.11-P39137	genome_01	1
+gene_count		K16263 | 2.A.3.13.1-P39277	genome_01	1
 gene_count		K16264	genome_02	1
 gene_count		K16264 | 2.A.4.1	genome_02	1
 gene_count		K16267 | 2.A.5.4.11	genome_03	1
 gene_count		K16267 | 2.A.5.4.11	genome_05	1
 gene_count		K16267 | 2.A.5.4.11	genome_06	1
 gene_count		K16651	genome_01	1
-gene_count		K16785 | 3.A.1.29.1_Q74I61 | 3.A.1.25.5_Q9X2I1 | 3.A.1.25.6_Q5M245 | 3.A.1.26.10_I7BV49 | 3.A.1.32.1_Q9KXJ7 | 3.A.1.32.2_Q2NFA7 | 3.A.1.32.3_A9WJX6 | 3.A.1.33.1_Q8R9L9	genome_04	2
-gene_count		K16786 | 3.A.1.25.5_Q9X1Z1 | 3.A.1.25.6_Q5M243 | 3.A.1.26.10_Q839D5	genome_04	2
+gene_count		K16785 | 3.A.1.29.1-Q74I61 | 3.A.1.25.5-Q9X2I1 | 3.A.1.25.6-Q5M245 | 3.A.1.26.10-I7BV49 | 3.A.1.32.1-Q9KXJ7 | 3.A.1.32.2-Q2NFA7 | 3.A.1.32.3-A9WJX6 | 3.A.1.33.1-Q8R9L9	genome_04	2
+gene_count		K16786 | 3.A.1.25.5-Q9X1Z1 | 3.A.1.25.6-Q5M243 | 3.A.1.26.10-Q839D5	genome_04	2
 gene_count		K16787	genome_04	2
 gene_count		K16849	genome_04	1
-gene_count		K17465 | 4.A.6.1.17_D0ZLR6	genome_01	1
-gene_count		K17466 | 4.A.6.1.17_D0ZLR5	genome_01	1
+gene_count		K17465 | 4.A.6.1.17-D0ZLR6	genome_01	1
+gene_count		K17466 | 4.A.6.1.17-D0ZLR5	genome_01	1
 gene_count		K17686	genome_01	1
 gene_count		K17686	genome_02	1
 gene_count		K17723	genome_01	1
@@ -1912,7 +1916,7 @@ gene_count		K18023	genome_02	2
 gene_count		K18101	genome_02	1
 gene_count		K18118	genome_01	3
 gene_count		K18139	genome_02	1
-gene_count		K18139 | 2.A.6.2.5_Q51006 | 2.A.6.2.9_Q9WWZ8 | 2.A.6.2.23_Q6VV67	genome_02	1
+gene_count		K18139 | 2.A.6.2.5-Q51006 | 2.A.6.2.9-Q9WWZ8 | 2.A.6.2.23-Q6VV67	genome_02	1
 gene_count		K18285	genome_01	3
 gene_count		K18285	genome_02	1
 gene_count		K18286	genome_02	1
@@ -2249,11 +2253,6 @@ gene_count		Val (TAC)	genome_05	1
 gene_count		Val (TAC)	genome_06	1
 gene_count		arsC|K00537	genome_01	2
 gene_count		arsC|K03741	genome_02	1
-gene_count		k00018	genome_01	1
-gene_count		k00830	genome_03	1
-gene_count		k00830	genome_05	1
-gene_count		k00830	genome_06	1
-gene_count		k08094	genome_01	2
 presence	traits	aerobic	genome_02	True
 presence	traits	dissimilatory-nitrogen-reduction	genome_02	True
 presence	traits	microaerophillic	genome_02	True
