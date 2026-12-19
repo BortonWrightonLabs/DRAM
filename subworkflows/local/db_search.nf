@@ -24,7 +24,8 @@ include { RUNDBCAN_CAZYMEANNOTATION                     } from '../../modules/nf
 include {checkDBVersion                                 } from '../../subworkflows/local/utils_pipeline_setup.nf'
 include { resourceClass } from './utils_resource_classes.nf'
 include { HOOKS as AFTER_SEARCH; hooksAt; checkScriptEntry } from './hooks.nf'
-include { CUSTOM_SEARCH; CHECK_CUSTOM_SEARCH } from '../../modules/local/annotate/custom_search.nf'
+include { CUSTOM_SEARCH } from '../../modules/local/annotate/custom_search.nf'
+include { CHECK_HOOK as CHECK_CUSTOM_SEARCH } from '../../modules/local/hooks/hook.nf'
 include { bucketSearchBatches; batchMaxBytes } from './utils_batches.nf'
 
 // The MMseqs2 databases, by the name users type in --anno_dbs and the *_dbs
@@ -292,8 +293,8 @@ workflow DB_SEARCH {
         CUSTOM_SEARCH(buckets.small.mix(buckets.medium, buckets.large)
             .map { _class, names, proteins, _locs -> tuple(names, proteins) }
             .combine(rows))
-        CHECK_CUSTOM_SEARCH(CUSTOM_SEARCH.out.out)
-        formattedOutputChannels = formattedOutputChannels.mix(CHECK_CUSTOM_SEARCH.out.hits
+        CHECK_CUSTOM_SEARCH('custom_search', CUSTOM_SEARCH.out.out)
+        formattedOutputChannels = formattedOutputChannels.mix(CHECK_CUSTOM_SEARCH.out.files
             .flatMap { name, files -> (files instanceof List ? files : [files]).collect { tuple(null, name, it) } })
     }
 

@@ -30,21 +30,16 @@ process HOOK {
     script:
     def extra = files instanceof List ? files.join(' ') : files
     """
-    if [ "\$(head -c 2 ${script})" != '#!' ]; then
-        echo "Hook ${hook.name}: ${script.name} must start with a #! line (e.g. #!/usr/bin/env python3), so DRAM can run it." >&2
-        exit 1
-    fi
-    cp ${script} run_hook && chmod +x run_hook
     ${linkIn(in_name)}
-    mkdir OUT
-    ./run_hook IN OUT ${extra} ${hook.args ?: ''}
+    run_user_script.sh "Hook ${hook.name}" ${script} IN OUT ${extra} ${hook.args ?: ''}
     """
 }
 
-// Checks a Hook's output against its Hook Point's contract and merges its extra_annotations.tsv.
-// Runs in DRAM's environment, since the Hook's own container may have no Python.
+// Checks a user script's output against its contract (bin/check_hook.py: hook_point is a Hook
+// Point, custom_search or gene_caller) and merges a Hook's extra_annotations.tsv. Runs in DRAM's
+// environment, since the script's own container may have no Python.
 process CHECK_HOOK {
-    tag { "${hook_point}: ${name}${group ? " (${group})" : ''}" }
+    tag { "${hook_point}: ${name}${group && group != name ? " (${group})" : ''}" }
     label 'process_single'
 
     conda "${moduleDir}/../refine/environment.yml"
@@ -54,8 +49,7 @@ process CHECK_HOOK {
 
     input:
     val(hook_point)
-    val(name)
-    tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*'), path(out, stageAs: 'OUT')
+    tuple val(name), val(group), val(in_name), path(inputs, stageAs: 'staged/*'), path(out, stageAs: 'OUT')
 
     output:
     tuple val(group), path('checked/*'), emit: files

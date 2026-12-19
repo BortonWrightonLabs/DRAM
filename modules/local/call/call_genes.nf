@@ -1,10 +1,3 @@
-// DRAM's gene-calling image; a custom Gene Caller runs in it too unless it names its own.
-def callGenesImage() {
-    workflow.containerEngine in ['singularity', 'apptainer'] ?
-        'oras://community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:0f98b311869017fd' :
-        'community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:3a397b03baa0f6fb'
-}
-
 process CALL_GENES {
     label 'process_call_genes'
     label 'process_array'
@@ -12,7 +5,9 @@ process CALL_GENES {
     tag { sample_names.join(',') }
 
     conda "${moduleDir}/call_genes_environment.yml"
-    container "${callGenesImage()}"
+    container "${ workflow.containerEngine in ['singularity', 'apptainer'] ?
+        'oras://community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:0f98b311869017fd' :
+        'community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:3a397b03baa0f6fb' }"
 
     input:
     tuple val(resource_class), val(sample_names),
@@ -85,7 +80,10 @@ process CUSTOM_GENE_CALLER {
     label 'process_call_genes'
 
     conda { caller.conda ?: "${moduleDir}/call_genes_environment.yml" }
-    container { caller.container ?: callGenesImage() }
+    // Without its own, DRAM's gene-calling image, as CALL_GENES's
+    container { caller.container ?: (workflow.containerEngine in ['singularity', 'apptainer'] ?
+        'oras://community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:0f98b311869017fd' :
+        'community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:3a397b03baa0f6fb') }
 
     input:
     tuple val(sample_names), path(fastas, stageAs: 'staged/*', arity: '1..*')
@@ -94,20 +92,15 @@ process CUSTOM_GENE_CALLER {
     path(files, stageAs: 'caller_files/*')
 
     output:
-    // CHECK_HOOK's input: the group, no single in_name, IN, OUT
-    tuple val(sample_names), val(''), path('IN/*'), path('OUT'), emit: out
+    // CHECK_HOOK's input: the name, the group, no single in_name, IN, OUT
+    tuple val(caller.name), val(sample_names), val(''), path('IN/*'), path('OUT'), emit: out
 
     script:
     def extra = files instanceof List ? files.join(' ') : files
     def link_in = sample_names.collect { "ln -s ../staged/${it}_${params.min_contig_len}.fa IN/${it}.fa" }.join('\n')
     """
-    if [ "\$(head -c 2 ${script})" != '#!' ]; then
-        echo "Gene Caller ${caller.name}: ${script.name} must start with a #! line (e.g. #!/usr/bin/env python3), so DRAM can run it." >&2
-        exit 1
-    fi
-    cp ${script} run_caller && chmod +x run_caller
-    mkdir IN OUT
+    mkdir IN
     ${link_in}
-    DRAM_CPUS=${task.cpus} ./run_caller IN OUT ${extra} ${caller.args ?: ''}
+    DRAM_CPUS=${task.cpus} run_user_script.sh "Gene Caller ${caller.name}" ${script} IN OUT ${extra} ${caller.args ?: ''}
     """
 }

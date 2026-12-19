@@ -87,7 +87,7 @@ workflow CALL {
     if (params.gene_caller == 'custom') {
         def caller = customGeneCaller()
         CUSTOM_GENE_CALLER(ch_filtered_batches, caller, file(caller.script), (caller.files ?: []).collect { file(it) })
-        CHECK_GENE_CALLER('gene_caller', caller.name, CUSTOM_GENE_CALLER.out.out)
+        CHECK_GENE_CALLER('gene_caller', CUSTOM_GENE_CALLER.out.out)
         def checked = CHECK_GENE_CALLER.out.files
         ch_called_genes = checked.flatMap { names, files -> unpackBatchOutputs(names, files, '_called_genes.fna') }
         ch_called_proteins = checked.flatMap { names, files -> unpackBatchOutputs(names, files, '_called_genes.faa') }

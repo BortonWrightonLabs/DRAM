@@ -9,13 +9,13 @@ nextflow_pipeline {
     // projectDir is only known inside params, so it is passed in
     def caller = { dir, String args -> [script: "${dir}/tests/custom_gene_caller/pyrodigal_caller.py", args: args] }
 
-    test("A custom Gene Caller's genes reach raw-annotations.tsv") {
+    test("A custom Gene Caller's genes, and its extra_annotations.tsv, reach raw-annotations.tsv") {
 
         when {
             params {
                 outdir = "$outputDir"
                 gene_caller = "custom"
-                custom_gene_caller = caller(projectDir, "")
+                custom_gene_caller = caller(projectDir, "--extra caller_note")
                 anno_dbs = "kofam"
                 summarize = false
             }
@@ -33,8 +33,15 @@ nextflow_pipeline {
                 faa.readLines().findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
             }
             def rows = path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
-            assert rows && called.containsAll(rows*.query_id)
-            assert rows.find { it.query_id == "OWC_0000_k121_3157_1" }.start_position == 2
+            def first = rows.find { it.query_id == "OWC_0000_k121_3157_1" }
+            assert first.start_position == 2
+            // extra_annotations.tsv: a column for each genome's first gene, and a tRNA the .faa lacks
+            def notes = rows.findAll { it.caller_note }.collectEntries { [(it.query_id): it.caller_note] }
+            assert notes == ["OWC_0000_k121_3157_1": "first gene", "OWC_0000_trna_1": "tRNA",
+                             "OWC_0001_k121_1650290_1": "first gene", "OWC_0001_trna_1": "tRNA"]
+            assert called.containsAll(rows*.query_id - ["OWC_0000_trna_1", "OWC_0001_trna_1"])
+            // Searches' columns are kept for the caller's genes
+            assert rows.find { it.query_id == "OWC_0000_k121_3157_2" }.kofam_id == "K14127"
         }
     }
 
@@ -55,29 +62,6 @@ nextflow_pipeline {
             def log = path("${metaDir}/nextflow.log").text
             assert log.contains("Gene Caller custom broke its contract")
             assert log.contains(".fna has no record for genes")
-        }
-    }
-
-    test("A custom Gene Caller's extra_annotations.tsv is merged into raw-annotations.tsv") {
-
-        when {
-            params {
-                outdir = "$outputDir"
-                gene_caller = "custom"
-                custom_gene_caller = caller(projectDir, "--extra caller_note")
-                anno_dbs = "kofam"
-                summarize = false
-            }
-        }
-
-        then {
-            assert workflow.success
-            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
-            def notes = rows.findAll { it.caller_note }.collectEntries { [(it.query_id): it.caller_note] }
-            assert notes == ["OWC_0000_k121_3157_1": "first gene", "OWC_0000_trna_1": "tRNA",
-                             "OWC_0001_k121_1650290_1": "first gene", "OWC_0001_trna_1": "tRNA"]
-            // Searches' columns are kept for the caller's genes
-            assert rows.find { it.query_id == "OWC_0000_k121_3157_2" }.kofam_id == "K14127"
         }
     }
 
