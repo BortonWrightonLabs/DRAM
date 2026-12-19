@@ -121,7 +121,7 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert path("${metaDir}/nextflow.log").text.contains("--fasta_column contig: the annotations have no contig column")
+            assert path("${metaDir}/nextflow.log").text.contains("Invalid value for '--fasta_column': the annotations have no contig column")
         }
     }
 
