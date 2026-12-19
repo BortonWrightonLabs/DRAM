@@ -440,6 +440,52 @@ process {
 
 `ext.args` on `HMM_SEARCH` adds other options to its `hmm_search.py` command.
 
+## Hooks
+
+A Hook is your own script that DRAM runs at a Hook Point: it gets the files DRAM has there, gives them back changed or extended, and DRAM carries on with them. The Hook Point is `after_combine`: the annotations, just before Refine, with `--annotate` or `--annotations`.
+
+Set Hooks in a config file, as a map of Hook Point to a list of Hooks:
+
+```groovy
+params.hooks = [
+    after_combine: [
+        [name: 'amg_flags', script: '/path/to/amg_flags.py',
+         files: ['/path/to/affi-contigs.tab'], args: '--min-score 2'],
+        [name: 'lab_flags', script: '/path/to/lab_flags.R', container: 'rocker/tidyverse:4.4'],
+    ],
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Lowercase letters, digits and `_`; names the task and its errors |
+| `script` | The script; it must start with a `#!` line |
+| `files` | Optional: other files the script needs |
+| `args` | Optional: options for the script, as one string |
+| `container` or `conda` | Optional: where the script's software comes from |
+
+DRAM runs a Hook as `script IN OUT [files...] [args]`. `IN` is a folder holding `raw-annotations.tsv`; the script writes its version to the empty folder `OUT`, under the same name. Hooks at one Hook Point run in the order listed, each getting the last one's output, so Hooks from different sources stack; DRAM runs at most 5 at one Hook Point. For more, combine some into one script whose container has all their dependencies.
+
+DRAM checks each Hook's output before using it, and stops the run, naming the Hook, if the output breaks these rules:
+
+- A Hook may add columns, change values and drop rows.
+- It may not drop `query_id` or `input_fasta`, change a gene's `input_fasta`, or add genes DRAM doesn't have.
+- To add genes, or columns for some genes, write them to `OUT/extra_annotations.tsv` too: `query_id`, `input_fasta` and the new columns. DRAM merges it into `raw-annotations.tsv` by gene.
+
+Without `container` or `conda`, a Hook runs in an environment that has Python 3 with `pandas`, `polars` and `click`; DRAM promises nothing else in it. A Hook needs no Python if it names its own container.
+
+Each Hook and each check is a small task of its own, so editing a Hook reruns only the Hook. To keep them off your cluster's queue, run them where Nextflow runs:
+
+```groovy
+process {
+    withName: 'HOOK|CHECK_HOOK' {
+        executor = 'local'
+    }
+}
+```
+
+The published `ANNOTATE/raw-annotations.tsv` is the last Hook's checked output. The Hooks in [tests/hooks](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/hooks) are working examples, run by the tests.
+
 ## Important Core Nextflow Options
 
 Nextflow provides many command-line options to control how the pipeline is run. Below are some of the most important ones for DRAM2 users. You will also notice that all Nextflow options can be seen by running:

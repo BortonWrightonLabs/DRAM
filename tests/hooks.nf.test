@@ -1,0 +1,118 @@
+nextflow_pipeline {
+
+    name "Hooks at after_combine"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // The synthetic annotations, without annotating, so only the Hooks and Refine run.
+    // Its gene synthetic_01_scaffold_0001_1 is the one D00001 (CAMPER) hit in synthetic_01.
+
+    test("Hooks run in order, with their files and args, and Refine reads their output") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = false
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                summarize = true
+                hooks = [after_combine: [
+                    [name: "add_column", script: "${projectDir}/tests/hooks/add_column.py",
+                     files: ["${projectDir}/tests/hooks/label.txt"]],
+                    [name: "drop_genes", script: "${projectDir}/tests/hooks/drop_genes.py",
+                     args: "--drop synthetic_01_scaffold_0001_1"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            assert annotations.columns["hook_label"].every { it == "from_file" }
+            assert annotations.columns["hook_trail"].every { it == "add_column,drop_genes" }
+            assert !annotations.columns["query_id"].contains("synthetic_01_scaffold_0001_1")
+            def d00001 = path("${params.outdir}/SUMMARIZE/topic_summary.tsv").csv(sep: "\t").rows
+                .find { it.gene_id == "D00001" }
+            assert d00001.synthetic_01 as int == 0  // 1 without the Hook (tests/data/synthetic/README.md)
+        }
+    }
+
+    test("A Hook's extra_annotations.tsv adds genes and columns") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = false
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                summarize = false
+                hooks = [after_combine: [
+                    [name: "extra", script: "${projectDir}/tests/hooks/extra_annotations.sh"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            assert rows.find { it.query_id == "synthetic_01_scaffold_0001_1" }.extra_note == "known gene"
+            def added = rows.find { it.query_id == "synthetic_01_extra_1" }
+            assert added.input_fasta == "synthetic_01" && added.extra_note == "new gene"
+        }
+    }
+
+    test("A Hook that drops query_id stops the run, naming the Hook") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = false
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                summarize = false
+                hooks = [after_combine: [
+                    [name: "no_keys", script: "${projectDir}/tests/hooks/drop_query_id.py"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("Hook no_keys (after_combine) broke its contract")
+        }
+    }
+
+    test("More Hooks at a Hook Point than its slots stops the run before it starts") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = false
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                summarize = false
+                hooks = [after_combine: (1..6).collect {
+                    [name: "h${it}", script: "${projectDir}/tests/hooks/add_column.py"]
+                }]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("DRAM runs at most 5 at one Hook Point")
+        }
+    }
+}

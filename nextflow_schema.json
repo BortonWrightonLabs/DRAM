@@ -244,6 +244,10 @@
                     "exists": true,
                     "description": "Path to old annotations to add to the current run."
                 },
+                "hooks": {
+                    "type": "object",
+                    "description": "Your own scripts that change DRAM's files at a Hook Point, run in order, set in a config file as a map of Hook Point to a list of Hooks. See the usage docs, Hooks."
+                },
                 "bit_score_threshold": {
                     "type": "number",
                     "description": "Minimum BitScore of search to retain hits')",

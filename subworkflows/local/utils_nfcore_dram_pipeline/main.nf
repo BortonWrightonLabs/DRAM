@@ -11,6 +11,7 @@
 include { UTILS_NFSCHEMA_PLUGIN     } from '../../nf-core/utils_nfschema_plugin'
 include { getDBFlag                 } from '../../local/utils_pipeline_setup.nf'
 include { checkSearchDbOptions      } from '../../local/db_search.nf'
+include { checkHooks                } from '../../local/hooks.nf'
 include { paramsSummaryMap          } from 'plugin/nf-schema'
 include { samplesheetToList         } from 'plugin/nf-schema'
 include { paramsHelp                } from 'plugin/nf-schema'
@@ -116,6 +117,7 @@ workflow PIPELINE_INITIALISATION {
     // }
 
     checkSearchDbOptions()
+    checkHooks()
 
     if (use_pfam) {
         error("PFAM database is currently disabled in this pipeline due to a bug in the DRAM2 implementation with the PFAM database. It will be re-enabled in a future release.")
