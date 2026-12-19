@@ -187,7 +187,7 @@ Resource labels group tasks under the policies in `conf/base.config`. Override t
 
 | Label | Processes affected |
 | --- | --- |
-| `process_call_genes` | Prodigal gene calling |
+| `process_call_genes` | Gene calling |
 | `process_trna_scan` | tRNAscan-SE |
 | `process_rrna_scan` | Barrnap |
 | `process_quast` | QUAST |
@@ -283,6 +283,7 @@ This checks config loading but does not validate every selector against running 
 | `withName: RRNA_SCAN` | barrnap | Has a default in `conf/modules.config` |
 | `withName: TRNA_SCAN` | tRNAscan-SE | Has a default in `conf/modules.config` |
 | `withName: QUAST` | `quast.py` | |
+| `withName: CALL_GENES` | The `--gene_caller` | |
 
 A closure narrows a search's options to one database, as in [Per-database cut-offs](#per-database-cut-offs). For example, a run of archaeal genomes, with MMseqs2 asked for more hits per gene for UniRef:
 
@@ -304,7 +305,7 @@ A tool stops the run when it rejects an option, with its own message in the erro
 
 ## Gene-calling and RNA batching
 
-`--call_batch_size` runs Prodigal sequentially for up to that many input FASTAs in one CALL_GENES task. `--rna_batch_size` similarly groups FASTAs per task, but tRNAscan-SE and Barrnap still run in separate tasks. Set either to `1` for one task per input, which streams inputs as they become ready.
+`--call_batch_size` runs the Gene Caller sequentially for up to that many input FASTAs in one CALL_GENES task. `--rna_batch_size` similarly groups FASTAs per task, but tRNAscan-SE and Barrnap still run in separate tasks. Set either to `1` for one task per input, which streams inputs as they become ready.
 
 `--call_batch_max_size` and `--rna_batch_max_size` set the largest individual FASTA allowed to join the corresponding batch. An input above its limit runs alone. Inputs at or below the limit may be grouped up to the configured batch size even when their combined size exceeds the limit. A batch's resource class is the class of its largest member.
 
@@ -521,7 +522,13 @@ Prefix assembly or protein FASTA headers with the sample filename to make identi
 
 `--call`
 
-Call genes with Prodigal without requiring annotation. Gene calling is also enabled automatically when `--annotate` is combined with `--input_fasta`.
+Call genes without requiring annotation. Gene calling is also enabled automatically when `--annotate` is combined with `--input_fasta`.
+
+`--gene_caller` picks the Gene Caller; one runs for the whole run, and `--prodigal_mode` and `--prodigal_trans_table` apply to each:
+
+- `prodigal`: Prodigal itself.
+- `pyrodigal`: a reimplementation of Prodigal. On a 10 Mb Bradyrhizobium genome it called the same genes as Prodigal 2.5 times faster, in both modes. Raise the CPUs of `process_call_genes` and it uses them, one contig per thread.
+- `pyrodigal_gv`: pyrodigal plus gene models for giant viruses and phages that use alternative genetic codes. On that Bradyrhizobium genome it too called the same genes as Prodigal, so it suits runs that mix viral and bacterial contigs.
 
 `--annotate`
 
