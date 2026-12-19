@@ -271,6 +271,37 @@ nextflow -c cluster.config,databases.config,resources.config config /path/to/DRA
 
 This checks config loading but does not validate every selector against running tasks or apply a run's `-params-file`. Check actual CPU/memory/time requests in the execution trace and the task's `work/.../.command.run` submission script after a small run.
 
+## Tool options
+
+`ext.args` in your own config passes options to the tool a process runs. Where `conf/modules.config` sets `ext.args` for a process, yours replaces it, so repeat any of those flags you want to keep.
+
+| Selector | Tool | Notes |
+| --- | --- | --- |
+| `withName: MMSEQS_SEARCH` | `mmseqs search` | Non-Pfam databases; see [sensitivity rounds](#optional-mmseqs2-sensitivity-rounds) for `-s` |
+| `withName: MMSEQS_SEARCH_GPU` | `mmseqs search --gpu 1` | Every database |
+| `withName: HMM_SEARCH` | `hmm_search.py` | DRAM's HMMER wrapper; see [stricter HMMER filters](#optional-stricter-hmmer-filters) |
+| `withName: RRNA_SCAN` | barrnap | Has a default in `conf/modules.config` |
+| `withName: TRNA_SCAN` | tRNAscan-SE | Has a default in `conf/modules.config` |
+| `withName: QUAST` | `quast.py` | |
+
+A closure narrows a search's options to one database, as in [Per-database cut-offs](#per-database-cut-offs). For example, a run of archaeal genomes, with MMseqs2 asked for more hits per gene for UniRef:
+
+```groovy
+process {
+    withName: RRNA_SCAN {
+        ext.args = '--kingdom arc'
+    }
+    withName: TRNA_SCAN {
+        ext.args = '-A'
+    }
+    withName: 'MMSEQS_SEARCH|MMSEQS_SEARCH_GPU' {
+        ext.args = { db_name == 'uniref' ? '--max-seqs 500' : '' }
+    }
+}
+```
+
+A tool stops the run when it rejects an option, with its own message in the error. tRNAscan-SE is the exception: it warns about an option it doesn't know and carries on without it, so check its log if tRNA counts look wrong.
+
 ## Gene-calling and RNA batching
 
 `--call_batch_size` runs Prodigal sequentially for up to that many input FASTAs in one CALL_GENES task. `--rna_batch_size` similarly groups FASTAs per task, but tRNAscan-SE and Barrnap still run in separate tasks. Set either to `1` for one task per input, which streams inputs as they become ready.

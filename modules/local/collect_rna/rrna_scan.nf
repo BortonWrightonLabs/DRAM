@@ -20,13 +20,17 @@ process RRNA_SCAN {
     def batch_inputs = groovy.json.JsonOutput.toJson(
         sample_names.withIndex().collect { name, index -> [name, fastas[index].toString()] }
     )
+    def tool_args = groovy.json.JsonOutput.toJson(task.ext.args ?: '')
     """
     #!/usr/bin/env python
 
     import pandas as pd
+    import shlex
     import subprocess
     import io
     from sys import stderr
+
+    TOOL_ARGS = shlex.split(${tool_args})  # task.ext.args, defaults in conf/modules.config
 
     FASTA_COLUMN="${params.CONSTANTS.FASTA_COLUMN}"
 
@@ -34,10 +38,10 @@ process RRNA_SCAN {
         barrnap_command = [
             "barrnap",
             "--threads", str(threads),
-            "--kingdom", "bacteria",  # Adjust as necessary
+            *TOOL_ARGS,
             fasta
         ]
-        result = subprocess.run(barrnap_command, capture_output=True, text=True, check=True)
+        result = subprocess.run(barrnap_command, stdout=subprocess.PIPE, text=True, check=True)
         raw_rrna_str = result.stdout
 
         if not raw_rrna_str.strip():

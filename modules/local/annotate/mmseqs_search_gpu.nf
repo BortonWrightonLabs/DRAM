@@ -97,7 +97,7 @@ process MMSEQS_SEARCH_GPU {
     mmseqs createdb ${query_fasta.join(' ')} query.mmsdb
     printf '%s\\n' ${sample_names.join(' ')} > batch_samples.txt
 
-    mmseqs search query.mmsdb "\${target_db}" mmseqs_out/hits.mmsdb mmseqs_out/tmp --gpu 1 --threads ${task.cpus}
+    mmseqs search query.mmsdb "\${target_db}" mmseqs_out/hits.mmsdb mmseqs_out/tmp --gpu 1 --threads ${task.cpus} ${task.ext.args ?: ''}
     mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
     mmseqs rmdb mmseqs_out/hits.mmsdb
     mmseqs filterdb mmseqs_out/passing.mmsdb mmseqs_out/best.mmsdb --extract-lines 1
