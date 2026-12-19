@@ -1,6 +1,6 @@
 nextflow_pipeline {
 
-    name "Hooks at after_search and after_combine"
+    name "Hooks at after_call, after_search and after_combine"
     script "../main.nf"
     config "./pr.config"
     tag "pr"
@@ -159,6 +159,58 @@ nextflow_pipeline {
         then {
             assert workflow.failed
             assert path("${metaDir}/nextflow.log").text.contains("Hook min_bitscore: database 'vog' is not searched in this run. Searched: kofam.")
+        }
+    }
+
+    test("An after_call Hook's dropped gene is gone from the gene files and the annotations") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                hooks = [after_call: [
+                    [name: "drop_gene", script: "${projectDir}/tests/hooks/drop_gene.py",
+                     args: "--gene OWC_0000_k121_3157_1"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.success
+            def out = params.outdir
+            def gene = "OWC_0000_k121_3157_1"
+            // Without the Hook every called gene is in raw-annotations.tsv, this one included
+            assert !path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").columns["query_id"].contains(gene)
+            ["faa", "fna"].each { ext ->
+                def ids = path("${out}/ANNOTATE/PRODIGAL/OWC_0000_called_genes.${ext}").readLines()
+                    .findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
+                assert ids && !ids.contains(gene)
+            }
+            assert !path("${out}/ANNOTATE/RENAMED_GFFS/OWC_0000_called_genes.gff").text.contains("ID=${gene};")
+            assert !path("${out}/ANNOTATE/PRODIGAL/OWC_0000_called_genes_table.tsv").text.contains(gene)
+        }
+    }
+
+    test("An after_call Hook that drops a gene from the .faa only stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                hooks = [after_call: [
+                    [name: "faa_only", script: "${projectDir}/tests/hooks/drop_gene.py",
+                     args: "--gene OWC_0000_k121_3157_1 --faa-only"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = path("${metaDir}/nextflow.log").text
+            assert log.contains("Hook faa_only (after_call) broke its contract")
+            assert log.contains("drop a gene from every file")
         }
     }
 }

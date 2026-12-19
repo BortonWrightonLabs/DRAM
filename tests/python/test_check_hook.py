@@ -159,3 +159,68 @@ def test_after_search_new_gene_missing_file_or_query_id_fail(tmp_path):
         },
     )
     assert outcome.exit_code != 0 and "no query_id column" in str(outcome.exception)
+
+
+# after_call: one genome's called genes
+GENES = {
+    "A_called_genes.faa": ">s1_1 # 1 # 9 # 1 # ID=1_1\nMK\n>s1_2 # 20 # 29 # 1 # ID=1_2\nMR\n",
+    "A_called_genes.fna": ">s1_1 # 1 # 9 # 1 # ID=1_1\nATG\n>s1_2 # 20 # 29 # 1 # ID=1_2\nATG\n",
+    "A_called_genes.gff": "##gff-version  3\ns1\tProdigal\tCDS\t1\t9\t.\t+\t0\tID=s1_1;partial=00\n"
+    "s1\tProdigal\tCDS\t20\t29\t.\t+\t0\tID=s1_2;partial=00\n",
+}
+
+
+def drop_s1_2(text):
+    """The genome's files without gene s1_2."""
+    lines = text.splitlines(keepends=True)
+    out, skip = [], False
+    for line in lines:
+        if line.startswith(">"):
+            skip = line.startswith(">s1_2")
+        if "ID=s1_2" in line or skip:
+            continue
+        out.append(line)
+    return "".join(out)
+
+
+def run_call(tmp_path, out):
+    for d in ("IN", "OUT", "result"):
+        (tmp_path / d).mkdir()
+    for name, text in GENES.items():
+        (tmp_path / "IN" / name).write_text(text)
+    for name, text in out.items():
+        (tmp_path / "OUT" / name).write_text(text)
+    args = [
+        "after_call",
+        "my_hook",
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
+    ]
+    outcome = CliRunner().invoke(main, args)
+    return outcome, {p.name: p.read_text() for p in (tmp_path / "result").iterdir()}
+
+
+def test_after_call_gene_dropped_from_every_file_passes(tmp_path):
+    out = {name: drop_s1_2(text) for name, text in GENES.items()}
+    outcome, result = run_call(tmp_path, out)
+    assert outcome.exit_code == 0
+    assert result == out
+
+
+def test_after_call_gene_dropped_from_faa_only_fails(tmp_path):
+    out = dict(GENES, **{"A_called_genes.faa": drop_s1_2(GENES["A_called_genes.faa"])})
+    outcome, result = run_call(tmp_path, out)
+    message = str(outcome.exception)
+    assert outcome.exit_code != 0 and "Hook my_hook (after_call)" in message
+    assert "s1_2" in message and "drop a gene from every file" in message
+    assert result == {}
+
+
+def test_after_call_new_gene_fails(tmp_path):
+    out = {
+        name: text + (">s9_1\nM\n" if name.endswith(".faa") else "")
+        for name, text in GENES.items()
+    }
+    outcome, _ = run_call(tmp_path, out)
+    assert outcome.exit_code != 0 and "genes DRAM didn't call (s9_1)" in str(
+        outcome.exception
+    )

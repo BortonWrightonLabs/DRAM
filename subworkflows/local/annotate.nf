@@ -3,6 +3,8 @@ include { RENAME as RENAME_FNA      } from "../../modules/local/rename/rename.nf
 include { CALL                   } from "../../subworkflows/local/call.nf"
 include { DB_SEARCH              } from "../../subworkflows/local/db_search.nf"
 include { GENE_LOCS              } from "../../modules/local/annotate/gene_locs.nf"
+include { GENE_LOCS as HOOKED_GENE_LOCS } from "../../modules/local/annotate/gene_locs.nf"
+include { HOOKS as AFTER_CALL; hooksAt } from "./hooks.nf"
 include { GENERATE_GFF  } from "../../modules/local/add_and_combine/generate_gff.nf"
 include { resourceBytes } from './utils_resource_classes.nf'
 include { batchManifestToTuples; collectNamePathTuples } from './utils_channels.nf'
@@ -94,6 +96,29 @@ workflow ANNOTATE {
 
         // n_fastas = file("$params.input_genes/${params.genes_fmt}").size()
 
+    }
+
+    // after_call Hooks: one task per genome on its .faa, and .fna and .gff where there are any.
+    // The gene locations are rebuilt from the Hook's .faa, so searches see only the genes it kept.
+    def after_call_hooks = hooksAt('after_call')
+    if (after_call_hooks) {
+        ch_genome_genes = ch_called_proteins.map { name, proteins, _bytes -> tuple(name, proteins) }
+            .join(ch_called_genes, remainder: true)
+            .join(ch_gene_gff, remainder: true)
+        AFTER_CALL('after_call', after_call_hooks,
+            ch_genome_genes.flatMap { name, faa, fna, gff -> [faa, fna, gff].findAll { it }.collect { tuple(name, it) } })
+        // Files keep their names through a Hook, so match each back to its kind by name.
+        ch_hooked = AFTER_CALL.out.files.groupTuple()
+            .join(ch_genome_genes)
+            .map { name, files, faa, fna, gff ->
+                def by_name = files.collectEntries { [(it.name): it] }
+                tuple(name, by_name[faa.name], fna ? by_name[fna.name] : null, gff ? by_name[gff.name] : null)
+            }
+        ch_called_proteins = ch_hooked.map { name, faa, _fna, _gff -> tuple(name, faa, resourceBytes(faa)) }
+        ch_called_genes = ch_hooked.filter { it[2] }.map { name, _faa, fna, _gff -> tuple(name, fna) }
+        ch_gene_gff = ch_hooked.filter { it[3] }.map { name, _faa, _fna, gff -> tuple(name, gff) }
+        HOOKED_GENE_LOCS(ch_hooked.map { name, faa, _fna, _gff -> tuple(name, faa) })
+        ch_gene_locs = HOOKED_GENE_LOCS.out.prodigal_locs_tsv
     }
 
     if (params.annotate){

@@ -21,7 +21,7 @@ process HOOK {
     val(hook)
     path(script, stageAs: 'hook_script/*')
     path(files, stageAs: 'hook_files/*')
-    // group: the database at after_search, '' at after_combine. in_name: '', or the one file's name in IN.
+    // group: the genome at after_call, the database at after_search, '' at after_combine. in_name: '', or the one file's name in IN.
     tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*')
 
     output:
