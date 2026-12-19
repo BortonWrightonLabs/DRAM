@@ -5,10 +5,12 @@ nextflow_pipeline {
     config "./pr.config"
     tag "pr"
 
+    // Each run covers several Hooks, to keep the suite short; the contract's rules are tested
+    // one by one in tests/python/test_check_hook.py.
+
     // The synthetic annotations, without annotating, so only the Hooks and Refine run.
     // Its gene synthetic_01_scaffold_0001_1 is the one D00001 (CAMPER) hit in synthetic_01.
-
-    test("Hooks run in order, with their files and args, and Refine reads their output") {
+    test("after_combine Hooks run in order, with their files and args; extra_annotations.tsv adds genes and columns; Refine reads the result") {
 
         when {
             params {
@@ -21,6 +23,7 @@ nextflow_pipeline {
                 annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
                 summarize = true
                 hooks = [after_combine: [
+                    [name: "extra", script: "${projectDir}/tests/hooks/extra_annotations.sh"],
                     [name: "add_column", script: "${projectDir}/tests/hooks/add_column.py",
                      files: ["${projectDir}/tests/hooks/label.txt"]],
                     [name: "drop_genes", script: "${projectDir}/tests/hooks/drop_genes.py",
@@ -32,39 +35,18 @@ nextflow_pipeline {
         then {
             assert workflow.success
             def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            def rows = annotations.rows
+            // extra: a column for a known gene, and a gene DRAM doesn't have
+            assert rows.find { it.query_id == "synthetic_01_scaffold_0001_2" }.extra_note == "known gene"
+            def added = rows.find { it.query_id == "synthetic_01_extra_1" }
+            assert added.input_fasta == "synthetic_01" && added.extra_note == "new gene"
+            // add_column then drop_genes, each seeing the last one's output
             assert annotations.columns["hook_label"].every { it == "from_file" }
             assert annotations.columns["hook_trail"].every { it == "add_column,drop_genes" }
             assert !annotations.columns["query_id"].contains("synthetic_01_scaffold_0001_1")
             def d00001 = path("${params.outdir}/SUMMARIZE/topic_summary.tsv").csv(sep: "\t").rows
                 .find { it.gene_id == "D00001" }
             assert d00001.synthetic_01 as int == 0  // 1 without the Hook (tests/data/synthetic/README.md)
-        }
-    }
-
-    test("A Hook's extra_annotations.tsv adds genes and columns") {
-
-        when {
-            params {
-                outdir = "$outputDir"
-                input_fasta = null
-                rename = false
-                annotate = false
-                qc = false
-                anno_dbs = ""
-                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
-                summarize = false
-                hooks = [after_combine: [
-                    [name: "extra", script: "${projectDir}/tests/hooks/extra_annotations.sh"],
-                ]]
-            }
-        }
-
-        then {
-            assert workflow.success
-            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
-            assert rows.find { it.query_id == "synthetic_01_scaffold_0001_1" }.extra_note == "known gene"
-            def added = rows.find { it.query_id == "synthetic_01_extra_1" }
-            assert added.input_fasta == "synthetic_01" && added.extra_note == "new gene"
         }
     }
 
@@ -116,26 +98,45 @@ nextflow_pipeline {
         }
     }
 
-    test("An after_search Hook changes only the databases it names, by --anno_dbs name or column label") {
+    test("An after_call Hook's dropped gene is gone everywhere; an after_search Hook changes only the databases it names") {
 
         when {
             params {
                 outdir = "$outputDir"
                 anno_dbs = "kofam,vog,uniref"
                 summarize = false
-                // vog's columns are vogdb_*: named here by its --anno_dbs name
-                hooks = [after_search: [
-                    [name: "min_bitscore", script: "${projectDir}/tests/hooks/min_bitscore.py",
-                     databases: ["kofam", "vog"], args: "--min 100"],
-                ]]
+                hooks = [
+                    after_call: [
+                        [name: "drop_gene", script: "${projectDir}/tests/hooks/drop_gene.py",
+                         args: "--gene OWC_0000_k121_3157_1"],
+                    ],
+                    // vog's columns are vogdb_*: named here by its --anno_dbs name
+                    after_search: [
+                        [name: "min_bitscore", script: "${projectDir}/tests/hooks/min_bitscore.py",
+                         databases: ["kofam", "vog"], args: "--min 100"],
+                    ],
+                ]
             }
         }
 
         then {
             assert workflow.success
-            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            def out = params.outdir
+            def rows = path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+
+            // after_call: without the Hook every called gene is in raw-annotations.tsv, this one included
+            def gene = "OWC_0000_k121_3157_1"
+            assert !rows*.query_id.contains(gene)
+            ["faa", "fna"].each { ext ->
+                def ids = path("${out}/ANNOTATE/PRODIGAL/OWC_0000_called_genes.${ext}").readLines()
+                    .findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
+                assert ids && !ids.contains(gene)
+            }
+            assert !path("${out}/ANNOTATE/RENAMED_GFFS/OWC_0000_called_genes.gff").text.contains("ID=${gene};")
+            assert !path("${out}/ANNOTATE/PRODIGAL/OWC_0000_called_genes_table.tsv").text.contains(gene)
+
+            // after_search: without the Hook, OWC has kofam hits under 100 and every vogdb hit is under 100
             def scores = { column -> rows.collect { it[column] }.findAll { it }.collect { it as double } }
-            // Without the Hook, OWC has kofam hits under 100 and every vogdb hit is under 100
             assert scores("kofam_full_bitScore") && scores("kofam_full_bitScore").every { it >= 100 }
             assert !scores("vogdb_full_bitScore")
             assert scores("uniref_bitScore").any { it < 100 }  // not named, so untouched
@@ -159,58 +160,6 @@ nextflow_pipeline {
         then {
             assert workflow.failed
             assert path("${metaDir}/nextflow.log").text.contains("Hook min_bitscore: database 'vog' is not searched in this run. Searched: kofam.")
-        }
-    }
-
-    test("An after_call Hook's dropped gene is gone from the gene files and the annotations") {
-
-        when {
-            params {
-                outdir = "$outputDir"
-                anno_dbs = "kofam"
-                summarize = false
-                hooks = [after_call: [
-                    [name: "drop_gene", script: "${projectDir}/tests/hooks/drop_gene.py",
-                     args: "--gene OWC_0000_k121_3157_1"],
-                ]]
-            }
-        }
-
-        then {
-            assert workflow.success
-            def out = params.outdir
-            def gene = "OWC_0000_k121_3157_1"
-            // Without the Hook every called gene is in raw-annotations.tsv, this one included
-            assert !path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").columns["query_id"].contains(gene)
-            ["faa", "fna"].each { ext ->
-                def ids = path("${out}/ANNOTATE/PRODIGAL/OWC_0000_called_genes.${ext}").readLines()
-                    .findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
-                assert ids && !ids.contains(gene)
-            }
-            assert !path("${out}/ANNOTATE/RENAMED_GFFS/OWC_0000_called_genes.gff").text.contains("ID=${gene};")
-            assert !path("${out}/ANNOTATE/PRODIGAL/OWC_0000_called_genes_table.tsv").text.contains(gene)
-        }
-    }
-
-    test("An after_call Hook that drops a gene from the .faa only stops the run") {
-
-        when {
-            params {
-                outdir = "$outputDir"
-                anno_dbs = "kofam"
-                summarize = false
-                hooks = [after_call: [
-                    [name: "faa_only", script: "${projectDir}/tests/hooks/drop_gene.py",
-                     args: "--gene OWC_0000_k121_3157_1 --faa-only"],
-                ]]
-            }
-        }
-
-        then {
-            assert workflow.failed
-            def log = path("${metaDir}/nextflow.log").text
-            assert log.contains("Hook faa_only (after_call) broke its contract")
-            assert log.contains("drop a gene from every file")
         }
     }
 }

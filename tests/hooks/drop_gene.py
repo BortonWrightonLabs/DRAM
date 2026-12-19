@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Example after_call Hook: drops the gene --gene from a genome's .faa, .fna and .gff.
 
-    drop_gene.py IN OUT --gene GENE_ID [--faa-only]
-
---faa-only leaves the gene in the .fna and .gff, which breaks the after_call contract (for the tests).
+drop_gene.py IN OUT --gene GENE_ID
 """
 
 import re
@@ -31,13 +29,9 @@ def without(path, gene):
 @click.argument("in_dir", type=click.Path(path_type=Path))
 @click.argument("out_dir", type=click.Path(path_type=Path))
 @click.option("--gene", required=True)
-@click.option("--faa-only", is_flag=True)
-def main(in_dir, out_dir, gene, faa_only):
+def main(in_dir, out_dir, gene):
     for path in in_dir.iterdir():
-        drop = path.suffix == ".faa" or not faa_only
-        (out_dir / path.name).write_text(
-            without(path, gene) if drop else path.read_text()
-        )
+        (out_dir / path.name).write_text(without(path, gene))
 
 
 if __name__ == "__main__":

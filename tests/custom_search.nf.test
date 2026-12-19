@@ -11,27 +11,7 @@ nextflow_pipeline {
     def search = { dir, String args -> [name: "demo", script: "${dir}/tests/custom_searches/fixed_hits.py",
         files: ["${dir}/tests/custom_searches/fixed_hits.tsv"], args: args] }
 
-    test("A Custom Search's hits get <name>_* columns in raw-annotations.tsv") {
-
-        when {
-            params {
-                outdir = "$outputDir"
-                anno_dbs = "kofam"
-                summarize = false
-                custom_searches = [search(projectDir, "--name demo")]
-            }
-        }
-
-        then {
-            assert workflow.success
-            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
-            def hits = rows.findAll { it.demo_id }.collectEntries { [(it.query_id): it.demo_id] }
-            assert hits == ["OWC_0000_k121_3157_1": "FIX0001", "OWC_0001_k121_21365628_5": "FIX0002"]
-            assert rows.find { it.query_id == "OWC_0000_k121_3157_1" }.input_fasta == "OWC_0000"
-        }
-    }
-
-    test("after_search Hooks can name a Custom Search") {
+    test("A Custom Search's hits get <name>_* columns in raw-annotations.tsv, and after_search Hooks can name it") {
 
         when {
             params {
@@ -49,7 +29,11 @@ nextflow_pipeline {
         then {
             assert workflow.success
             def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
-            assert rows.findAll { it.demo_id }*.query_id == ["OWC_0001_k121_21365628_5"]
+            // The Hook drops FIX0001 (score 88.5) and keeps FIX0002 (120)
+            def hits = rows.findAll { it.demo_id }.collectEntries { [(it.query_id): it.demo_id] }
+            assert hits == ["OWC_0001_k121_21365628_5": "FIX0002"]
+            def hit = rows.find { it.query_id == "OWC_0001_k121_21365628_5" }
+            assert hit.input_fasta == "OWC_0001" && hit.demo_bitScore as double == 120
         }
     }
 
