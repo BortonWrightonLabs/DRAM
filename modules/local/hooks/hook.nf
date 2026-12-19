@@ -1,7 +1,12 @@
+// IN: the staged files under their own names, or the one file as in_name.
+def linkIn(in_name) {
+    "mkdir IN && cd IN && ln -s ../staged/* ${in_name ?: '.'} && cd .."
+}
+
 // Runs one user's Hook: `script IN OUT [files...] [args]`. Its own process, so editing the
 // Hook reruns only the Hook, and it can name its own container.
 process HOOK {
-    tag { "${hook_point}: ${hook.name}" }
+    tag { "${hook_point}: ${hook.name}${group ? " (${group})" : ''}" }
     label 'process_single'
 
     conda { hook.conda ?: "${moduleDir}/../refine/environment.yml" }
@@ -16,11 +21,11 @@ process HOOK {
     val(hook)
     path(script, stageAs: 'hook_script/*')
     path(files, stageAs: 'hook_files/*')
-    // shortcut: names IN's file for after_combine only; later Hook Points need their own names
-    path(annotations, stageAs: 'IN/raw-annotations.tsv')
+    // group: the database at after_search, '' at after_combine. in_name: '', or the one file's name in IN.
+    tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*')
 
     output:
-    path('OUT'), emit: out
+    tuple val(group), path('OUT'), emit: out
 
     script:
     def extra = files instanceof List ? files.join(' ') : files
@@ -30,6 +35,7 @@ process HOOK {
         exit 1
     fi
     cp ${script} run_hook && chmod +x run_hook
+    ${linkIn(in_name)}
     mkdir OUT
     ./run_hook IN OUT ${extra} ${hook.args ?: ''}
     """
@@ -38,7 +44,7 @@ process HOOK {
 // Checks a Hook's output against its Hook Point's contract and merges its extra_annotations.tsv.
 // Runs in DRAM's environment, since the Hook's own container may have no Python.
 process CHECK_HOOK {
-    tag { "${hook_point}: ${name}" }
+    tag { "${hook_point}: ${name}${group ? " (${group})" : ''}" }
     label 'process_single'
 
     conda "${moduleDir}/../refine/environment.yml"
@@ -49,15 +55,16 @@ process CHECK_HOOK {
     input:
     val(hook_point)
     val(name)
-    path(annotations, stageAs: 'IN/raw-annotations.tsv')
-    path(out, stageAs: 'OUT')
+    tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*'), path(out, stageAs: 'OUT')
 
     output:
-    path('raw-annotations.tsv'), emit: annotations
+    tuple val(group), path('checked/*'), emit: files
 
     script:
     """
     export FASTA_COLUMN="${params.CONSTANTS.FASTA_COLUMN}"
-    check_hook.py ${hook_point} ${name} IN OUT raw-annotations.tsv
+    ${linkIn(in_name)}
+    mkdir checked
+    check_hook.py ${hook_point} ${name} IN OUT checked
     """
 }

@@ -20,7 +20,7 @@ workflow HMM_SEARCH_WORKFLOW {
 
     formatted = SEARCH_SMALL.out.formatted_hits
         .mix(SEARCH_MEDIUM.out.formatted_hits, SEARCH_LARGE.out.formatted_hits)
-        .flatMap { names, label, files -> unpackBatchOutputs(names, files, "___formatted_${label}_hits.csv") }
+        .flatMap { names, label, files -> unpackBatchOutputs(names, files, "___formatted_${label}_hits.csv").collect { name, file -> tuple(name, label, file) } }
 
     emit:
     formatted_hits = formatted

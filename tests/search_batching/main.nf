@@ -23,15 +23,16 @@ workflow DATABASE_TESTS {
         ['camper_mmseqs', 'camper', target, info, false],
     ]), 60, 350)
 
-    HMM_SEARCH_WORKFLOW.out.formatted_hits.map { name, result ->
+    HMM_SEARCH_WORKFLOW.out.formatted_hits.map { name, label, result ->
+        assert label == 'kofam'
         assert result.text.trim() == "${name}:kofam"
         name
     }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }
     // Each database's hits come back under its own label.
     def formatted = MMSEQS_SEARCH_WORKFLOW.out.mmseqs_search_formatted_out
     ['kegg', 'camper_mmseqs'].each { label ->
-        formatted.filter { _name, result -> result.name.endsWith("___mmseqs_${label}_formatted.csv") }
-            .map { name, result ->
+        formatted.filter { _name, hit_label, _result -> hit_label == label }
+            .map { name, _label, result ->
                 assert result.text.trim() == "${name}:${label}"
                 name
             }.toSortedList().subscribe { assert it == ['alpha', 'beta', 'large', 'medium'] }

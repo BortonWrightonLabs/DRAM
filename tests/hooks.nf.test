@@ -1,6 +1,6 @@
 nextflow_pipeline {
 
-    name "Hooks at after_combine"
+    name "Hooks at after_search and after_combine"
     script "../main.nf"
     config "./pr.config"
     tag "pr"
@@ -113,6 +113,52 @@ nextflow_pipeline {
         then {
             assert workflow.failed
             assert path("${metaDir}/nextflow.log").text.contains("DRAM runs at most 5 at one Hook Point")
+        }
+    }
+
+    test("An after_search Hook changes only the databases it names, by --anno_dbs name or column label") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam,vog,uniref"
+                summarize = false
+                // vog's columns are vogdb_*: named here by its --anno_dbs name
+                hooks = [after_search: [
+                    [name: "min_bitscore", script: "${projectDir}/tests/hooks/min_bitscore.py",
+                     databases: ["kofam", "vog"], args: "--min 100"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            def scores = { column -> rows.collect { it[column] }.findAll { it }.collect { it as double } }
+            // Without the Hook, OWC has kofam hits under 100 and every vogdb hit is under 100
+            assert scores("kofam_full_bitScore") && scores("kofam_full_bitScore").every { it >= 100 }
+            assert !scores("vogdb_full_bitScore")
+            assert scores("uniref_bitScore").any { it < 100 }  // not named, so untouched
+        }
+    }
+
+    test("An after_search Hook naming a database the run doesn't search stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                hooks = [after_search: [
+                    [name: "min_bitscore", script: "${projectDir}/tests/hooks/min_bitscore.py",
+                     databases: ["vog"], args: "--min 100"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("Hook min_bitscore: database 'vog' is not searched in this run. Searched: kofam.")
         }
     }
 }

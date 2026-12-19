@@ -5,12 +5,12 @@ workflow HOOK_SLOT {
     take:
     hook_point  // val
     hook        // val: the Hook's map from params.hooks
-    ch_files    // channel: the Hook Point's files
+    ch_files    // channel: [ val(group), val(in_name), path(files) ], one task each
 
     main:
     HOOK(hook_point, hook, file(hook.script), (hook.files ?: []).collect { file(it) }, ch_files)
-    CHECK_HOOK(hook_point, hook.name, ch_files, HOOK.out.out)
+    CHECK_HOOK(hook_point, hook.name, ch_files.join(HOOK.out.out))
 
     emit:
-    files = CHECK_HOOK.out.annotations
+    files = CHECK_HOOK.out.files  // [ val(group), path(files) ]
 }
