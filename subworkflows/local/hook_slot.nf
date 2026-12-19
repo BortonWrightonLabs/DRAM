@@ -9,7 +9,7 @@ workflow HOOK_SLOT {
 
     main:
     HOOK(hook_point, hook, file(hook.script), (hook.files ?: []).collect { file(it) }, ch_files)
-    CHECK_HOOK(hook_point, hook.name, ch_files.join(HOOK.out.out))
+    CHECK_HOOK(hook_point, ch_files.join(HOOK.out.out).map { [hook.name] + it })
 
     emit:
     files = CHECK_HOOK.out.files  // [ val(group), path(files) ]
