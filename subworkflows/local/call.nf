@@ -8,9 +8,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { CALL_GENES as CALL_GENES_SMALL                } from "../../modules/local/call/call_genes_prodigal.nf"
-include { CALL_GENES as CALL_GENES_MEDIUM               } from "../../modules/local/call/call_genes_prodigal.nf"
-include { CALL_GENES as CALL_GENES_LARGE                } from "../../modules/local/call/call_genes_prodigal.nf"
+include { CALL_GENES as CALL_GENES_SMALL                } from "../../modules/local/call/call_genes.nf"
+include { CALL_GENES as CALL_GENES_MEDIUM               } from "../../modules/local/call/call_genes.nf"
+include { CALL_GENES as CALL_GENES_LARGE                } from "../../modules/local/call/call_genes.nf"
 include { QUAST                                         } from "../../modules/local/call/quast.nf"
 include {resourceBytes; resourceClass                   } from './utils_resource_classes.nf'
 include {bucketFastaBatches; batchMaxBytes; unpackBatchOutputs } from './utils_batches.nf'

@@ -4,10 +4,10 @@ process CALL_GENES {
 
     tag { sample_names.join(',') }
 
-    conda "${moduleDir}/environment.yml"
+    conda "${moduleDir}/call_genes_environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] ?
-        'oras://community.wave.seqera.io/library/python_pandas_scikit-bio_hmmer_pruned:0bcae53ff4ef8178' :
-        'community.wave.seqera.io/library/python_pandas_scikit-bio_hmmer_pruned:ef64c488c99048d6' }"
+        'oras://community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:0f98b311869017fd' :
+        'community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:3a397b03baa0f6fb' }"
 
     input:
     tuple val(resource_class), val(sample_names),
@@ -22,6 +22,12 @@ process CALL_GENES {
 
 
     script:
+    // All three write Prodigal's formats; prodigal has no threads option.
+    def gene_caller = [
+        prodigal: 'prodigal',
+        pyrodigal: "pyrodigal -j ${task.cpus}",
+        pyrodigal_gv: "pyrodigal-gv -j ${task.cpus}",
+    ][params.gene_caller]
 
     sample_names.withIndex().collect { input_fasta, index ->
         def fasta = fastas[index]
@@ -37,22 +43,20 @@ process CALL_GENES {
         exit 1
     else
 
-        # First we run prodigal
-        prodigal \\
+        ${gene_caller} \\
         -i "${input_fasta}_${params.min_contig_len}.fa" \\
         -o "${input_fasta}_called_genes.gff" \\
         -p ${params.prodigal_mode} \\
         -g ${params.prodigal_trans_table} \\
         -f gff \\
         -d "${input_fasta}_called_genes.fna" \\
-        -a "${input_fasta}_called_genes.faa"
+        -a "${input_fasta}_called_genes.faa" \\
+        ${task.ext.args ?: ''}
 
         if [ ! -s "${input_fasta}_called_genes.gff" ]; then
             echo "Sample ${input_fasta} - Warning: called genes GFF file is empty or does not exist."
             # Consider managing absent output files for downstream processes here
         else
-            # With prodigal GFF output:
-
             # We parse the GFF to create a summary TSV for later use
             parse_faa.sh "${input_fasta}_called_genes.faa" "${input_fasta}_called_genes_table.tsv"
 

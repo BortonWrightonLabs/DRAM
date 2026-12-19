@@ -111,15 +111,21 @@
             "fa_icon": "fas fa-dna",
             "description": "Call genes on the input FASTA files using Prodigal.",
             "properties": {
+                "gene_caller": {
+                    "type": "string",
+                    "description": "Gene Caller: prodigal, pyrodigal (Prodigal reimplemented, faster, can use several threads) or pyrodigal_gv (pyrodigal plus models for giant viruses and phages with alternative genetic codes).",
+                    "default": "prodigal",
+                    "enum": ["prodigal", "pyrodigal", "pyrodigal_gv"]
+                },
                 "prodigal_mode": {
                     "type": "string",
-                    "description": "Mode for Prodigal gene calling.",
+                    "description": "Mode for gene calling (-p), for whichever --gene_caller runs.",
                     "default": "meta",
                     "enum": ["meta", "single"]
                 },
                 "prodigal_trans_table": {
                     "type": "number",
-                    "description": "Translation table to use.",
+                    "description": "Translation table to use (-g), for whichever --gene_caller runs.",
                     "default": 11.0,
                     "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
                 },

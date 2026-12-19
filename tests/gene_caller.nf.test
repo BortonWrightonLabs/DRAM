@@ -1,0 +1,47 @@
+nextflow_pipeline {
+
+    name "--gene_caller pyrodigal and pyrodigal_gv call Prodigal's genes in Prodigal's formats"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // prodigal itself runs in every other PR test
+    ["pyrodigal", "pyrodigal_gv"].each { caller ->
+
+        test(caller) {
+
+            when {
+                params {
+                    outdir = "$outputDir"
+                    gene_caller = caller
+                    anno_dbs = "kofam"
+                    summarize = false
+                }
+            }
+
+            then {
+                assert workflow.success
+                def out = params.outdir
+                def genomes = ["OWC_0000", "OWC_0001"]
+                genomes.each { genome ->
+                    // Same genes and headers as the Prodigal fixture
+                    def faa = path("${out}/ANNOTATE/PRODIGAL/${genome}_called_genes.faa").text
+                    assert faa == path("${projectDir}/tests/data/owc/called_genes/${genome}_called_genes.faa").text
+                    def genes = faa.readLines().findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
+                    // GFF IDs renamed to <scaffold>_<gene number>, matching the proteins
+                    def gff_ids = path("${out}/ANNOTATE/RENAMED_GFFS/${genome}_called_genes.gff").readLines()
+                        .findAll { !it.startsWith("#") }
+                        .collect { (it.split("\t")[8] =~ /ID=([^;]+)/)[0][1] }
+                    assert gff_ids == genes
+                }
+                def annotated = path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").columns["query_id"]
+                assert annotated
+                def called = genomes.collectMany { genome ->
+                    path("${out}/ANNOTATE/PRODIGAL/${genome}_called_genes.faa").readLines()
+                        .findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
+                }
+                assert called.containsAll(annotated)
+            }
+        }
+    }
+}

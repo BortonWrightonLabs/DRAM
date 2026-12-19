@@ -66,6 +66,7 @@ params {{
     rna_batch_size = 1
     rna_batch_max_size = '200.MB'
     min_contig_len = 1
+    gene_caller = 'prodigal'
     prodigal_mode = 'meta'
     prodigal_trans_table = 11
     duplicate_test = false

@@ -27,7 +27,8 @@ awk 'BEGIN{FS=OFS="\t"}
 
         n = split(idval, parts, "_")
         if (n >= 2) {
-            new_id = seqid "_" parts[2]
+            # The gene number is the last part: Prodigal writes ID=1_12, pyrodigal ID=<scaffold>_12
+            new_id = seqid "_" parts[n]
             prefix = substr(attrs, 1, start-1)
             suffix = substr(attrs, start+len)
 

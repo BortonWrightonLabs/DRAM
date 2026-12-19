@@ -1,0 +1,9 @@
+channels:
+  - conda-forge
+  - bioconda
+
+dependencies:
+  - bbmap=39.01
+  - prodigal=2.6.3
+  - pyrodigal=3.7.1
+  - pyrodigal-gv=0.3.2
