@@ -14,6 +14,22 @@ def hookSlots() { 5 }
 
 def hookPoints() { ['after_call', 'after_search', 'after_combine', 'after_refine'] }
 
+// What a Hook may need besides IN (needs: [...]): files DRAM publishes anyway, in their published
+// format, so offering them promises nothing new. Each: the folder it is linked into next to IN,
+// when a run has it, and why not. docs/usage.md, Hooks, lists the same.
+def hookNeeds() {
+    [
+        fastas: [folder: 'FASTAS', when: { params.annotate && params.input_fasta },
+                 why: 'the contigs DRAM called genes on, so it needs --annotate with --input_fasta'],
+        genes:  [folder: 'GENES', when: { params.annotate },
+                 why: 'the called genes, so it needs --annotate'],
+        gffs:   [folder: 'GFFS', when: { params.annotate && params.input_fasta },
+                 why: "the genes' GFFs, which DRAM writes when it calls genes, so it needs --annotate with --input_fasta"],
+        rnas:   [folder: 'RNAS', when: { params.qc && (params.input_fasta || params.trnas || params.rrnas) },
+                 why: 'the collected tRNAs and rRNAs, so it needs --qc with --input_fasta, --trnas or --rrnas'],
+    ]
+}
+
 def hooksAt(hook_point) {
     (params.hooks ?: [:])[hook_point] ?: []
 }
@@ -58,13 +74,15 @@ def checkHooks() {
         list.each { hook ->
             checkScriptEntry(hook, 'Hook', "params.hooks.${hook_point}",
                 ['name', 'script', 'files', 'args', 'container', 'conda'] +
-                (hook_point == 'after_search' ? ['databases'] : []) + (hook_point == 'after_combine' ? ['needs'] : []))
+                (hook_point == 'after_search' ? ['databases'] : []) + (hook_point in ['after_combine', 'after_refine'] ? ['needs'] : []))
             def needs = hook.needs ?: []
-            if (!(needs instanceof List) || needs - ['fastas']) {
-                error("Hook ${hook.name}: needs must be a list of what the Hook needs besides IN; DRAM can give it ['fastas'] (got ${hook.needs}).")
+            if (!(needs instanceof List) || needs - hookNeeds().keySet()) {
+                error("Hook ${hook.name}: needs must be a list of what the Hook needs besides IN, from ${hookNeeds().keySet().join(', ')} (got ${hook.needs}).")
             }
-            if ('fastas' in needs && !(params.annotate && params.input_fasta)) {
-                error("Hook ${hook.name} needs fastas, the contigs DRAM called genes on, so it needs --annotate with --input_fasta; with --annotations or --input_genes DRAM has none.")
+            needs.each { need ->
+                if (!hookNeeds()[need].when()) {
+                    error("Hook ${hook.name} needs ${need}, ${hookNeeds()[need].why}; this run has none.")
+                }
             }
             // Which databases are searched is known only once the search is set up; DB_SEARCH checks the names.
             if (hook_point == 'after_search' && !(hook.databases instanceof List && hook.databases)) {
@@ -92,8 +110,27 @@ def hookInputs(ch_files, hook, hook_point) {
     [split.hook_input.groupTuple().map { group, files -> tuple(group, in_name, files) }, split.passed_by]
 }
 
-def needsFastas(hook) {
-    'fastas' in (hook.needs ?: [])
+// A Hook's needs as one [ links, files ] pair for HOOK: each file and its place, e.g.
+// FASTAS/<genome>.fa. needs maps a need to the run's files (a channel of a list, or a list).
+def needLinks(hook, needs) {
+    def wanted = hook.needs ?: []
+    if (!wanted) {
+        return channel.value([[], []])
+    }
+    channel.empty()
+        .mix(*wanted.collect { need ->
+            def files = needs[need] instanceof List ? channel.value(needs[need]) : needs[need]
+            files.flatMap { list ->
+                list.collect { f ->
+                    // CALL_GENES writes <genome>_<min_contig_len>.fa; a Hook gets <genome>.fa
+                    def name = need == 'fastas' ? (f.name - "_${params.min_contig_len}.fa") + '.fa' : f.name
+                    ["${hookNeeds()[need].folder}/${name}", f]
+                }
+            }
+        })
+        // sorted, so the task's inputs, and -resume, don't depend on arrival order
+        .toSortedList { a, b -> a[0] <=> b[0] }
+        .map { pairs -> [pairs*.get(0), pairs*.get(1)] }
 }
 
 def ungroup(ch) {
@@ -105,16 +142,16 @@ workflow HOOKS {
     hook_point  // val: a Hook Point name
     hooks       // list: its Hooks (at after_search, with databases given as search labels)
     ch_files    // channel: [ val(group), path(file) ]: the Hook Point's files
-    fastas      // channel or list: the contigs genes were called on, for Hooks with needs: ['fastas'] ([] elsewhere)
+    needs       // map: each of hookNeeds() to the run's files, a channel of a list ([:] where Hooks can't have needs)
 
     main:
     def ch = ch_files
     def hook_input, passed_by
-    if (hooks.size() > 0) { (hook_input, passed_by) = hookInputs(ch, hooks[0], hook_point); ch = passed_by.mix(ungroup(SLOT_1(hook_point, hooks[0], hook_input, needsFastas(hooks[0]) ? fastas : []))) }
-    if (hooks.size() > 1) { (hook_input, passed_by) = hookInputs(ch, hooks[1], hook_point); ch = passed_by.mix(ungroup(SLOT_2(hook_point, hooks[1], hook_input, needsFastas(hooks[1]) ? fastas : []))) }
-    if (hooks.size() > 2) { (hook_input, passed_by) = hookInputs(ch, hooks[2], hook_point); ch = passed_by.mix(ungroup(SLOT_3(hook_point, hooks[2], hook_input, needsFastas(hooks[2]) ? fastas : []))) }
-    if (hooks.size() > 3) { (hook_input, passed_by) = hookInputs(ch, hooks[3], hook_point); ch = passed_by.mix(ungroup(SLOT_4(hook_point, hooks[3], hook_input, needsFastas(hooks[3]) ? fastas : []))) }
-    if (hooks.size() > 4) { (hook_input, passed_by) = hookInputs(ch, hooks[4], hook_point); ch = passed_by.mix(ungroup(SLOT_5(hook_point, hooks[4], hook_input, needsFastas(hooks[4]) ? fastas : []))) }
+    if (hooks.size() > 0) { (hook_input, passed_by) = hookInputs(ch, hooks[0], hook_point); ch = passed_by.mix(ungroup(SLOT_1(hook_point, hooks[0], hook_input, needLinks(hooks[0], needs)))) }
+    if (hooks.size() > 1) { (hook_input, passed_by) = hookInputs(ch, hooks[1], hook_point); ch = passed_by.mix(ungroup(SLOT_2(hook_point, hooks[1], hook_input, needLinks(hooks[1], needs)))) }
+    if (hooks.size() > 2) { (hook_input, passed_by) = hookInputs(ch, hooks[2], hook_point); ch = passed_by.mix(ungroup(SLOT_3(hook_point, hooks[2], hook_input, needLinks(hooks[2], needs)))) }
+    if (hooks.size() > 3) { (hook_input, passed_by) = hookInputs(ch, hooks[3], hook_point); ch = passed_by.mix(ungroup(SLOT_4(hook_point, hooks[3], hook_input, needLinks(hooks[3], needs)))) }
+    if (hooks.size() > 4) { (hook_input, passed_by) = hookInputs(ch, hooks[4], hook_point); ch = passed_by.mix(ungroup(SLOT_5(hook_point, hooks[4], hook_input, needLinks(hooks[4], needs)))) }
 
     emit:
     files = ch  // [ val(group), path(file) ]

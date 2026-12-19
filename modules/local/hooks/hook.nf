@@ -23,20 +23,20 @@ process HOOK {
     path(files, stageAs: 'hook_files/*')
     // group: the genome at after_call, the database at after_search, '' at after_combine and after_refine. in_name: '', or the one file's name in IN.
     tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*')
-    // needs: ['fastas']: CALL_GENES' filtered <genome>_<min_contig_len>.fa, linked as FASTAS/<genome>.fa
-    path(fastas, stageAs: 'fasta_files/*')
+    // A Hook's needs (HOOKS: needLinks): each file, and where the Hook finds it, e.g. FASTAS/<genome>.fa
+    tuple val(links), path(needed, stageAs: 'needs/*')
 
     output:
     tuple val(group), path('OUT'), emit: out
 
     script:
     def extra = files instanceof List ? files.join(' ') : files
-    def link_fastas = (fastas instanceof List ? fastas : [fastas]).collect {
-        "ln -s ../${it} FASTAS/${it.toString().tokenize('/').last() - "_${params.min_contig_len}.fa"}.fa"
+    def link_needs = [links, needed instanceof List ? needed : [needed]].transpose().collect { link, f ->
+        "mkdir -p ${link.tokenize('/')[0]} && ln -s ../${f} ${link}"
     }
     """
     ${linkIn(in_name)}
-    ${link_fastas ? (['mkdir FASTAS'] + link_fastas).join('\n    ') : ''}
+    ${link_needs.join('\n    ')}
     run_user_script.sh "Hook ${hook.name}" ${script} IN OUT ${extra} ${hook.args ?: ''}
     """
 }

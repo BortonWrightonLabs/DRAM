@@ -265,9 +265,19 @@ workflow DRAM {
             ch_final_annots = ADD_ANNOTATIONS.out.combined_annots_out
         }
 
+        // What after_combine and after_refine Hooks may need besides IN (hooks.nf, hookNeeds).
+        // checkHooks stops a run whose Hooks need what it lacks, so [] is never handed to one.
+        def files_of = { ch -> ch.map { it[1] } }
+        def hook_needs = [
+            fastas: params.annotate ? files_of(ANNOTATE.out.ch_filtered_fasta).toList() : [],
+            genes:  params.annotate ? files_of(ANNOTATE.out.ch_called_proteins).mix(files_of(ANNOTATE.out.ch_called_genes)).toList() : [],
+            gffs:   params.annotate ? files_of(ANNOTATE.out.ch_gene_gff).toList() : [],
+            // QC gives DRAM's dummy sheet for a table it didn't make
+            rnas:   params.qc ? QC.out.ch_trna_collected.mix(QC.out.ch_rrna_collected).filter { it != default_sheet }.toList() : [],
+        ]
+
         if (params.annotate || params.annotations) {
-            AFTER_COMBINE('after_combine', hooksAt('after_combine'), ch_final_annots.map { tuple('', it) },
-                params.annotate ? ANNOTATE.out.ch_filtered_fasta.map { it[1] }.toList() : [])
+            AFTER_COMBINE('after_combine', hooksAt('after_combine'), ch_final_annots.map { tuple('', it) }, hook_needs)
             ch_final_annots = AFTER_COMBINE.out.files.map { it[1] }
         }
 
@@ -298,7 +308,7 @@ workflow DRAM {
                 params.annotate ? [] : mapping,
                 files(params.common_rules_tsv ?: deprecated(['viz_common_rules_tsv', 'trait_common_rules_tsv'], 'common_rules_tsv')),
             )
-            AFTER_REFINE('after_refine', hooksAt('after_refine'), REFINE.out.outputs.flatten().map { tuple('', it) }, [])
+            AFTER_REFINE('after_refine', hooksAt('after_refine'), REFINE.out.outputs.flatten().map { tuple('', it) }, hook_needs)
         }
     }
 

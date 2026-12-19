@@ -6,10 +6,10 @@ workflow HOOK_SLOT {
     hook_point  // val
     hook        // val: the Hook's map from params.hooks
     ch_files    // channel: [ val(group), val(in_name), path(files) ], one task each
-    fastas      // the contigs genes were called on, or [] (HOOKS: needs)
+    needed      // [ val(links), path(files) ]: the Hook's needs (HOOKS: needLinks)
 
     main:
-    HOOK(hook_point, hook, file(hook.script), (hook.files ?: []).collect { file(it) }, ch_files, fastas)
+    HOOK(hook_point, hook, file(hook.script), (hook.files ?: []).collect { file(it) }, ch_files, needed)
     CHECK_HOOK(hook_point, ch_files.join(HOOK.out.out).map { [hook.name] + it })
 
     emit:
