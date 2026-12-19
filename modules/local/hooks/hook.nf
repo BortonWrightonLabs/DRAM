@@ -68,3 +68,30 @@ process CHECK_HOOK {
     check_hook.py ${hook_point} ${name} IN OUT checked
     """
 }
+
+// Merges a custom Gene Caller's checked extra_annotations.tsv files, one per call batch, into
+// raw-annotations.tsv (docs/usage.md, Your own Gene Caller).
+process MERGE_EXTRA_ANNOTATIONS {
+    tag { name }
+    label 'process_single'
+
+    conda "${moduleDir}/../refine/environment.yml"
+    container "${ workflow.containerEngine in ['singularity', 'apptainer'] ?
+        'oras://community.wave.seqera.io/library/python_bokeh_panel_click_pruned:eecc2e59dfa7eb96' :
+        'community.wave.seqera.io/library/python_bokeh_panel_click_pruned:4aa7aba4b6411bd4' }"
+
+    input:
+    val(name)
+    path(annotations, stageAs: 'IN/raw-annotations.tsv')
+    path(extras, stageAs: 'OUT/extra?.tsv')
+
+    output:
+    path('checked/raw-annotations.tsv'), emit: annotations
+
+    script:
+    """
+    export FASTA_COLUMN="${params.CONSTANTS.FASTA_COLUMN}"
+    mkdir -p checked OUT
+    check_hook.py gene_caller_extra ${name} IN OUT checked
+    """
+}

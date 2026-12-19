@@ -58,6 +58,49 @@ nextflow_pipeline {
         }
     }
 
+    test("A custom Gene Caller's extra_annotations.tsv is merged into raw-annotations.tsv") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gene_caller = "custom"
+                custom_gene_caller = caller(projectDir, "--extra caller_note")
+                anno_dbs = "kofam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            def notes = rows.findAll { it.caller_note }.collectEntries { [(it.query_id): it.caller_note] }
+            assert notes == ["OWC_0000_k121_3157_1": "first gene", "OWC_0000_trna_1": "tRNA",
+                             "OWC_0001_k121_1650290_1": "first gene", "OWC_0001_trna_1": "tRNA"]
+            // Searches' columns are kept for the caller's genes
+            assert rows.find { it.query_id == "OWC_0000_k121_3157_2" }.kofam_id == "K14127"
+        }
+    }
+
+    test("A custom Gene Caller's extra_annotations.tsv repeating a raw-annotations.tsv column stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gene_caller = "custom"
+                custom_gene_caller = caller(projectDir, "--extra kofam_id")
+                anno_dbs = "kofam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = path("${metaDir}/nextflow.log").text
+            assert log.contains("Gene Caller custom broke its contract")
+            assert log.contains("repeats columns of raw-annotations.tsv (kofam_id)")
+        }
+    }
+
     test("--gene_caller custom without params.custom_gene_caller stops the run") {
 
         when {

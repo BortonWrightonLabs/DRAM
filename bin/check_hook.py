@@ -9,6 +9,10 @@ or add genes DRAM doesn't have.
 - gene_caller: IN holds a batch of genomes' contigs as <genome>.fa; a custom Gene Caller writes
   OUT/<genome>.faa, .fna and .gff, with Prodigal's .faa headers and genes named <contig>_<number>,
   and a .fna record and a GFF ID= for each .faa gene. RESULT gets <genome>_called_genes.*.
+  It may also write extra_annotations.tsv (query_id, the FASTA column and any new columns, for
+  any genes), which RESULT gets too.
+- gene_caller_extra: IN holds raw-annotations.tsv, OUT the Gene Caller's checked
+  extra_annotations.tsv files, one per batch; RESULT gets raw-annotations.tsv with them merged.
 - after_call: IN holds one genome's called genes (.faa, and .fna and .gff when DRAM has them);
   each must come back under its name. A Hook may drop genes, but a gene in two of the files
   stays in both or leaves both.
@@ -144,8 +148,19 @@ def check_gene_caller(in_dir, out_dir, result_dir):
     """Copy each genome's checked genes to result_dir as <genome>_called_genes.*; the reasons they fail, if any."""
     genomes = {p.stem: p for p in in_dir.iterdir()}
     expected = {f"{g}{ext}" for g in genomes for ext in GENE_FILES}
-    written = {p.name for p in out_dir.iterdir()}
+    written = {p.name for p in out_dir.iterdir()} - {EXTRA}
     problems = []
+    if (out_dir / EXTRA).exists():
+        extra = read(out_dir / EXTRA)
+        missing = [k for k in KEYS if k not in extra.columns]
+        if missing:
+            problems.append(f"its {EXTRA} has no {', '.join(missing)} column")
+        else:
+            strays = set(extra[FASTA_COLUMN]) - set(genomes)
+            if strays:
+                problems.append(
+                    f"its {EXTRA} has {FASTA_COLUMN} values not in IN ({listed(strays)}); use the genome, the .fa name without .fa"
+                )
     if written - expected:
         problems.append(
             f"it wrote files DRAM doesn't read ({listed(written - expected)}); "
@@ -186,6 +201,8 @@ def check_gene_caller(in_dir, out_dir, result_dir):
                     out_dir / f"{genome}{ext}",
                     result_dir / f"{genome}_called_genes{ext}",
                 )
+        if (out_dir / EXTRA).exists():
+            shutil.copy(out_dir / EXTRA, result_dir / EXTRA)
     return problems
 
 
@@ -253,9 +270,8 @@ def check_custom_search(name, in_dir, out_dir, result_dir):
     return problems
 
 
-def merge_extra(annotations, path):
+def merge_extra(annotations, extra):
     """Outer-join extra_annotations.tsv on the key columns; the reasons it fails, if any."""
-    extra = read(path)
     missing = [k for k in KEYS if k not in extra.columns]
     if missing:
         return None, [f"its {EXTRA} has no {', '.join(missing)} column"]
@@ -287,6 +303,15 @@ def main(hook_point, name, in_dir, out_dir, result_dir):
         problems = check_custom_search(name, in_dir, out_dir, result_dir)
     elif hook_point == "gene_caller":
         problems = check_gene_caller(in_dir, out_dir, result_dir)
+    elif hook_point == "gene_caller_extra":
+        annotations, problems = read(in_dir / "raw-annotations.tsv"), []
+        extras = [read(p) for p in sorted(out_dir.iterdir())]
+        if extras:
+            annotations, problems = merge_extra(
+                annotations, pl.concat(extras, how="diagonal")
+            )
+        if not problems:
+            annotations.write_csv(result_dir / "raw-annotations.tsv", separator="\t")
     elif hook_point == "after_call":
         problems = check_after_call(in_dir, out_dir, result_dir)
     elif hook_point == "after_search":
@@ -296,7 +321,7 @@ def main(hook_point, name, in_dir, out_dir, result_dir):
             read(in_dir / "raw-annotations.tsv"), out_dir
         )
         if not problems and (out_dir / EXTRA).exists():
-            annotations, problems = merge_extra(annotations, out_dir / EXTRA)
+            annotations, problems = merge_extra(annotations, read(out_dir / EXTRA))
         if not problems:
             annotations.write_csv(result_dir / "raw-annotations.tsv", separator="\t")
     else:
@@ -305,6 +330,7 @@ def main(hook_point, name, in_dir, out_dir, result_dir):
         what = {
             "custom_search": f"Custom Search {name}",
             "gene_caller": f"Gene Caller {name}",
+            "gene_caller_extra": f"Gene Caller {name}",
         }.get(hook_point, f"Hook {name} ({hook_point})")
         sys.exit(f"{what} broke its contract: " + "; ".join(problems) + ".")
 

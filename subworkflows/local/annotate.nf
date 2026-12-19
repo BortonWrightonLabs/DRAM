@@ -5,6 +5,7 @@ include { DB_SEARCH              } from "../../subworkflows/local/db_search.nf"
 include { GENE_LOCS              } from "../../modules/local/annotate/gene_locs.nf"
 include { GENE_LOCS as HOOKED_GENE_LOCS } from "../../modules/local/annotate/gene_locs.nf"
 include { HOOKS as AFTER_CALL; hooksAt } from "./hooks.nf"
+include { MERGE_EXTRA_ANNOTATIONS } from "../../modules/local/hooks/hook.nf"
 include { GENERATE_GFF  } from "../../modules/local/add_and_combine/generate_gff.nf"
 include { resourceBytes } from './utils_resource_classes.nf'
 include { batchManifestToTuples; collectNamePathTuples } from './utils_channels.nf'
@@ -47,6 +48,7 @@ workflow ANNOTATE {
     ch_gene_gff = channel.empty()
     ch_filtered_fasta = channel.empty()
     ch_called_genes = channel.empty()
+    ch_extra_annotations = channel.empty()
 
     if (call){
         CALL( ch_fasta )
@@ -56,6 +58,7 @@ workflow ANNOTATE {
         ch_gene_gff = CALL.out.ch_gene_gff
         ch_filtered_fasta = CALL.out.ch_filtered_fasta
         ch_called_genes = CALL.out.ch_called_genes
+        ch_extra_annotations = CALL.out.ch_extra_annotations
 
     }
     else {
@@ -151,6 +154,11 @@ workflow ANNOTATE {
             mapping
             )
         ch_combined_annotations = DB_SEARCH.out.ch_combined_annotations
+        // A custom Gene Caller's extra_annotations.tsv files, merged by gene (none: unchanged)
+        if (call && params.gene_caller == 'custom') {
+            MERGE_EXTRA_ANNOTATIONS('custom', ch_combined_annotations, ch_extra_annotations.collect().ifEmpty([]))
+            ch_combined_annotations = MERGE_EXTRA_ANNOTATIONS.out.annotations
+        }
     }
 
     emit:

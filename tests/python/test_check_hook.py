@@ -325,16 +325,16 @@ def test_gene_caller_contract_failures(tmp_path):
             "A.faa": CALLED["A.faa"]
             + ">s1_3 no positions\nM\n>s7_1 # 1 # 3 # 1 # ID=2_1\nM\n",
             "A.gff": "",
-            "extra_annotations.tsv": "",
+            "notes.txt": "",
         },
     )
     del out["A.fna"]
     outcome, _ = run_caller(tmp_path, out)
     message = str(outcome.exception)
-    for part in ("extra_annotations.tsv", "no A.fna"):
+    for part in ("notes.txt", "no A.fna"):
         assert part in message
     out["A.fna"] = CALLED["A.fna"]
-    del out["extra_annotations.tsv"]
+    del out["notes.txt"]
     outcome, _ = run_caller(tmp_path / "again", out)
     message = str(outcome.exception)
     for part in (
@@ -343,3 +343,77 @@ def test_gene_caller_contract_failures(tmp_path):
         "A.gff has no ID=",
     ):
         assert part in message
+
+
+EXTRA_ROWS = (
+    "query_id\tinput_fasta\tcaller_product\ns1_1\tA\tkinase\ns1_trna1\tA\ttRNA-Met\n"
+)
+
+
+def test_gene_caller_extra_annotations_pass_through(tmp_path):
+    outcome, result = run_caller(
+        tmp_path, dict(CALLED, **{"extra_annotations.tsv": EXTRA_ROWS})
+    )
+    assert outcome.exit_code == 0, outcome.output
+    assert result["extra_annotations.tsv"] == EXTRA_ROWS
+
+
+def test_gene_caller_extra_annotations_need_keys_and_known_genomes(tmp_path):
+    out = dict(CALLED, **{"extra_annotations.tsv": "query_id\tinput_fasta\nx\tZ\n"})
+    outcome, _ = run_caller(tmp_path, out)
+    assert "input_fasta values not in IN (Z)" in str(outcome.exception)
+    out["extra_annotations.tsv"] = "query_id\tnote\n"
+    outcome, _ = run_caller(tmp_path / "again", out)
+    assert "extra_annotations.tsv has no input_fasta column" in str(outcome.exception)
+
+
+def run_merge(tmp_path, extras):
+    for d in ("IN", "OUT", "result"):
+        (tmp_path / d).mkdir()
+    (tmp_path / "IN/raw-annotations.tsv").write_text(BEFORE)
+    for i, text in enumerate(extras):
+        (tmp_path / f"OUT/extra{i}.tsv").write_text(text)
+    args = [
+        "gene_caller_extra",
+        "custom",
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
+    ]
+    outcome = CliRunner().invoke(main, args)
+    result = tmp_path / "result/raw-annotations.tsv"
+    return outcome, pl.read_csv(
+        result, separator="\t", infer_schema=False
+    ) if result.exists() else None
+
+
+def test_gene_caller_extra_annotations_merge_every_batch(tmp_path):
+    outcome, table = run_merge(
+        tmp_path,
+        [
+            "query_id\tinput_fasta\tcaller_product\ng1\tA\tkinase\nt1\tA\ttRNA\n",
+            "query_id\tinput_fasta\tcaller_note\ng3\tB\tpartial\n",
+        ],
+    )
+    assert outcome.exit_code == 0, outcome.output
+    rows = {r["query_id"]: r for r in table.iter_rows(named=True)}
+    assert set(rows) == {"g1", "g2", "g3", "t1"}
+    assert (
+        rows["g1"]["caller_product"] == "kinase" and rows["g1"]["kofam_id"] == "K00001"
+    )
+    assert (
+        rows["t1"]["caller_product"] == "tRNA"
+        and rows["g3"]["caller_note"] == "partial"
+    )
+
+
+def test_gene_caller_extra_annotations_may_not_repeat_columns(tmp_path):
+    outcome, table = run_merge(
+        tmp_path, ["query_id\tinput_fasta\tkofam_id\ng1\tA\tK9\n"]
+    )
+    message = str(outcome.exception)
+    assert "Gene Caller custom broke its contract" in message and "kofam_id" in message
+    assert table is None
+
+
+def test_gene_caller_without_extra_annotations_keeps_raw_annotations(tmp_path):
+    outcome, table = run_merge(tmp_path, [])
+    assert outcome.exit_code == 0 and table.height == 3

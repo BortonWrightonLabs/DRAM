@@ -83,6 +83,7 @@ workflow CALL {
 
     // CALL_GENES only filtered the contigs; the user's caller runs on the same batches, checked
     // like an after_call Hook's output.
+    ch_extra_annotations = channel.empty()
     if (params.gene_caller == 'custom') {
         def caller = customGeneCaller()
         CUSTOM_GENE_CALLER(ch_filtered_batches, caller, file(caller.script), (caller.files ?: []).collect { file(it) })
@@ -94,6 +95,9 @@ workflow CALL {
         ch_gene_gff = checked.flatMap { names, files -> unpackBatchOutputs(names, files, '_called_genes.gff') }
         CUSTOM_GENE_LOCS(ch_called_proteins.map { name, faa, _bytes -> tuple(name, faa) })
         ch_gene_locs = CUSTOM_GENE_LOCS.out.prodigal_locs_tsv
+        ch_extra_annotations = checked.flatMap { _names, files ->
+            (files instanceof List ? files : [files]).findAll { it.name == 'extra_annotations.tsv' }
+        }
     }
 
     // Collect all individual fasta to pass to quast
@@ -136,4 +140,5 @@ workflow CALL {
     ch_collected_fasta
     ch_gene_gff          // channel: [ val(input_fasta name), path(gff) ]
     ch_filtered_fasta    // channel: [ val(input_fasta name), path(fasta), val(bytes) ]
+    ch_extra_annotations // channel: path(extra_annotations.tsv), one per call batch whose custom Gene Caller wrote one
 }
