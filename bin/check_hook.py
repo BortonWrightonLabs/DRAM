@@ -6,13 +6,18 @@
 A Hook may add columns, change values and drop rows. It may not drop the key columns
 or add genes DRAM doesn't have.
 
+- after_call: IN holds one genome's called genes (.faa, and .fna and .gff when DRAM has them);
+  each must come back under its name. A Hook may drop genes, but a gene in two of the files
+  stays in both or leaves both.
 - after_search: IN holds one database's formatted hits, one CSV per genome; each must come
   back under its name, keeping query_id (the genome is in the file name).
 - after_combine: IN holds raw-annotations.tsv, keyed by query_id and the FASTA column. New
   genes go in extra_annotations.tsv instead, merged here by query_id.
 """
 
+import itertools
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -67,21 +72,70 @@ def check_after_combine(before, out_dir):
     return after, problems
 
 
-def check_after_search(in_dir, out_dir, result_dir):
-    """Copy each genome's checked hits to result_dir; the reasons they fail, if any."""
+def gene_ids(path):
+    """Gene IDs in a FASTA (first word of each header) or a GFF (each feature's ID=)."""
+    if path.suffix in (".gff", ".gff3"):
+        ids = (
+            re.search(r"(?:^|;)\s*ID=([^;]+)", line.split("\t")[8])
+            for line in path.read_text().splitlines()
+            if line and not line.startswith("#") and line.count("\t") >= 8
+        )
+        return {m.group(1) for m in ids if m}
+    return {
+        line[1:].split()[0]
+        for line in path.read_text().splitlines()
+        if line.startswith(">") and line[1:].split()
+    }
+
+
+def returned_files(in_dir, out_dir, extra_hint):
+    """The names in IN, and the reasons OUT doesn't hold exactly those."""
     names = {p.name for p in in_dir.iterdir()}
     written = {p.name for p in out_dir.iterdir()}
     problems = []
     if written - names:
         problems.append(
-            f"it wrote files DRAM doesn't read ({listed(written - names)}); "
-            f"new genes go in {EXTRA} at after_combine"
+            f"it wrote files DRAM doesn't read ({listed(written - names)}); {extra_hint}"
         )
     if names - written:
         problems.append(
-            f"it gave back no {listed(names - written)}; write every file in IN to OUT, even if empty of hits"
+            f"it gave back no {listed(names - written)}; write every file in IN to OUT"
         )
-    for name in sorted(names & written):
+    return names, problems
+
+
+def check_after_call(in_dir, out_dir, result_dir):
+    """Copy the genome's checked gene files to result_dir; the reasons they fail, if any."""
+    names, problems = returned_files(
+        in_dir, out_dir, f"new genes go in {EXTRA} at after_combine"
+    )
+    if problems:
+        return problems
+    before = {name: gene_ids(in_dir / name) for name in names}
+    after = {name: gene_ids(out_dir / name) for name in names}
+    for name in sorted(names):
+        new = after[name] - before[name]
+        if new:
+            problems.append(f"its {name} has genes DRAM didn't call ({listed(new)})")
+    for a, b in itertools.combinations(sorted(names), 2):
+        both = before[a] & before[b]
+        uneven = (after[a] ^ after[b]) & both
+        if uneven:
+            problems.append(
+                f"it kept genes in one of {a} and {b} but not the other ({listed(uneven)}); drop a gene from every file"
+            )
+    if not problems:
+        for name in names:
+            shutil.copy(out_dir / name, result_dir / name)
+    return problems
+
+
+def check_after_search(in_dir, out_dir, result_dir):
+    """Copy each genome's checked hits to result_dir; the reasons they fail, if any."""
+    names, problems = returned_files(
+        in_dir, out_dir, f"new genes go in {EXTRA} at after_combine"
+    )
+    for name in sorted(names & {p.name for p in out_dir.iterdir()}):
         after = read(out_dir / name, separator=",")
         if "query_id" not in after.columns:
             problems.append(
@@ -131,7 +185,9 @@ def merge_extra(annotations, path):
     "result_dir", type=click.Path(exists=True, file_okay=False, path_type=Path)
 )
 def main(hook_point, name, in_dir, out_dir, result_dir):
-    if hook_point == "after_search":
+    if hook_point == "after_call":
+        problems = check_after_call(in_dir, out_dir, result_dir)
+    elif hook_point == "after_search":
         problems = check_after_search(in_dir, out_dir, result_dir)
     elif hook_point == "after_combine":
         annotations, problems = check_after_combine(

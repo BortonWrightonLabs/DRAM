@@ -12,7 +12,7 @@ include { HOOK_SLOT as SLOT_5 } from './hook_slot'
 // Must match the SLOT_ includes above and the calls in HOOKS below.
 def hookSlots() { 5 }
 
-def hookPoints() { ['after_search', 'after_combine'] }
+def hookPoints() { ['after_call', 'after_search', 'after_combine'] }
 
 def hooksAt(hook_point) {
     (params.hooks ?: [:])[hook_point] ?: []
@@ -61,7 +61,8 @@ def checkHooks() {
     }
 }
 
-// The files a Hook gets, one task per group (a database at after_search), and the rest, passed by.
+// The files a Hook gets, one task per group (a genome at after_call, a database at after_search),
+// and the rest, passed by.
 // A Hook with no databases gets every group.
 def hookInputs(ch_files, hook, hook_point) {
     def split = ch_files.branch { group, _file ->

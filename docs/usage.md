@@ -447,6 +447,7 @@ A Hook is your own script that DRAM runs at a Hook Point: it gets the files DRAM
 
 | Hook Point | Runs | `IN` holds |
 | --- | --- | --- |
+| `after_call` | After gene calling, or on `--input_genes`, before anything reads the genes; once per genome | The genome's `.faa`, and its `.fna` and `.gff` when DRAM has them, under their names (`<genome>_called_genes.faa` from gene calling) |
 | `after_search` | After an MMseqs2 or HMM search (not dbCAN or RGI, which run their own tools), before its hits are combined; once per database the Hook names | That database's hits, one CSV per genome, named `<genome>___...csv` |
 | `after_combine` | Just before Refine, with `--annotate` or `--annotations` | `raw-annotations.tsv` |
 
@@ -479,6 +480,7 @@ DRAM runs a Hook as `script IN OUT [files...] [args]`. `IN` is a folder of the H
 DRAM checks each Hook's output before using it, and stops the run, naming the Hook, if the output breaks these rules:
 
 - A Hook may add columns, change values and drop rows.
+- `after_call`: it must give back every file and add no genes. It may drop genes, but a gene in two of the files must stay in both or leave both. DRAM reads gene positions from the `.faa` headers, so keep them as the Gene Caller wrote them.
 - `after_search`: it must give back every file, keep `query_id`, and add no hits for genes the search didn't hit. The genome is in the file name.
 - `after_combine`: it may not drop `query_id` or `input_fasta`, change a gene's `input_fasta`, or add genes DRAM doesn't have. To add genes, or columns for some genes, write them to `OUT/extra_annotations.tsv` too: `query_id`, `input_fasta` and the new columns. DRAM merges it into `raw-annotations.tsv` by gene.
 
@@ -494,7 +496,7 @@ process {
 }
 ```
 
-The published `ANNOTATE/raw-annotations.tsv` is the last `after_combine` Hook's checked output; `after_search` Hooks' hits are published only as part of it. The Hooks in [tests/hooks](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/hooks) are working examples, run by the tests.
+The published files are the last Hook's checked output: the called genes in `ANNOTATE/PRODIGAL` and `ANNOTATE/RENAMED_GFFS` (`after_call`), and `ANNOTATE/raw-annotations.tsv` (`after_combine`). `after_search` Hooks' hits are published only as part of `raw-annotations.tsv`. The Hooks in [tests/hooks](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/hooks) are working examples, run by the tests.
 
 ## Important Core Nextflow Options
 
