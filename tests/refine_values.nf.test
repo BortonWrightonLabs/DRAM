@@ -74,6 +74,57 @@ nextflow_pipeline {
         }
     }
 
+    test("--fasta_column reports per that column, without tRNAs") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = true
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/dram1/annotations.tsv"
+                trnas = "${projectDir}/tests/data/dram1/trnas"
+                summarize = true
+                fasta_column = "scaffold"
+            }
+        }
+
+        then {
+            assert workflow.success
+            def table = path("${params.outdir}/SUMMARIZE/topic_summary.tsv").csv(sep: "\t")
+            def scaffolds = path("${projectDir}/tests/data/dram1/annotations.tsv").csv(sep: "\t").columns["scaffold"].unique()
+            assert table.columnNames.containsAll(scaffolds)
+            assert !table.columnNames.contains("genome_01")
+            // tRNAs are counted per genome, so Refine leaves them out (the DRAM1 test counts Ala (CGC))
+            def ala = table.rows.find { it.gene_id.contains("Ala (CGC)") }
+            assert scaffolds.every { ala[it] as int == 0 }
+        }
+    }
+
+    test("A --fasta_column the annotations lack stops Refine") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = false
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                summarize = true
+                fasta_column = "contig"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("Invalid value for '--fasta_column': the annotations have no contig column")
+        }
+    }
+
     test("A --functions file that fails to load stops Refine with dram-rules' error") {
 
         when {

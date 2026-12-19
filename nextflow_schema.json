@@ -354,6 +354,10 @@
                     "type": "string",
                     "description": "Python files of custom rule functions, comma separated, for the rules in your custom sheets. See dram-rules' docs/custom_rule_functions.md."
                 },
+                "fasta_column": {
+                    "type": "string",
+                    "description": "Annotations column that Refine's tables report per, in place of the genome, such as a column of contigs unique across genomes. Refine then leaves out tRNAs, which are counted per genome. Refine only: DRAM still keys annotations by genome."
+                },
                 "viz_custom": {
                     "type": "string",
                     "description": "Custom visualize rule sheets (TSV). Comma separated; custom sheets add to the built-in ones."

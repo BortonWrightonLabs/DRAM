@@ -285,7 +285,8 @@ workflow DRAM {
             ].findAll().join(' ')
             REFINE(
                 ch_final_annots,
-                ch_trna_combined,
+                // tRNAs are counted per genome, so they'd land beside another column's values
+                params.fasta_column ? default_sheet : ch_trna_combined,
                 options,
                 files(params.viz_custom ?: deprecated(['viz_rules_tsv'], 'viz_custom')),
                 files(params.traits_custom ?: deprecated(['trait_rules_tsv'], 'traits_custom')),
