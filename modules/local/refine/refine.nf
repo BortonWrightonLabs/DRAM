@@ -14,6 +14,7 @@ process REFINE {
     path( traits_custom, stageAs: "traits_custom/*" )
     path( sum_custom, stageAs: "sum_custom/*" )
     path( descriptions, stageAs: "descriptions/*" )
+    path( functions, stageAs: "functions/*" )
     path( mapping )
     path( common_rules_tsv )
 
@@ -35,6 +36,7 @@ process REFINE {
         ${sheets('--traits_custom', traits_custom)} \\
         ${sheets('--sum_custom', sum_custom)} \\
         ${sheets('--descriptions', descriptions)} \\
+        ${[functions].flatten().collect { "--functions ${it}" }.join(' ')} \\
         ${mapping ? "--mapping ${mapping}" : ''} \\
         ${common_rules_tsv ? "--common_rules_tsv ${common_rules_tsv}" : ''} \\
         $args
