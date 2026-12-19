@@ -224,3 +224,61 @@ def test_after_call_new_gene_fails(tmp_path):
     assert outcome.exit_code != 0 and "genes DRAM didn't call (s9_1)" in str(
         outcome.exception
     )
+
+
+# custom_search: a batch of genomes' .faa; OUT/<stem>.tsv each
+def run_custom(tmp_path, out):
+    for d in ("IN", "OUT", "result"):
+        (tmp_path / d).mkdir()
+    (tmp_path / "IN/A_called_genes.faa").write_text(GENES["A_called_genes.faa"])
+    (tmp_path / "IN/B_called_genes.faa").write_text(">s2_1 # 1 # 9 # 1 # ID=1_1\nMK\n")
+    for name, text in out.items():
+        (tmp_path / "OUT" / name).write_text(text)
+    args = [
+        "custom_search",
+        "demo",
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
+    ]
+    outcome = CliRunner().invoke(main, args)
+    return outcome, {p.name: p.read_text() for p in (tmp_path / "result").iterdir()}
+
+
+def test_custom_search_hits_become_combine_files(tmp_path):
+    outcome, result = run_custom(
+        tmp_path,
+        {
+            "A_called_genes.tsv": "query_id\tdemo_id\tdemo_bitScore\ns1_2\tX1\t50\n",
+            "B_called_genes.tsv": "query_id\tdemo_id\n",
+        },
+    )
+    assert outcome.exit_code == 0, outcome.output
+    assert result == {
+        "A___demo_hits.csv": "query_id,demo_id,demo_bitScore\ns1_2,X1,50\n",
+        "B___demo_hits.csv": "query_id,demo_id\n",
+    }
+
+
+def test_custom_search_contract_failures_name_the_search(tmp_path):
+    outcome, result = run_custom(
+        tmp_path,
+        {
+            "A_called_genes.tsv": "query_id\tdemo_id\tscore\ns9_9\tX1\t1\n",
+            "notes.txt": "",
+        },
+    )
+    message = str(outcome.exception)
+    assert outcome.exit_code != 0 and "Custom Search demo broke its contract" in message
+    for part in ("notes.txt", "B_called_genes.tsv", "score", "s9_9"):
+        assert part in message
+    assert result == {}
+
+
+def test_custom_search_without_its_id_column_fails(tmp_path):
+    outcome, _ = run_custom(
+        tmp_path,
+        {
+            "A_called_genes.tsv": "query_id\tdemo_x\n",
+            "B_called_genes.tsv": "query_id\tdemo_id\n",
+        },
+    )
+    assert outcome.exit_code != 0 and "no demo_id column" in str(outcome.exception)

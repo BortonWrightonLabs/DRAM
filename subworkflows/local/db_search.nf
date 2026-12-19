@@ -23,7 +23,9 @@ include { RUNDBCAN_CAZYMEANNOTATION                     } from '../../modules/nf
 
 include {checkDBVersion                                 } from '../../subworkflows/local/utils_pipeline_setup.nf'
 include { resourceClass } from './utils_resource_classes.nf'
-include { HOOKS as AFTER_SEARCH; hooksAt } from './hooks.nf'
+include { HOOKS as AFTER_SEARCH; hooksAt; checkScriptEntry } from './hooks.nf'
+include { CUSTOM_SEARCH; CHECK_CUSTOM_SEARCH } from '../../modules/local/annotate/custom_search.nf'
+include { bucketSearchBatches; batchMaxBytes } from './utils_batches.nf'
 
 // The MMseqs2 databases, by the name users type in --anno_dbs and the *_dbs
 // options. The GPU flags and the sensitivity-rounds check both read this.
@@ -76,12 +78,32 @@ def customDatabases(String tool) {
     }
 }
 
-// Unknown names in the *_dbs options, and custom databases that can't be searched, stop the run.
+// The user's own search tools (docs/usage.md, Your own search tools).
+def customSearches() {
+    params.custom_searches ?: []
+}
+
+// Unknown names in the *_dbs options, and custom databases or searches that can't be run, stop the run.
 // Called from PIPELINE_INITIALISATION, before any input is read: an error raised once channels
 // are running can be hidden by another one.
 def checkSearchDbOptions() {
     def custom_mmseqs = customDatabases('mmseqs')*.label
     def custom_hmm = customDatabases('hmm')*.label
+    if (!(customSearches() instanceof List)) {
+        error("params.custom_searches must be a list of Custom Searches, set in a config file (see the usage docs, Your own search tools).")
+    }
+    customSearches().each { search ->
+        checkScriptEntry(search, 'Custom Search', 'params.custom_searches', ['name', 'script', 'files', 'args', 'container', 'conda'])
+    }
+    def searched = customSearches()*.name
+    def taken = searched.intersect(mmseqsDatabases() + hmmDatabases() + custom_mmseqs + custom_hmm)
+    if (taken) {
+        error("Custom Searches can't take the name of a built-in or custom database: ${taken.unique().join(', ')}. Rename the search.")
+    }
+    def repeated_searches = searched.countBy { it }.findAll { it.value > 1 }.keySet()
+    if (repeated_searches) {
+        error("Custom Searches share a name, so their columns would overwrite each other: ${repeated_searches.join(', ')}.")
+    }
     // Searches branch on built-in names (Pfam's profile search, KEGG's and MEROPS' descriptions),
     // so a custom database can't take one, even when the built-in isn't searched.
     def reserved = (custom_mmseqs + custom_hmm).intersect(mmseqsDatabases() + hmmDatabases())
@@ -232,6 +254,9 @@ workflow DB_SEARCH {
         addHmm.call(db.label, db.label, 'custom HMM', db.path.toString(), db.sheet ?: default_sheet, params.custom_hmm_e_value, false)
     }
 
+    // Custom Searches: the user's own tools, on the same gene batches as the built-in searches.
+    customSearches().each { search -> searches << [search.name, search.name] }
+
     // after_search Hooks get the hits of the searches they name, by --anno_dbs name or column label.
     after_search_hooks = hooksAt('after_search').collect { hook ->
         def labels = hook.databases.collectMany { name ->
@@ -256,6 +281,20 @@ workflow DB_SEARCH {
     if (hmm_rows) {
         HMM_SEARCH_WORKFLOW(ch_hmm_queries, channel.fromList(hmm_rows))
         formattedOutputChannels = formattedOutputChannels.mix(HMM_SEARCH_WORKFLOW.out.formatted_hits)
+    }
+
+    if (customSearches()) {
+        // shortcut: one process for every size class; set resources with withName: CUSTOM_SEARCH
+        def buckets = bucketSearchBatches(ch_hmm_queries, params.search_batch_size as int, batchMaxBytes(params.search_batch_max_size))
+        def rows = channel.fromList(customSearches().collect { search ->
+            tuple(search, file(search.script), (search.files ?: []).collect { file(it) })
+        })
+        CUSTOM_SEARCH(buckets.small.mix(buckets.medium, buckets.large)
+            .map { _class, names, proteins, _locs -> tuple(names, proteins) }
+            .combine(rows))
+        CHECK_CUSTOM_SEARCH(CUSTOM_SEARCH.out.out)
+        formattedOutputChannels = formattedOutputChannels.mix(CHECK_CUSTOM_SEARCH.out.hits
+            .flatMap { name, files -> (files instanceof List ? files : [files]).collect { tuple(null, name, it) } })
     }
 
     // dbCAN3 annotation

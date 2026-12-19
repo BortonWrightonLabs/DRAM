@@ -18,6 +18,29 @@ def hooksAt(hook_point) {
     (params.hooks ?: [:])[hook_point] ?: []
 }
 
+// A Hook's or Custom Search's entry (what: 'Hook' or 'Custom Search'): its name, script and
+// files, and no fields but these.
+def checkScriptEntry(entry, String what, String where, List fields) {
+    if (!(entry instanceof Map)) {
+        error("${where}: each ${what} must be a map such as [name: 'x', script: '/path/to/x.py'] (got ${entry}).")
+    }
+    if (!(entry.name ==~ /[a-z0-9_]+/)) {
+        error("${where}: each ${what} needs a name of lowercase letters, digits and _ (got '${entry.name}').")
+    }
+    if (!entry.script || !file(entry.script).exists()) {
+        error("${what} ${entry.name}: script '${entry.script}' not found.")
+    }
+    (entry.files ?: []).each { f ->
+        if (!file(f).exists()) {
+            error("${what} ${entry.name}: file '${f}' not found.")
+        }
+    }
+    def extra = entry.keySet() - fields
+    if (extra) {
+        error("${what} ${entry.name} (${where}): unknown field(s) ${extra.join(', ')}. Fields: ${fields.join(', ')}.")
+    }
+}
+
 // Called with the other option checks before the run starts.
 def checkHooks() {
     def hooks = params.hooks ?: [:]
@@ -33,22 +56,8 @@ def checkHooks() {
             error("params.hooks.${hook_point} has ${list.size()} Hooks; DRAM runs at most ${hookSlots()} at one Hook Point. Combine some into one script whose container has all their dependencies.")
         }
         list.each { hook ->
-            if (!(hook.name ==~ /[a-z0-9_]+/)) {
-                error("params.hooks.${hook_point}: each Hook needs a name of lowercase letters, digits and _ (got '${hook.name}').")
-            }
-            if (!hook.script || !file(hook.script).exists()) {
-                error("Hook ${hook.name}: script '${hook.script}' not found.")
-            }
-            (hook.files ?: []).each { f ->
-                if (!file(f).exists()) {
-                    error("Hook ${hook.name}: file '${f}' not found.")
-                }
-            }
-            def fields = ['name', 'script', 'files', 'args', 'container', 'conda'] + (hook_point == 'after_search' ? ['databases'] : [])
-            def extra = hook.keySet() - fields
-            if (extra) {
-                error("Hook ${hook.name}: unknown field(s) ${extra.join(', ')}. Fields at ${hook_point}: ${fields.join(', ')}.")
-            }
+            checkScriptEntry(hook, 'Hook', "params.hooks.${hook_point}",
+                ['name', 'script', 'files', 'args', 'container', 'conda'] + (hook_point == 'after_search' ? ['databases'] : []))
             // Which databases are searched is known only once the search is set up; DB_SEARCH checks the names.
             if (hook_point == 'after_search' && !(hook.databases instanceof List && hook.databases)) {
                 error("Hook ${hook.name}: an after_search Hook needs databases, a list of the databases whose hits it changes, e.g. databases: ['kofam'].")

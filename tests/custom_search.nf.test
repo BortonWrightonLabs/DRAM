@@ -1,0 +1,91 @@
+nextflow_pipeline {
+
+    name "Users' own search tools (params.custom_searches)"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // tests/custom_searches/fixed_hits.py "searches" by looking genes up in fixed_hits.tsv:
+    // OWC_0000_k121_3157_1 -> FIX0001 (score 88.5), OWC_0001_k121_21365628_5 -> FIX0002 (120).
+    // projectDir is only known inside params, so it is passed in
+    def search = { dir, String args -> [name: "demo", script: "${dir}/tests/custom_searches/fixed_hits.py",
+        files: ["${dir}/tests/custom_searches/fixed_hits.tsv"], args: args] }
+
+    test("A Custom Search's hits get <name>_* columns in raw-annotations.tsv") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                custom_searches = [search(projectDir, "--name demo")]
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            def hits = rows.findAll { it.demo_id }.collectEntries { [(it.query_id): it.demo_id] }
+            assert hits == ["OWC_0000_k121_3157_1": "FIX0001", "OWC_0001_k121_21365628_5": "FIX0002"]
+            assert rows.find { it.query_id == "OWC_0000_k121_3157_1" }.input_fasta == "OWC_0000"
+        }
+    }
+
+    test("after_search Hooks can name a Custom Search") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                custom_searches = [search(projectDir, "--name demo")]
+                hooks = [after_search: [
+                    [name: "min_bitscore", script: "${projectDir}/tests/hooks/min_bitscore.py",
+                     databases: ["demo"], args: "--min 100"],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            assert rows.findAll { it.demo_id }*.query_id == ["OWC_0001_k121_21365628_5"]
+        }
+    }
+
+    test("A Custom Search named after a database stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                custom_searches = [search(projectDir, "--name kofam") + [name: "kofam"]]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("Custom Searches can't take the name of a built-in or custom database: kofam")
+        }
+    }
+
+    test("A Custom Search whose hits lack <name>_id stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "kofam"
+                summarize = false
+                custom_searches = [search(projectDir, "--name demo --no-id")]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = path("${metaDir}/nextflow.log").text
+            assert log.contains("Custom Search demo broke its contract")
+            assert log.contains("no demo_id column")
+        }
+    }
+}

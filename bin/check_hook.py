@@ -11,6 +11,9 @@ or add genes DRAM doesn't have.
   stays in both or leaves both.
 - after_search: IN holds one database's formatted hits, one CSV per genome; each must come
   back under its name, keeping query_id (the genome is in the file name).
+- custom_search: IN holds a batch of genomes' .faa files; a Custom Search NAME writes
+  OUT/<faa name without .faa>.tsv for each, with query_id, NAME_id and only NAME_* columns,
+  hitting only the genome's genes. RESULT gets <genome>___NAME_hits.csv, which combine reads.
 - after_combine: IN holds raw-annotations.tsv, keyed by query_id and the FASTA column. New
   genes go in extra_annotations.tsv instead, merged here by query_id.
 """
@@ -155,6 +158,45 @@ def check_after_search(in_dir, out_dir, result_dir):
     return problems
 
 
+def check_custom_search(name, in_dir, out_dir, result_dir):
+    """Write each genome's checked hits to result_dir; the reasons they fail, if any."""
+    faas = {f"{p.stem}.tsv": p for p in in_dir.iterdir()}
+    written = {p.name for p in out_dir.iterdir()}
+    problems = []
+    if written - set(faas):
+        problems.append(
+            f"it wrote files DRAM doesn't read ({listed(written - set(faas))}); "
+            "write one <.faa name without .faa>.tsv per .faa in IN, and nothing else"
+        )
+    if set(faas) - written:
+        problems.append(f"it wrote no {listed(set(faas) - written)}")
+    hits_by_genome = {}
+    for tsv in sorted(set(faas) & written):
+        hits = read(out_dir / tsv)
+        missing = [c for c in ("query_id", f"{name}_id") if c not in hits.columns]
+        if missing:
+            problems.append(f"its {tsv} has no {', '.join(missing)} column")
+            continue
+        stray = [
+            c for c in hits.columns if c != "query_id" and not c.startswith(f"{name}_")
+        ]
+        if stray:
+            problems.append(
+                f"its {tsv} has columns not named {name}_* ({listed(stray)}), which could overwrite other searches' columns"
+            )
+        new = set(hits["query_id"]) - gene_ids(faas[tsv])
+        if new:
+            problems.append(
+                f"its {tsv} has hits for genes not in {faas[tsv].name} ({listed(new)})"
+            )
+        # The genome, as combine reads it from the genes file's name
+        hits_by_genome[faas[tsv].stem.split("_called_genes")[0]] = hits
+    if not problems:
+        for genome, hits in hits_by_genome.items():
+            hits.write_csv(result_dir / f"{genome}___{name}_hits.csv")
+    return problems
+
+
 def merge_extra(annotations, path):
     """Outer-join extra_annotations.tsv on the key columns; the reasons it fails, if any."""
     extra = read(path)
@@ -185,7 +227,9 @@ def merge_extra(annotations, path):
     "result_dir", type=click.Path(exists=True, file_okay=False, path_type=Path)
 )
 def main(hook_point, name, in_dir, out_dir, result_dir):
-    if hook_point == "after_call":
+    if hook_point == "custom_search":
+        problems = check_custom_search(name, in_dir, out_dir, result_dir)
+    elif hook_point == "after_call":
         problems = check_after_call(in_dir, out_dir, result_dir)
     elif hook_point == "after_search":
         problems = check_after_search(in_dir, out_dir, result_dir)
@@ -200,11 +244,12 @@ def main(hook_point, name, in_dir, out_dir, result_dir):
     else:
         raise click.UsageError(f"unknown Hook Point {hook_point}")
     if problems:
-        sys.exit(
-            f"Hook {name} ({hook_point}) broke its contract: "
-            + "; ".join(problems)
-            + "."
+        what = (
+            f"Custom Search {name}"
+            if hook_point == "custom_search"
+            else f"Hook {name} ({hook_point})"
         )
+        sys.exit(f"{what} broke its contract: " + "; ".join(problems) + ".")
 
 
 if __name__ == "__main__":
