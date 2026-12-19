@@ -59,6 +59,9 @@ nextflow_pipeline {
                 ecos = "eng_sys,ag,bgc,gut,aquatic"  // visualize every ecosystem sheet, not only gut
                 traits = true
                 visualize = true
+                // a rule calling a --functions function; its value is in the baseline
+                viz_custom = "${projectDir}/tests/data/custom/functions_sheet.tsv"
+                functions = "${projectDir}/tests/data/custom/functions.py"
             }
         }
 
@@ -68,6 +71,32 @@ nextflow_pipeline {
                 "${projectDir}/tests/data/synthetic/baseline_values.tsv", "--check", "synthetic_values",
                 "--allowlist", "${projectDir}/tests/data/allowlist.tsv"])
             assert code == 0 : out
+        }
+    }
+
+    test("A --functions file that fails to load stops Refine with dram-rules' error") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                rename = false
+                annotate = false
+                qc = false
+                anno_dbs = ""
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                visualize = true
+                ecos = "none"
+                viz_custom = "${projectDir}/tests/data/custom/functions_sheet.tsv"
+                functions = "${projectDir}/tests/data/custom/broken_functions.py"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = path("${metaDir}/nextflow.log").text
+            assert log.contains("Error loading functions file functions/broken_functions.py")
+            assert log.contains("this functions file is broken on purpose")
         }
     }
 }

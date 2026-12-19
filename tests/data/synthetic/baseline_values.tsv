@@ -70,4 +70,5 @@ presence	visualize/eng_sys	Cellulose	synthetic_01	True
 presence	visualize/eng_sys	Iron Oxidation	synthetic_01	True
 presence	visualize/eng_sys	Iron Oxidation	synthetic_02	True
 presence	visualize/eng_sys	Iron/Manganese/Selenium-Reduction	synthetic_01	True
+presence	visualize/functions_sheet	majority_of_three	synthetic_01	True
 presence	visualize/gut	Cellulose	synthetic_01	True
