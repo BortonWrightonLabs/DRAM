@@ -23,14 +23,20 @@ process HOOK {
     path(files, stageAs: 'hook_files/*')
     // group: the genome at after_call, the database at after_search, '' at after_combine and after_refine. in_name: '', or the one file's name in IN.
     tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*')
+    // needs: ['fastas']: CALL_GENES' filtered <genome>_<min_contig_len>.fa, linked as FASTAS/<genome>.fa
+    path(fastas, stageAs: 'fasta_files/*')
 
     output:
     tuple val(group), path('OUT'), emit: out
 
     script:
     def extra = files instanceof List ? files.join(' ') : files
+    def link_fastas = (fastas instanceof List ? fastas : [fastas]).collect {
+        "ln -s ../${it} FASTAS/${it.toString().tokenize('/').last() - "_${params.min_contig_len}.fa"}.fa"
+    }
     """
     ${linkIn(in_name)}
+    ${link_fastas ? (['mkdir FASTAS'] + link_fastas).join('\n    ') : ''}
     run_user_script.sh "Hook ${hook.name}" ${script} IN OUT ${extra} ${hook.args ?: ''}
     """
 }

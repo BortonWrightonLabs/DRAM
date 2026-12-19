@@ -266,7 +266,8 @@ workflow DRAM {
         }
 
         if (params.annotate || params.annotations) {
-            AFTER_COMBINE('after_combine', hooksAt('after_combine'), ch_final_annots.map { tuple('', it) })
+            AFTER_COMBINE('after_combine', hooksAt('after_combine'), ch_final_annots.map { tuple('', it) },
+                params.annotate ? ANNOTATE.out.ch_filtered_fasta.map { it[1] }.toList() : [])
             ch_final_annots = AFTER_COMBINE.out.files.map { it[1] }
         }
 
@@ -297,7 +298,7 @@ workflow DRAM {
                 params.annotate ? [] : mapping,
                 files(params.common_rules_tsv ?: deprecated(['viz_common_rules_tsv', 'trait_common_rules_tsv'], 'common_rules_tsv')),
             )
-            AFTER_REFINE('after_refine', hooksAt('after_refine'), REFINE.out.outputs.flatten().map { tuple('', it) })
+            AFTER_REFINE('after_refine', hooksAt('after_refine'), REFINE.out.outputs.flatten().map { tuple('', it) }, [])
         }
     }
 

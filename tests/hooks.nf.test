@@ -107,7 +107,7 @@ nextflow_pipeline {
         }
     }
 
-    test("An after_call Hook's dropped gene is gone everywhere; an after_search Hook changes only the databases it names") {
+    test("An after_call Hook's dropped gene is gone everywhere; an after_search Hook changes only the databases it names; an after_combine Hook with needs: ['fastas'] reads the contigs") {
 
         when {
             params {
@@ -124,6 +124,9 @@ nextflow_pipeline {
                         [name: "min_bitscore", script: "${projectDir}/tests/hooks/min_bitscore.py",
                          databases: ["kofam", "vog"], args: "--min 100"],
                     ],
+                    after_combine: [
+                        [name: "contig_lengths", script: "${projectDir}/tests/hooks/contig_lengths.py", needs: ["fastas"]],
+                    ],
                 ]
             }
         }
@@ -132,6 +135,7 @@ nextflow_pipeline {
             assert workflow.success
             def out = params.outdir
             def rows = path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            assert rows && rows.every { it.hook_contig_length == it.scaffold_length }
 
             // after_call: without the Hook every called gene is in raw-annotations.tsv, this one included
             def gene = "OWC_0000_k121_3157_1"
@@ -149,6 +153,26 @@ nextflow_pipeline {
             assert scores("kofam_full_bitScore") && scores("kofam_full_bitScore").every { it >= 100 }
             assert !scores("vogdb_full_bitScore")
             assert scores("uniref_bitScore").any { it < 100 }  // not named, so untouched
+        }
+    }
+
+    test("A Hook that needs fastas in an --annotations run stops the run before it starts") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input_fasta = null
+                annotate = false
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                hooks = [after_combine: [
+                    [name: "contig_lengths", script: "${projectDir}/tests/hooks/contig_lengths.py", needs: ["fastas"]],
+                ]]
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("Hook contig_lengths needs fastas")
         }
     }
 
