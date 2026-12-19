@@ -114,7 +114,7 @@
                 "gene_caller": {
                     "type": "string",
                     "description": "Gene Caller: prodigal, pyrodigal (Prodigal reimplemented, faster, can use several threads) or pyrodigal_gv (pyrodigal plus models for giant viruses and phages with alternative genetic codes).",
-                    "default": "prodigal",
+                    "default": "pyrodigal",
                     "enum": ["prodigal", "pyrodigal", "pyrodigal_gv"]
                 },
                 "prodigal_mode": {

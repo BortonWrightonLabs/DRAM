@@ -764,13 +764,13 @@
                 "ANNOTATE/PRODIGAL/OWC_0001_2500.fa": "651a1d0f186fe7e9d92d65aef45e2a90",
                 "ANNOTATE/PRODIGAL/OWC_0001_called_genes.faa": "2688b764a3041893463f6642a6274576",
                 "ANNOTATE/PRODIGAL/OWC_0001_called_genes.fna": "f9c89d25564e0d05a8b8926ccc16ffc1",
-                "ANNOTATE/RENAMED_GFFS/OWC_0000_called_genes.gff": "f07b1bc2c42ff683046967f210acf677",
-                "ANNOTATE/RENAMED_GFFS/OWC_0001_called_genes.gff": "f5b234f47ee59b34a7dba2823c0f0b4d",
+                "ANNOTATE/RENAMED_GFFS/OWC_0000_called_genes.gff": "3700c76a810797922310fd57e4b77b4f",
+                "ANNOTATE/RENAMED_GFFS/OWC_0001_called_genes.gff": "f59f24cb704244997f89e28a28eb7e4d",
                 "ANNOTATE/RENAMED_HEADERS/OWC_0000.fa": "5da97528bbd42187d8e323f160062fbf",
                 "ANNOTATE/RENAMED_HEADERS/OWC_0001.fa": "1dbc4cdca3a1cf47fdaeedb17aa81770"
             }
         ],
-        "timestamp": "2026-12-18T16:29:08.958713962",
+        "timestamp": "2026-12-18T23:36:56.484771134",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"

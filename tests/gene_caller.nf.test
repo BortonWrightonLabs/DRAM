@@ -1,12 +1,12 @@
 nextflow_pipeline {
 
-    name "--gene_caller pyrodigal and pyrodigal_gv call Prodigal's genes in Prodigal's formats"
+    name "--gene_caller prodigal and pyrodigal_gv call the same genes as the default, pyrodigal, in Prodigal's formats"
     script "../main.nf"
     config "./pr.config"
     tag "pr"
 
-    // prodigal itself runs in every other PR test
-    ["pyrodigal", "pyrodigal_gv"].each { caller ->
+    // pyrodigal, the default, runs in every other PR test
+    ["prodigal", "pyrodigal_gv"].each { caller ->
 
         test(caller) {
 
