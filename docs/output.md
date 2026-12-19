@@ -23,6 +23,13 @@ This is a work in progress, but here is an updated list of output files for DRAM
 </details>
 
 <details>
+<summary><strong>HOOKS/</strong></summary>
+
+- `<Hook Point>/<Hook name>/` — the files a Hook wrote under `OUT/extras/`, only if it wrote any (see [Hooks](usage.md#hooks))
+
+</details>
+
+<details>
 <summary><strong>multiqc/</strong></summary>
 
 - `multiqc_report.html` — Aggregated QC report (HTML)

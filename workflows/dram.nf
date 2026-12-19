@@ -21,6 +21,7 @@ include { ANNOTATE               } from "../subworkflows/local/annotate.nf"
 include { QC                     } from "../subworkflows/local/qc.nf"
 include { ADD_ANNOTATIONS        } from "../modules/local/add_and_combine/add_annotations.nf"
 include { HOOKS as AFTER_COMBINE; hooksAt } from "../subworkflows/local/hooks.nf"
+include { HOOKS as AFTER_REFINE           } from "../subworkflows/local/hooks.nf"
 include { DECOMPRESS_FASTA       } from "../modules/local/rename/decompress_fasta.nf"
 include { RENAME as RENAME_FASTA } from "../modules/local/rename/rename.nf"
 include { resourceBytes          } from '../subworkflows/local/utils_resource_classes.nf'
@@ -139,6 +140,9 @@ workflow DRAM {
 
 
 
+    if (hooksAt('after_refine') && !(summarize || visualize || traits)) {
+        error("params.hooks.after_refine: after_refine Hooks need Refine; add --summarize, --visualize, --traits or --refine.")
+    }
     if (summarize && !use_kegg && !use_kofam && !use_dbcan && !use_merops && !params.annotations) {
         error("Error: If you are using summarize, you must also use --use_kegg, --use_kofam, --use_dbcan, or --use_merops.")
     }
@@ -292,6 +296,7 @@ workflow DRAM {
                 params.annotate ? [] : mapping,
                 files(params.common_rules_tsv ?: deprecated(['viz_common_rules_tsv', 'trait_common_rules_tsv'], 'common_rules_tsv')),
             )
+            AFTER_REFINE('after_refine', hooksAt('after_refine'), REFINE.out.outputs.flatten().map { tuple('', it) })
         }
     }
 

@@ -13,6 +13,8 @@ change values and drop rows. It may not drop the key columns or add genes DRAM d
   back under its name, keeping query_id (the genome is in the file name).
 - after_combine: IN holds raw-annotations.tsv, keyed by query_id and the FASTA column. New
   genes go in extra_annotations.tsv instead, merged here by query_id.
+- after_refine: IN holds Refine's folders (SUMMARIZE/, VISUALIZE/, TRAITS/); every file in them
+  must come back under its path. The check reads none of them.
 - custom_search: IN holds a batch of genomes' .faa files; a Custom Search NAME writes
   OUT/<faa name without .faa>.tsv for each, with query_id, NAME_id and only NAME_* columns,
   hitting only the genome's genes. RESULT gets <genome>___NAME_hits.csv, which combine reads.
@@ -23,6 +25,9 @@ change values and drop rows. It may not drop the key columns or add genes DRAM d
   any genes), which RESULT gets too.
 - gene_caller_extra: IN holds raw-annotations.tsv, OUT the Gene Caller's checked
   extra_annotations.tsv files, one per batch; RESULT gets raw-annotations.tsv with them merged.
+
+At a Hook Point, a Hook may also write anything under OUT/extras, which no check reads; DRAM
+publishes it as the Hook's own (docs/usage.md, Hooks).
 
 Each check returns (outputs, problems): outputs maps a RESULT file name to the file to copy or
 the table to write, and is written only when there are no problems.
@@ -42,6 +47,8 @@ FASTA_COLUMN = os.getenv("FASTA_COLUMN", "input_fasta")
 KEYS = ["query_id", FASTA_COLUMN]
 EXTRA = "extra_annotations.tsv"
 RAW = "raw-annotations.tsv"
+# A Hook's own files, which DRAM publishes but never reads; CHECK_HOOK copies them out
+EXTRAS = "extras"
 # What parse_faa.sh and combine read from a .faa header: the gene <contig>_<number>, start, stop,
 # strand, and Prodigal's ID=<anything>_<number>
 PRODIGAL_HEADER = re.compile(r"\S+_\d+ # \d+ # \d+ # -?1 # ID=[^;\s]*_\d+(;|\s|$)")
@@ -61,6 +68,15 @@ def listed(values, most=5):
 
 def names_in(folder):
     return {p.name for p in folder.iterdir()}
+
+
+def paths_in(folder):
+    """Every file under folder, as a path relative to it, following links (IN links Refine's folders)."""
+    return {
+        str(Path(root, f).relative_to(folder))
+        for root, _, files in os.walk(folder, followlinks=True)
+        for f in files
+    }
 
 
 def file_problems(written, expected, hint):
@@ -116,7 +132,7 @@ def merge_extra(annotations, extra):
 def check_after_call(_name, in_dir, out_dir):
     names = names_in(in_dir)
     problems = file_problems(
-        names_in(out_dir),
+        names_in(out_dir) - {EXTRAS},
         names,
         f"give back every file in IN; new genes go in {EXTRA} at after_combine",
     )
@@ -140,7 +156,7 @@ def check_after_call(_name, in_dir, out_dir):
 def check_after_search(_name, in_dir, out_dir):
     names = names_in(in_dir)
     problems = file_problems(
-        names_in(out_dir),
+        names_in(out_dir) - {EXTRAS},
         names,
         f"give back every file in IN; new genes go in {EXTRA} at after_combine",
     )
@@ -187,6 +203,16 @@ def check_after_combine(_name, in_dir, out_dir):
     if not problems and (out_dir / EXTRA).exists():
         after, problems = merge_extra(after, read(out_dir / EXTRA))
     return {RAW: after}, problems
+
+
+def check_after_refine(_name, in_dir, out_dir):
+    names = paths_in(in_dir)
+    problems = file_problems(
+        {p for p in paths_in(out_dir) if not p.startswith(f"{EXTRAS}/")},
+        names,
+        "give back every file in IN under its folder; write new files in OUT/extras",
+    )
+    return {name: out_dir / name for name in names}, problems
 
 
 def check_custom_search(name, in_dir, out_dir):
@@ -285,6 +311,7 @@ CHECKS = {
     "after_call": (check_after_call, "Hook {name} (after_call)"),
     "after_search": (check_after_search, "Hook {name} (after_search)"),
     "after_combine": (check_after_combine, "Hook {name} (after_combine)"),
+    "after_refine": (check_after_refine, "Hook {name} (after_refine)"),
     "custom_search": (check_custom_search, "Custom Search {name}"),
     "gene_caller": (check_gene_caller, "Gene Caller {name}"),
     "gene_caller_extra": (check_gene_caller_extra, "Gene Caller {name}"),
@@ -309,6 +336,7 @@ def main(mode, name, in_dir, out_dir, result_dir):
             f"{what.format(name=name)} broke its contract: " + "; ".join(problems) + "."
         )
     for result_name, output in outputs.items():
+        (result_dir / result_name).parent.mkdir(parents=True, exist_ok=True)
         if isinstance(output, pl.DataFrame):
             output.write_csv(
                 result_dir / result_name,

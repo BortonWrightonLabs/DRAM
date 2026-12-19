@@ -19,7 +19,9 @@ process REFINE {
     path( common_rules_tsv )
 
     output:
-    path( "out/**" ), emit: outputs  // published by modules.config
+    // Refine's folders (SUMMARIZE/, VISUALIZE/, TRAITS/): published whole by modules.config, and
+    // after_refine Hooks' IN
+    path( "out/*" ), emit: outputs
 
     script:
     def args = task.ext.args ?: ''

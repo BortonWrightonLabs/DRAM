@@ -10,7 +10,7 @@ nextflow_pipeline {
 
     // The synthetic annotations, without annotating, so only the Hooks and Refine run.
     // Its gene synthetic_01_scaffold_0001_1 is the one D00001 (CAMPER) hit in synthetic_01.
-    test("after_combine Hooks run in order, with their files and args; extra_annotations.tsv adds genes and columns; Refine reads the result") {
+    test("after_combine Hooks run in order, with their files and args; extra_annotations.tsv adds genes and columns; each Hook's extras are published; Refine reads the result; an after_refine Hook's tables are published") {
 
         when {
             params {
@@ -28,6 +28,8 @@ nextflow_pipeline {
                      files: ["${projectDir}/tests/hooks/label.txt"]],
                     [name: "drop_genes", script: "${projectDir}/tests/hooks/drop_genes.py",
                      args: "--drop synthetic_01_scaffold_0001_1"],
+                ], after_refine: [
+                    [name: "refine_note", script: "${projectDir}/tests/hooks/refine_note.py"],
                 ]]
             }
         }
@@ -44,9 +46,16 @@ nextflow_pipeline {
             assert annotations.columns["hook_label"].every { it == "from_file" }
             assert annotations.columns["hook_trail"].every { it == "add_column,drop_genes" }
             assert !annotations.columns["query_id"].contains("synthetic_01_scaffold_0001_1")
+            // Two Hooks' extras/note.tsv, each under its own name
+            assert path("${params.outdir}/HOOKS/after_combine/extra/note.tsv").text == "hook\nextra\n"
+            assert path("${params.outdir}/HOOKS/after_combine/add_column/note.tsv").text == "hook\nadd_column\n"
             def d00001 = path("${params.outdir}/SUMMARIZE/topic_summary.tsv").csv(sep: "\t").rows
                 .find { it.gene_id == "D00001" }
             assert d00001.synthetic_01 as int == 0  // 1 without the Hook (tests/data/synthetic/README.md)
+            // refine_note, after Refine: its edited table replaces Refine's, and its extras are published
+            assert d00001.hook_note == "refine_note"
+            assert path("${params.outdir}/HOOKS/after_refine/refine_note/genes.tsv").exists()
+            assert !path("${params.outdir}/HOOK").exists()  // a Hook's unchecked OUT isn't published
         }
     }
 
