@@ -185,7 +185,7 @@ def drop_s1_2(text):
 
 def run_call(tmp_path, out):
     for d in ("IN", "OUT", "result"):
-        (tmp_path / d).mkdir()
+        (tmp_path / d).mkdir(exist_ok=True)
     for name, text in GENES.items():
         (tmp_path / "IN" / name).write_text(text)
     for name, text in out.items():
@@ -212,6 +212,20 @@ def test_after_call_gene_dropped_from_faa_only_fails(tmp_path):
     message = str(outcome.exception)
     assert outcome.exit_code != 0 and "Hook my_hook (after_call)" in message
     assert "s1_2" in message and "drop a gene from every file" in message
+    assert result == {}
+
+
+def test_after_call_extras_pass_unread_but_a_stray_file_fails(tmp_path):
+    (tmp_path / "OUT/extras").mkdir(parents=True)
+    (tmp_path / "OUT/extras/stats.tsv").write_text("anything\n")
+    outcome, result = run_call(tmp_path, GENES)
+    assert outcome.exit_code == 0
+    assert result == GENES
+    (tmp_path / "OUT/stats.tsv").write_text("anything\n")
+    for f in (tmp_path / "result").iterdir():
+        f.unlink()
+    outcome, result = run_call(tmp_path, GENES)
+    assert "it wrote files DRAM doesn't read (stats.tsv)" in str(outcome.exception)
     assert result == {}
 
 
@@ -417,3 +431,41 @@ def test_gene_caller_extra_annotations_may_not_repeat_columns(tmp_path):
 def test_gene_caller_without_extra_annotations_keeps_raw_annotations(tmp_path):
     outcome, table = run_merge(tmp_path, [])
     assert outcome.exit_code == 0 and table.height == 3
+
+
+# after_refine: Refine's folders
+def run_refine(tmp_path, out):
+    for d in ("IN/SUMMARIZE", "OUT", "result"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "IN/SUMMARIZE/topic_summary.tsv").write_text("gene_id\tA\nD1\t1\n")
+    for name, text in out.items():
+        (tmp_path / "OUT" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "OUT" / name).write_text(text)
+    args = [
+        "after_refine",
+        "my_hook",
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
+    ]
+    outcome = CliRunner().invoke(main, args)
+    result = tmp_path / "result"
+    return outcome, {
+        str(p.relative_to(result)): p.read_text()
+        for p in result.rglob("*")
+        if p.is_file()
+    }
+
+
+def test_after_refine_edited_table_and_extras_pass(tmp_path):
+    edited = {"SUMMARIZE/topic_summary.tsv": "gene_id\tA\tnote\nD1\t1\tx\n"}
+    outcome, result = run_refine(tmp_path, dict(edited, **{"extras/stats.tsv": "n\n"}))
+    assert outcome.exit_code == 0
+    assert result == edited
+
+
+def test_after_refine_dropped_or_moved_table_fails(tmp_path):
+    outcome, result = run_refine(tmp_path, {"topic_summary.tsv": "gene_id\n"})
+    message = str(outcome.exception)
+    assert outcome.exit_code != 0 and "Hook my_hook (after_refine)" in message
+    assert "it wrote no SUMMARIZE/topic_summary.tsv" in message
+    assert "files DRAM doesn't read (topic_summary.tsv)" in message
+    assert result == {}

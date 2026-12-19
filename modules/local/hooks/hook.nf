@@ -21,7 +21,7 @@ process HOOK {
     val(hook)
     path(script, stageAs: 'hook_script/*')
     path(files, stageAs: 'hook_files/*')
-    // group: the genome at after_call, the database at after_search, '' at after_combine. in_name: '', or the one file's name in IN.
+    // group: the genome at after_call, the database at after_search, '' at after_combine and after_refine. in_name: '', or the one file's name in IN.
     tuple val(group), val(in_name), path(inputs, stageAs: 'staged/*')
 
     output:
@@ -53,13 +53,17 @@ process CHECK_HOOK {
 
     output:
     tuple val(group), path('checked/*'), emit: files
+    // A Hook's OUT/extras, published as HOOKS/<hook_point>/<name>[/<group>]/ and read by nothing
+    path('extras/**'), optional: true, emit: extras
 
     script:
+    def extras = "extras/${hook_point}/${name}${group && group != name ? "/${group}" : ''}"
     """
     export FASTA_COLUMN="${params.CONSTANTS.FASTA_COLUMN}"
     ${linkIn(in_name)}
     mkdir checked
     check_hook.py ${hook_point} ${name} IN OUT checked
+    if [ -d OUT/extras ]; then mkdir -p ${extras} && cp -rL OUT/extras/. ${extras}/; fi
     """
 }
 

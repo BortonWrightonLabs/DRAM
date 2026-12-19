@@ -496,6 +496,7 @@ A Hook is your own script that DRAM runs at a Hook Point: it gets the files DRAM
 | `after_call` | After gene calling, or on `--input_genes`, before anything reads the genes; once per genome | The genome's `.faa`, and its `.fna` and `.gff` when DRAM has them, under their names (`<genome>_called_genes.faa` from gene calling) |
 | `after_search` | After an MMseqs2, HMM or [Custom Search](#your-own-search-tools) (not dbCAN or RGI, which run their own tools), before its hits are combined; once per database the Hook names | That database's hits, one CSV per genome, named `<genome>___...csv` |
 | `after_combine` | Just before Refine, with `--annotate` or `--annotations` | `raw-annotations.tsv` |
+| `after_refine` | After Refine; needs `--summarize`, `--visualize`, `--traits` or `--refine` | Refine's folders as it publishes them (`SUMMARIZE/`, `VISUALIZE/`, `TRAITS/`), tables and HTML |
 
 Set Hooks in a config file, as a map of Hook Point to a list of Hooks:
 
@@ -521,7 +522,7 @@ params.hooks = [
 | `container` or `conda` | Optional: where the script's software comes from |
 | `databases` | `after_search` only: the databases whose hits the Hook changes, by `--anno_dbs` name (`camper` is both its searches) or column prefix (`camper_hmm`). Each must be searched in the run |
 
-DRAM runs a Hook as `script IN OUT [files...] [args]`. `IN` is a folder of the Hook Point's files; the script writes its version of each to the empty folder `OUT`, under the same name. Hooks at one Hook Point run in the order listed, each getting the last one's output, so Hooks from different sources stack; DRAM runs at most 5 at one Hook Point. For more, combine some into one script whose container has all their dependencies.
+DRAM runs a Hook as `script IN OUT [files...] [args]`. `IN` is a folder of the Hook Point's files; the script writes its version of each to the empty folder `OUT`, under the same name (at `after_refine`, under the same folder). Hooks at one Hook Point run in the order listed, each getting the last one's output, so Hooks from different sources stack; DRAM runs at most 5 at one Hook Point. For more, combine some into one script whose container has all their dependencies.
 
 DRAM checks each Hook's output before using it, and stops the run, naming the Hook, if the output breaks these rules:
 
@@ -529,6 +530,7 @@ DRAM checks each Hook's output before using it, and stops the run, naming the Ho
 - `after_call`: it must give back every file and add no genes. It may drop genes, but a gene in two of the files must stay in both or leave both. DRAM reads gene positions from the `.faa` headers, so keep them as the Gene Caller wrote them.
 - `after_search`: it must give back every file, keep `query_id`, and add no hits for genes the search didn't hit. The genome is in the file name.
 - `after_combine`: it may not drop `query_id` or `input_fasta`, change a gene's `input_fasta`, or add genes DRAM doesn't have. To add genes, or columns for some genes, write them to `OUT/extra_annotations.tsv` too: `query_id`, `input_fasta` and the new columns. DRAM merges it into `raw-annotations.tsv` by gene.
+- `after_refine`: it must give back every file under its folder. DRAM doesn't read them, so their contents are the Hook's to change. Put new tables in `OUT/extras/`.
 
 Without `container` or `conda`, a Hook runs in an environment that has Python 3 with `pandas`, `polars` and `click`; DRAM promises nothing else in it. A Hook needs no Python if it names its own container.
 
@@ -542,7 +544,11 @@ process {
 }
 ```
 
-The published files are the last Hook's checked output: the called genes in `ANNOTATE/PRODIGAL` and `ANNOTATE/RENAMED_GFFS` (`after_call`), and `ANNOTATE/raw-annotations.tsv` (`after_combine`). `after_search` Hooks' hits are published only as part of `raw-annotations.tsv`. The Hooks in [tests/hooks](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/hooks) are working examples, run by the tests.
+The published files are the last Hook's checked output: the called genes in `ANNOTATE/PRODIGAL` and `ANNOTATE/RENAMED_GFFS` (`after_call`), `ANNOTATE/raw-annotations.tsv` (`after_combine`), and Refine's folders (`after_refine`). `after_search` Hooks' hits are published only as part of `raw-annotations.tsv`.
+
+A Hook may also write files of its own, such as a table or a plot, anywhere under `OUT/extras/`. DRAM publishes them under `HOOKS/<Hook Point>/<Hook name>/`, in a folder per genome at `after_call` and per database at `after_search`, once the Hook's other files pass their checks. DRAM never reads them: the next Hook gets the Hook Point's files, not another Hook's extras. To add annotation columns, use `extra_annotations.tsv` instead.
+
+The Hooks in [tests/hooks](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/hooks) are working examples, run by the tests.
 
 ## Important Core Nextflow Options
 
