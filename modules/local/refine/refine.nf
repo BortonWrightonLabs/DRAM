@@ -28,7 +28,7 @@ process REFINE {
     """
     dram-rules \\
         --annotations ${annotations} \\
-        --fasta_column ${params.CONSTANTS.FASTA_COLUMN} \\
+        ${params.fasta_column ? "--fasta_column ${params.fasta_column}" : ''} \\
         --trna_path ${trnas} \\
         --output_dir out \\
         ${options} \\
