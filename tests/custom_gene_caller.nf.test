@@ -1,0 +1,77 @@
+nextflow_pipeline {
+
+    name "--gene_caller custom runs the user's own Gene Caller (params.custom_gene_caller)"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    // tests/custom_gene_caller/pyrodigal_caller.py runs pyrodigal, in DRAM's gene-calling image.
+    // projectDir is only known inside params, so it is passed in
+    def caller = { dir, String args -> [script: "${dir}/tests/custom_gene_caller/pyrodigal_caller.py", args: args] }
+
+    test("A custom Gene Caller's genes reach raw-annotations.tsv") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gene_caller = "custom"
+                custom_gene_caller = caller(projectDir, "")
+                anno_dbs = "kofam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def out = params.outdir
+            def genomes = ["OWC_0000", "OWC_0001"]
+            def called = genomes.collectMany { genome ->
+                // Published under DRAM's names, with the same genes as the Prodigal fixture
+                def faa = path("${out}/ANNOTATE/PRODIGAL/${genome}_called_genes.faa").text
+                assert faa == path("${projectDir}/tests/data/owc/called_genes/${genome}_called_genes.faa").text
+                assert path("${out}/ANNOTATE/RENAMED_GFFS/${genome}_called_genes.gff").exists()
+                faa.readLines().findAll { it.startsWith(">") }.collect { it.substring(1).tokenize(" ")[0] }
+            }
+            def rows = path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
+            assert rows && called.containsAll(rows*.query_id)
+            assert rows.find { it.query_id == "OWC_0000_k121_3157_1" }.start_position == 2
+        }
+    }
+
+    test("A custom Gene Caller's .fna missing genes stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gene_caller = "custom"
+                custom_gene_caller = caller(projectDir, "--drop-fna-record")
+                anno_dbs = "kofam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = path("${metaDir}/nextflow.log").text
+            assert log.contains("Gene Caller custom broke its contract")
+            assert log.contains(".fna has no record for genes")
+        }
+    }
+
+    test("--gene_caller custom without params.custom_gene_caller stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gene_caller = "custom"
+                anno_dbs = "kofam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("--gene_caller custom needs params.custom_gene_caller")
+        }
+    }
+}

@@ -282,3 +282,64 @@ def test_custom_search_without_its_id_column_fails(tmp_path):
         },
     )
     assert outcome.exit_code != 0 and "no demo_id column" in str(outcome.exception)
+
+
+# gene_caller: a batch of genomes' contigs as <genome>.fa; OUT/<genome>.faa, .fna, .gff each
+CALLED = {f"A{ext}": GENES[f"A_called_genes{ext}"] for ext in (".faa", ".fna", ".gff")}
+
+
+def run_caller(tmp_path, out):
+    for d in ("IN", "OUT", "result"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "IN/A.fa").write_text(">s1\nATGATGATG\n>s2\nATG\n")
+    for name, text in out.items():
+        (tmp_path / "OUT" / name).write_text(text)
+    args = [
+        "gene_caller",
+        "custom",
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
+    ]
+    outcome = CliRunner().invoke(main, args)
+    return outcome, {p.name: p.read_text() for p in (tmp_path / "result").iterdir()}
+
+
+def test_gene_caller_output_becomes_called_genes(tmp_path):
+    outcome, result = run_caller(tmp_path, CALLED)
+    assert outcome.exit_code == 0, outcome.output
+    assert result == GENES
+
+
+def test_gene_caller_missing_fna_record_fails(tmp_path):
+    out = dict(CALLED, **{"A.fna": drop_s1_2(CALLED["A.fna"])})
+    outcome, result = run_caller(tmp_path, out)
+    message = str(outcome.exception)
+    assert outcome.exit_code != 0 and "Gene Caller custom broke its contract" in message
+    assert "A.fna has no record for genes in A.faa (s1_2)" in message
+    assert result == {}
+
+
+def test_gene_caller_contract_failures(tmp_path):
+    out = dict(
+        CALLED,
+        **{
+            "A.faa": CALLED["A.faa"]
+            + ">s1_3 no positions\nM\n>s7_1 # 1 # 3 # 1 # ID=2_1\nM\n",
+            "A.gff": "",
+            "extra_annotations.tsv": "",
+        },
+    )
+    del out["A.fna"]
+    outcome, _ = run_caller(tmp_path, out)
+    message = str(outcome.exception)
+    for part in ("extra_annotations.tsv", "no A.fna"):
+        assert part in message
+    out["A.fna"] = CALLED["A.fna"]
+    del out["extra_annotations.tsv"]
+    outcome, _ = run_caller(tmp_path / "again", out)
+    message = str(outcome.exception)
+    for part in (
+        "Prodigal's format (s1_3 no positions)",
+        "for a contig in A.fa (s7_1)",
+        "A.gff has no ID=",
+    ):
+        assert part in message
