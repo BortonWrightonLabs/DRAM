@@ -254,6 +254,10 @@
                     "type": "object",
                     "description": "Your own scripts that change DRAM's files at a Hook Point, run in order, set in a config file as a map of Hook Point to a list of Hooks. See the usage docs, Hooks."
                 },
+                "custom_searches": {
+                    "type": "array",
+                    "description": "Your own search tools, run on the called genes next to the built-in searches, set in a config file as a list of Custom Searches. See the usage docs, Your own search tools."
+                },
                 "bit_score_threshold": {
                     "type": "number",
                     "description": "Minimum BitScore of search to retain hits')",

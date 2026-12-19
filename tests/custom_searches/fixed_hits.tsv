@@ -1,0 +1,4 @@
+query_id	target	score
+OWC_0000_k121_3157_1	FIX0001	88.5
+OWC_0001_k121_21365628_5	FIX0002	120.0
+not_a_called_gene	FIX0003	1.0

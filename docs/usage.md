@@ -441,6 +441,27 @@ process {
 
 `ext.args` on `HMM_SEARCH` adds other options to its `hmm_search.py` command.
 
+## Your own search tools
+
+A Custom Search runs your own search tool (DIAMOND, BLAST, eggNOG-mapper, ...) on the called genes, next to the built-in searches. Set Custom Searches in a config file:
+
+```groovy
+params.custom_searches = [
+    [name: 'diamond_nr', script: '/path/to/diamond_search.sh',
+     files: ['/dbs/nr.dmnd'], args: '--sensitive', container: '<an image with diamond>'],
+]
+```
+
+The fields are a Hook's (see [Hooks](#hooks)): `name`, `script`, and optionally `files` (the tool's database, say), `args`, and `container` or `conda`. DRAM runs the script as `script IN OUT [files...] [args]` on a batch of genomes, batched like the built-in searches (`--search_batch_size`). `IN` holds each genome's `.faa`; for each, the script writes `OUT/<the .faa's name without .faa>.tsv`, a TSV with:
+
+- `query_id`: the gene, as named in the `.faa`.
+- `<name>_id`: the hit, such as `diamond_nr_id`.
+- Any other columns, each named `<name>_*` (`diamond_nr_bitScore`, ...), so they can't overwrite another search's.
+
+A gene with no hit gets no row. DRAM checks each file and stops the run, naming the search, if one is missing, lacks those columns, or hits a gene the `.faa` doesn't have. The environment variable `DRAM_CPUS` holds the task's CPUs; set them, and memory and time, for `withName: CUSTOM_SEARCH` in your config.
+
+A Custom Search runs whatever `--anno_dbs` says. Its name follows the custom database rules: lowercase letters, digits and `_`, not shared with another Custom Search or any built-in or custom database. `after_search` Hooks can name it in `databases`. [tests/custom_searches](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/custom_searches) has a working example, run by the tests.
+
 ## Hooks
 
 A Hook is your own script that DRAM runs at a Hook Point: it gets the files DRAM has there, gives them back changed or extended, and DRAM carries on with them. The Hook Points are:
@@ -448,7 +469,7 @@ A Hook is your own script that DRAM runs at a Hook Point: it gets the files DRAM
 | Hook Point | Runs | `IN` holds |
 | --- | --- | --- |
 | `after_call` | After gene calling, or on `--input_genes`, before anything reads the genes; once per genome | The genome's `.faa`, and its `.fna` and `.gff` when DRAM has them, under their names (`<genome>_called_genes.faa` from gene calling) |
-| `after_search` | After an MMseqs2 or HMM search (not dbCAN or RGI, which run their own tools), before its hits are combined; once per database the Hook names | That database's hits, one CSV per genome, named `<genome>___...csv` |
+| `after_search` | After an MMseqs2, HMM or [Custom Search](#your-own-search-tools) (not dbCAN or RGI, which run their own tools), before its hits are combined; once per database the Hook names | That database's hits, one CSV per genome, named `<genome>___...csv` |
 | `after_combine` | Just before Refine, with `--annotate` or `--annotations` | `raw-annotations.tsv` |
 
 Set Hooks in a config file, as a map of Hook Point to a list of Hooks:
