@@ -4,11 +4,19 @@
             {
                 "SUMMARIZE/TRAITS/df_genome.tsv": {
                     "rows": 25,
-                    "md5": "e9bfe1cfdcd4961d9327d3c2bf896ec6"
+                    "md5": "994c8dbd84536c9a17e7f8701f001353"
+                },
+                "SUMMARIZE/TRAITS/df_genome_abundance.tsv": {
+                    "rows": 25,
+                    "md5": "b65c96e99aff59283470b464b1c21aa8"
                 },
                 "SUMMARIZE/TRAITS/df_sample.tsv": {
                     "rows": 25,
-                    "md5": "fb828022c9292030342d77a8c84eb936"
+                    "md5": "17fe2f6f19984626d125ebab0850ba3b"
+                },
+                "SUMMARIZE/TRAITS/df_sample_abundance.tsv": {
+                    "rows": 25,
+                    "md5": "0e88e0eef7848229f1f574eb30eb29fe"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
                     "rows": 49,
@@ -20,11 +28,19 @@
                 },
                 "SUMMARIZE/default/df_genome.tsv": {
                     "rows": 100,
-                    "md5": "063eafbaf626c3e70e30c0b2ad4d882c"
+                    "md5": "170a8123e50cc8523c6f7e819c4704c9"
+                },
+                "SUMMARIZE/default/df_genome_abundance.tsv": {
+                    "rows": 100,
+                    "md5": "019784d1be17930ea176cf31489ffbfc"
                 },
                 "SUMMARIZE/default/df_sample.tsv": {
                     "rows": 100,
-                    "md5": "7d488d2304fa63c2ac9ddb3f39bd7a23"
+                    "md5": "816bcb333b48b25ba77b9588bc037f2b"
+                },
+                "SUMMARIZE/default/df_sample_abundance.tsv": {
+                    "rows": 100,
+                    "md5": "83d96de98998798bf4ad0eaceeb41aa8"
                 },
                 "SUMMARIZE/default/df_vertical_genome.tsv": {
                     "rows": 199,
@@ -44,7 +60,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-18T16:28:26.985407734",
+        "timestamp": "2026-12-19T13:09:35.13508871",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
@@ -55,11 +71,19 @@
             {
                 "SUMMARIZE/TRAITS/df_genome.tsv": {
                     "rows": 25,
-                    "md5": "e9bfe1cfdcd4961d9327d3c2bf896ec6"
+                    "md5": "994c8dbd84536c9a17e7f8701f001353"
+                },
+                "SUMMARIZE/TRAITS/df_genome_abundance.tsv": {
+                    "rows": 25,
+                    "md5": "b65c96e99aff59283470b464b1c21aa8"
                 },
                 "SUMMARIZE/TRAITS/df_sample.tsv": {
                     "rows": 25,
-                    "md5": "fb828022c9292030342d77a8c84eb936"
+                    "md5": "17fe2f6f19984626d125ebab0850ba3b"
+                },
+                "SUMMARIZE/TRAITS/df_sample_abundance.tsv": {
+                    "rows": 25,
+                    "md5": "0e88e0eef7848229f1f574eb30eb29fe"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
                     "rows": 49,
@@ -71,11 +95,19 @@
                 },
                 "SUMMARIZE/default/df_genome.tsv": {
                     "rows": 100,
-                    "md5": "063eafbaf626c3e70e30c0b2ad4d882c"
+                    "md5": "170a8123e50cc8523c6f7e819c4704c9"
+                },
+                "SUMMARIZE/default/df_genome_abundance.tsv": {
+                    "rows": 100,
+                    "md5": "019784d1be17930ea176cf31489ffbfc"
                 },
                 "SUMMARIZE/default/df_sample.tsv": {
                     "rows": 100,
-                    "md5": "7d488d2304fa63c2ac9ddb3f39bd7a23"
+                    "md5": "816bcb333b48b25ba77b9588bc037f2b"
+                },
+                "SUMMARIZE/default/df_sample_abundance.tsv": {
+                    "rows": 100,
+                    "md5": "83d96de98998798bf4ad0eaceeb41aa8"
                 },
                 "SUMMARIZE/default/df_vertical_genome.tsv": {
                     "rows": 199,
@@ -95,7 +127,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-18T16:27:59.802785302",
+        "timestamp": "2026-12-19T13:09:05.74543997",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
