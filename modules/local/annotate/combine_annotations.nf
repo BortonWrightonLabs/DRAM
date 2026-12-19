@@ -12,6 +12,7 @@ process COMBINE_ANNOTATIONS {
     path(dbcan_output, stageAs: "dbcan/*")
     path(rgi_output, stageAs: "rgi/*")
     path(mapping, stageAs: "mapping/*")
+    path(contigs, stageAs: "contigs/*")  // the FASTAs genes were called on (CALL_GENES' filtered FASTAs)
 
     output:
     path "raw-annotations.tsv", emit: combined_annotations_out
@@ -26,6 +27,8 @@ process COMBINE_ANNOTATIONS {
         --genes_dir genes \\
         --dbcan_dir dbcan \\
         --rgi_dir rgi \\
+        --contigs_dir contigs \\
+        --contigs_suffix _${params.min_contig_len}.fa \\
         ${mapping ? "--mapping ${mapping}" : ''} \\
         --output raw-annotations.tsv
 

@@ -16,6 +16,7 @@ GENE_COLUMNS = [
     "query_id",
     FASTA_COLUMN,
     "scaffold",
+    "scaffold_length",
     "gene_number",
     "start_position",
     "stop_position",

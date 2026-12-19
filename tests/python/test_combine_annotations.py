@@ -211,3 +211,26 @@ def test_mapping_matching_nothing_fails(tmp_path, kofam_hits, vogdb_hits):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_scaffold_length_from_the_called_contigs(tmp_path):
+    # renamed contigs, as --rename writes them; a FASTA wrapped over two lines
+    genes, contigs = tmp_path / "genes", tmp_path / "contigs"
+    genes.mkdir()
+    contigs.mkdir()
+    (genes / "g1_called_genes.faa").write_text(
+        ">g1_c1_1 # 1 # 9 # 1\nMKK\n>g1_c2_1 # 1 # 6 # -1\nMA\n"
+    )
+    (contigs / "g1_2500.fa").write_text(">g1_c1 a description\nACGT\nACG\n>g1_c2\nAC\n")
+    output = tmp_path / "out.tsv"
+    result = CliRunner().invoke(
+        combine_annotations,
+        ["--genes_dir", str(genes), "--contigs_dir", str(contigs)]
+        + ["--contigs_suffix", "_2500.fa", "--output", str(output)],
+    )
+    assert result.exit_code == 0, result.output
+    frame = read_tsv(output)
+    assert dict(frame.select("scaffold", "scaffold_length").rows()) == {
+        "c1": 7,
+        "c2": 2,
+    }

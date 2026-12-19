@@ -397,7 +397,8 @@ workflow DB_SEARCH {
         genes,
         dbcan_output,
         rgi_output,
-        mapping
+        mapping,
+        ch_filtered_fasta.map { it[1] }.toList()
     )
     ch_combined_annotations = COMBINE_ANNOTATIONS.out.combined_annotations_out
 

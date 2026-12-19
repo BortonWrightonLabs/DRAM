@@ -102,6 +102,40 @@ def count_motifs(gene_faa, motif="(C..CH)", genes_faa_dict=None):
     return genes_faa_dict
 
 
+# --rename prefixes each contig with "<genome>_"; the scaffold column is the contig without it.
+def scaffold_name(contig, input_fasta):
+    return contig.removeprefix(input_fasta).removeprefix("_")
+
+
+def scaffold_lengths(contigs, suffix) -> pl.DataFrame:
+    """Each contig's length, from the FASTAs genes were called on (<genome><suffix>)."""
+    rows = []
+    for path in contigs:
+        input_fasta = path.name.removesuffix(suffix)
+        name = None
+        with open(path, "rb") as handle:
+            for line in handle:
+                if line.startswith(b">"):
+                    name = scaffold_name(line[1:].split()[0].decode(), input_fasta)
+                    rows.append(
+                        {
+                            FASTA_COLUMN: input_fasta,
+                            "scaffold": name,
+                            "scaffold_length": 0,
+                        }
+                    )
+                else:
+                    rows[-1]["scaffold_length"] += len(line.strip())
+    return pl.DataFrame(
+        rows,
+        schema={
+            FASTA_COLUMN: pl.String,
+            "scaffold": pl.String,
+            "scaffold_length": pl.Int64,
+        },
+    )
+
+
 def set_gene_data(gene_faa, genes_faa_dict=None):
     if genes_faa_dict is None:
         genes_faa_dict = dict()
@@ -115,11 +149,8 @@ def set_gene_data(gene_faa, genes_faa_dict=None):
             "#"
         )[1:4]
 
-        gene["scaffold"] = (
-            seq.metadata["id"]
-            .removeprefix(input_fasta_name)
-            .removeprefix("_")
-            .removesuffix(f"_{gene_position}")
+        gene["scaffold"] = scaffold_name(
+            seq.metadata["id"].removesuffix(f"_{gene_position}"), input_fasta_name
         )
         gene["gene_number"] = int(gene_position)
         gene["start_position"] = int(start_position)
@@ -148,6 +179,15 @@ def genes_dict_to_frame(genes_faa_dict: dict) -> pl.DataFrame:
     "--dbcan_dir",
     help="Directory of run_dbcan hmm_results.tsv and sub_hmm_results.tsv",
 )
+@click.option(
+    "--contigs_dir",
+    help="Directory of the FASTAs genes were called on, for the scaffold_length column.",
+)
+@click.option(
+    "--contigs_suffix",
+    default=".fa",
+    help="What follows the genome name in each --contigs_dir file name.",
+)
 @click.option("--output", help="Output file path for the combined annotations.")
 @click.option("--rgi_dir", help="Directory of RGI TSV results (.txt files)")
 @click.option(
@@ -156,7 +196,14 @@ def genes_dict_to_frame(genes_faa_dict: dict) -> pl.DataFrame:
     help="Mapping file of abundances per gene or genome, attached as Sample Columns.",
 )
 def combine_annotations(
-    annotations_dir, genes_dir, dbcan_dir, output, rgi_dir=None, mapping=None
+    annotations_dir,
+    genes_dir,
+    dbcan_dir,
+    output,
+    rgi_dir=None,
+    mapping=None,
+    contigs_dir=None,
+    contigs_suffix=".fa",
 ):
     """Combine annotation files with ranks and avoid duplicating specific columns."""
     annotations = sorted(Path(annotations_dir).glob("*")) if annotations_dir else []
@@ -189,6 +236,15 @@ def combine_annotations(
             count_motifs(gene_path, "(C..CH)", genes_faa_dict=genes_faa_dict)
             set_gene_data(gene_path, genes_faa_dict)
         gene_lf = genes_dict_to_frame(genes_faa_dict).lazy()
+        contigs = (
+            sorted(Path(contigs_dir).glob(f"*{contigs_suffix}")) if contigs_dir else []
+        )
+        if contigs:
+            gene_lf = gene_lf.join(
+                scaffold_lengths(contigs, contigs_suffix).lazy(),
+                how="left",
+                on=[FASTA_COLUMN, "scaffold"],
+            )
         gene_lf_cols = gene_lf.collect_schema().names()
         columns = [col for col in gene_lf_cols if col not in (FASTA_COLUMN, "query_id")]
         combined_data_lf = combined_data_lf.drop(columns, strict=False)
