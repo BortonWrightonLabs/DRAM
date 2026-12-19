@@ -411,6 +411,8 @@ DRAM runs the script as `script IN OUT [files...] [args]` on a batch of genomes 
   ```
 - The `.fna` has a record for each `.faa` gene, and the `.gff` a line whose `ID=` is the gene.
 
+The script may also write `OUT/extra_annotations.tsv`, such as the tool's own annotations: `query_id`, `input_fasta` (the genome) and any new columns. It may have rows for genes and for features the `.faa` doesn't have, such as tRNAs; those have no sequence and no search hits. With `--annotate`, DRAM merges it into `raw-annotations.tsv` by gene, before `after_combine` Hooks run. Its columns may not repeat a `raw-annotations.tsv` column.
+
 DRAM checks the files and stops the run, naming the Gene Caller, if one is missing or breaks these rules. It publishes them as DRAM's own (`<genome>_called_genes.*` in `ANNOTATE/PRODIGAL` and `ANNOTATE/RENAMED_GFFS`), and `after_call` Hooks run on them. The environment variable `DRAM_CPUS` holds the task's CPUs; set them, and memory and time, for `process_call_genes` in your config. [tests/custom_gene_caller](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/custom_gene_caller) has a working example, run by the tests.
 
 ## Your own databases
