@@ -23,6 +23,7 @@ include { RUNDBCAN_CAZYMEANNOTATION                     } from '../../modules/nf
 
 include {checkDBVersion                                 } from '../../subworkflows/local/utils_pipeline_setup.nf'
 include { resourceClass } from './utils_resource_classes.nf'
+include { HOOKS as AFTER_SEARCH; hooksAt } from './hooks.nf'
 
 // The MMseqs2 databases, by the name users type in --anno_dbs and the *_dbs
 // options. The GPU flags and the sensitivity-rounds check both read this.
@@ -148,8 +149,9 @@ workflow DB_SEARCH {
 
 
 
-    // Every search's label, in the order they're set up, so duplicates can be caught below.
-    labels_used = []
+    // Every search's [key, label], in the order they're set up: duplicate labels are caught below,
+    // and after_search Hooks name databases by either.
+    searches = []
 
     def formattedOutputChannels = channel.of()
     def dbcanOutputChannels = channel.of()
@@ -177,7 +179,7 @@ workflow DB_SEARCH {
     // key: the name in --anno_dbs and the *_dbs options. label: names the columns.
     // name: the database file (${name}.mmsdb). cpu_path/gpu_path: the params holding its folder.
     addMmseqsRow = { String key, String label, String name, database, descriptions ->
-        labels_used << label
+        searches << [key, label]
         def gpu = gpu_dbs.contains(key)
         def rounds = !gpu && key != 'pfam' && rounds_dbs.contains(key)
         if (rounds) { rounds_searched << key }
@@ -190,7 +192,7 @@ workflow DB_SEARCH {
     }
     // key: the name in --anno_dbs and --hmm_strict_filters_dbs. label: names the columns.
     addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info ->
-        labels_used << label
+        searches << [key, label]
         def strict = filters_dbs.contains(key)
         if (strict) { filters_searched << key }
         hmm_rows << [label, requireDb(path, what), hmm_info, e_value, ec_from_info, strict]
@@ -228,6 +230,19 @@ workflow DB_SEARCH {
     customDatabases('hmm').each { db ->
         log.info("Custom HMM database ${db.label}: ${db.path}; descriptions: ${db.sheet ?: 'none'}")
         addHmm.call(db.label, db.label, 'custom HMM', db.path.toString(), db.sheet ?: default_sheet, params.custom_hmm_e_value, false)
+    }
+
+    // after_search Hooks get the hits of the searches they name, by --anno_dbs name or column label.
+    after_search_hooks = hooksAt('after_search').collect { hook ->
+        def labels = hook.databases.collectMany { name ->
+            def matched = searches.findAll { key, label -> name in [key, label] }.collect { it[1] }
+            if (!matched) {
+                def searched = searches.collect { key, label -> key == label ? label : "${key} (${label})" }.unique()
+                error("Hook ${hook.name}: database '${name}' is not searched in this run. Searched: ${searched.join(', ') ?: 'none'}.")
+            }
+            matched
+        }
+        hook + [databases: labels.unique()]
     }
 
     if (mmseqs_rows) {
@@ -323,7 +338,7 @@ workflow DB_SEARCH {
         log.warn("--mmseqs_sensitivity_rounds_dbs: ignoring ${name}: ${reason}.")
     }
     // Two searches with one label would write the same columns, and the combine step would keep one at random.
-    def repeated_labels = labels_used.countBy { it }.findAll { it.value > 1 }.keySet()
+    def repeated_labels = searches.collect { it[1] }.countBy { it }.findAll { it.value > 1 }.keySet()
     if (repeated_labels) {
         error("Searches share a label, so their columns would overwrite each other: ${repeated_labels.join(', ')}. Give each search its own label in subworkflows/local/db_search.nf.")
     }
@@ -331,7 +346,9 @@ workflow DB_SEARCH {
         log.warn("--hmm_strict_filters_dbs: ignoring ${name}: it is not searched in this run (check --anno_dbs).")
     }
 
-    fastas = formattedOutputChannels.map { it[1] }.toList()
+    // Grouped by database label for after_search Hooks
+    AFTER_SEARCH('after_search', after_search_hooks, formattedOutputChannels.map { _name, label, file -> tuple(label, file) })
+    fastas = AFTER_SEARCH.out.files.map { it[1] }.toList()
     genes = ch_called_proteins.map { it[1] }.toList()
     dbcan_output = dbcanOutputChannels.map { it[1] }.toList()
     rgi_output = rgiOutputChannels.map { it[1] }.toList()

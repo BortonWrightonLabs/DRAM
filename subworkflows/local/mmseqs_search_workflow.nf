@@ -12,9 +12,9 @@ def searchInputs(queries, databases) {
     return [small: buckets.small.combine(rows), medium: buckets.medium.combine(rows), large: buckets.large.combine(rows)]
 }
 
-// Restores per-sample (name, file) pairs from batch outputs: (names, label, files).
+// Restores per-sample (name, label, file) from batch outputs: (names, label, files).
 def unpackMmseqs(ch, String suffix) {
-    ch.flatMap { names, label, files -> unpackBatchOutputs(names, files, "___mmseqs_${label}${suffix}") }
+    ch.flatMap { names, label, files -> unpackBatchOutputs(names, files, "___mmseqs_${label}${suffix}").collect { name, file -> tuple(name, label, file) } }
 }
 
 workflow MMSEQS_SEARCH_WORKFLOW {

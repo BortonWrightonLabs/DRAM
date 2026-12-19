@@ -20,7 +20,7 @@ include { MERGE                  } from "../subworkflows/local/merge.nf"
 include { ANNOTATE               } from "../subworkflows/local/annotate.nf"
 include { QC                     } from "../subworkflows/local/qc.nf"
 include { ADD_ANNOTATIONS        } from "../modules/local/add_and_combine/add_annotations.nf"
-include { HOOKS as AFTER_COMBINE } from "../subworkflows/local/hooks.nf"
+include { HOOKS as AFTER_COMBINE; hooksAt } from "../subworkflows/local/hooks.nf"
 include { DECOMPRESS_FASTA       } from "../modules/local/rename/decompress_fasta.nf"
 include { RENAME as RENAME_FASTA } from "../modules/local/rename/rename.nf"
 include { resourceBytes          } from '../subworkflows/local/utils_resource_classes.nf'
@@ -262,8 +262,8 @@ workflow DRAM {
         }
 
         if (params.annotate || params.annotations) {
-            AFTER_COMBINE('after_combine', ch_final_annots)
-            ch_final_annots = AFTER_COMBINE.out.files
+            AFTER_COMBINE('after_combine', hooksAt('after_combine'), ch_final_annots.map { tuple('', it) })
+            ch_final_annots = AFTER_COMBINE.out.files.map { it[1] }
         }
 
         if (summarize || visualize || traits) {

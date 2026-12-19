@@ -1,14 +1,19 @@
 #!/usr/bin/env python
-"""Check a Hook's output against its Hook Point's contract; merge its extra_annotations.tsv.
+"""Check a Hook's output against its Hook Point's contract; write what passes to RESULT.
 
     check_hook.py HOOK_POINT NAME IN OUT RESULT
 
 A Hook may add columns, change values and drop rows. It may not drop the key columns
-(query_id and the FASTA column) or add genes DRAM doesn't have; genes go in
-extra_annotations.tsv instead, merged here by query_id.
+or add genes DRAM doesn't have.
+
+- after_search: IN holds one database's formatted hits, one CSV per genome; each must come
+  back under its name, keeping query_id (the genome is in the file name).
+- after_combine: IN holds raw-annotations.tsv, keyed by query_id and the FASTA column. New
+  genes go in extra_annotations.tsv instead, merged here by query_id.
 """
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -20,8 +25,8 @@ KEYS = ["query_id", FASTA_COLUMN]
 EXTRA = "extra_annotations.tsv"
 
 
-def read(path):
-    return pl.read_csv(path, separator="\t", infer_schema=False)
+def read(path, separator="\t"):
+    return pl.read_csv(path, separator=separator, infer_schema=False)
 
 
 def listed(values, most=5):
@@ -62,6 +67,40 @@ def check_after_combine(before, out_dir):
     return after, problems
 
 
+def check_after_search(in_dir, out_dir, result_dir):
+    """Copy each genome's checked hits to result_dir; the reasons they fail, if any."""
+    names = {p.name for p in in_dir.iterdir()}
+    written = {p.name for p in out_dir.iterdir()}
+    problems = []
+    if written - names:
+        problems.append(
+            f"it wrote files DRAM doesn't read ({listed(written - names)}); "
+            f"new genes go in {EXTRA} at after_combine"
+        )
+    if names - written:
+        problems.append(
+            f"it gave back no {listed(names - written)}; write every file in IN to OUT, even if empty of hits"
+        )
+    for name in sorted(names & written):
+        after = read(out_dir / name, separator=",")
+        if "query_id" not in after.columns:
+            problems.append(
+                f"its {name} has no query_id column; a Hook may not drop the key columns"
+            )
+            continue
+        new = set(after["query_id"]) - set(
+            read(in_dir / name, separator=",")["query_id"]
+        )
+        if new:
+            problems.append(
+                f"its {name} has hits for genes the search didn't hit ({listed(new)})"
+            )
+    if not problems:
+        for name in names:
+            shutil.copy(out_dir / name, result_dir / name)
+    return problems
+
+
 def merge_extra(annotations, path):
     """Outer-join extra_annotations.tsv on the key columns; the reasons it fails, if any."""
     extra = read(path)
@@ -88,22 +127,28 @@ def merge_extra(annotations, path):
 @click.argument(
     "out_dir", type=click.Path(exists=True, file_okay=False, path_type=Path)
 )
-@click.argument("result", type=click.Path(path_type=Path))
-def main(hook_point, name, in_dir, out_dir, result):
-    if hook_point != "after_combine":
+@click.argument(
+    "result_dir", type=click.Path(exists=True, file_okay=False, path_type=Path)
+)
+def main(hook_point, name, in_dir, out_dir, result_dir):
+    if hook_point == "after_search":
+        problems = check_after_search(in_dir, out_dir, result_dir)
+    elif hook_point == "after_combine":
+        annotations, problems = check_after_combine(
+            read(in_dir / "raw-annotations.tsv"), out_dir
+        )
+        if not problems and (out_dir / EXTRA).exists():
+            annotations, problems = merge_extra(annotations, out_dir / EXTRA)
+        if not problems:
+            annotations.write_csv(result_dir / "raw-annotations.tsv", separator="\t")
+    else:
         raise click.UsageError(f"unknown Hook Point {hook_point}")
-    annotations, problems = check_after_combine(
-        read(in_dir / "raw-annotations.tsv"), out_dir
-    )
-    if not problems and (out_dir / EXTRA).exists():
-        annotations, problems = merge_extra(annotations, out_dir / EXTRA)
     if problems:
         sys.exit(
             f"Hook {name} ({hook_point}) broke its contract: "
             + "; ".join(problems)
             + "."
         )
-    annotations.write_csv(result, separator="\t")
 
 
 if __name__ == "__main__":

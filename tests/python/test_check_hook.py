@@ -1,4 +1,4 @@
-"""bin/check_hook.py: a Hook's output against the after_combine contract."""
+"""bin/check_hook.py: a Hook's output against its Hook Point's contract."""
 
 import sys
 
@@ -21,13 +21,12 @@ def run(tmp_path, after=None, extra=None):
         (tmp_path / "OUT/raw-annotations.tsv").write_text(after)
     if extra is not None:
         (tmp_path / "OUT/extra_annotations.tsv").write_text(extra)
-    result = tmp_path / "result.tsv"
+    (tmp_path / "result").mkdir(exist_ok=True)
+    result = tmp_path / "result/raw-annotations.tsv"
     args = [
         "after_combine",
         "my_hook",
-        str(tmp_path / "IN"),
-        str(tmp_path / "OUT"),
-        str(result),
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
     ]
     outcome = CliRunner().invoke(main, args)
     table = (
@@ -98,3 +97,65 @@ def test_extra_annotations_may_not_repeat_columns_or_move_genes(tmp_path):
         tmp_path, after=BEFORE, extra="query_id\tinput_fasta\tnote\ng1\tB\tx\n"
     )
     assert outcome.exit_code != 0
+
+
+# after_search: one database's formatted hits, one CSV per genome
+HITS = {
+    "A___formatted_kofam_hits.csv": "query_id,kofam_id,kofam_bitScore\ng1,K1,50\ng2,K2,900\n",
+    "B___formatted_kofam_hits.csv": "query_id,kofam_id,kofam_bitScore\ng3,K3,40\n",
+}
+
+
+def run_search(tmp_path, out):
+    for d in ("IN", "OUT", "result"):
+        (tmp_path / d).mkdir()
+    for name, text in HITS.items():
+        (tmp_path / "IN" / name).write_text(text)
+    for name, text in out.items():
+        (tmp_path / "OUT" / name).write_text(text)
+    args = [
+        "after_search",
+        "my_hook",
+        *(str(tmp_path / d) for d in ("IN", "OUT", "result")),
+    ]
+    outcome = CliRunner().invoke(main, args)
+    return outcome, {p.name: p.read_text() for p in (tmp_path / "result").iterdir()}
+
+
+def test_after_search_dropped_hits_and_new_column_pass(tmp_path):
+    out = {
+        "A___formatted_kofam_hits.csv": "query_id,kofam_id,kofam_bitScore,note\ng2,K2,900,x\n",
+        "B___formatted_kofam_hits.csv": "query_id,kofam_id,kofam_bitScore\n",
+    }
+    outcome, result = run_search(tmp_path, out)
+    assert outcome.exit_code == 0
+    assert result == out
+
+
+def test_after_search_new_gene_missing_file_or_query_id_fail(tmp_path):
+    outcome, result = run_search(
+        tmp_path,
+        {
+            "A___formatted_kofam_hits.csv": HITS["A___formatted_kofam_hits.csv"]
+            + "g9,K9,99\n",
+            "extra_annotations.tsv": "query_id\n",
+        },
+    )
+    message = str(outcome.exception)
+    assert outcome.exit_code != 0 and "Hook my_hook (after_search)" in message
+    assert "g9" in message
+    assert "B___formatted_kofam_hits.csv" in message
+    assert "extra_annotations.tsv" in message
+    assert result == {}
+    for d in ("IN", "OUT", "result"):
+        for f in (tmp_path / d).iterdir():
+            f.unlink()
+        (tmp_path / d).rmdir()
+    outcome, _ = run_search(
+        tmp_path,
+        {
+            "A___formatted_kofam_hits.csv": "kofam_id\nK1\n",
+            "B___formatted_kofam_hits.csv": HITS["B___formatted_kofam_hits.csv"],
+        },
+    )
+    assert outcome.exit_code != 0 and "no query_id column" in str(outcome.exception)
