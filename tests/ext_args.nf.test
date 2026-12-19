@@ -1,0 +1,69 @@
+nextflow_pipeline {
+
+    name "A config's ext.args reach QUAST, barrnap and tRNAscan-SE"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    test("QUAST takes ext.args") {
+
+        config "./ext_args_quast.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def report = path("${params.outdir}/ANNOTATE/QUAST/quast_results/report.tsv").readLines()*.split("\t")
+            def row = { name -> report.find { it[0] == name }.drop(1).collect { it as int } }
+            // "# contigs" counts contigs of at least --min-contig; the (>= 0 bp) row counts all of them
+            def all = row("# contigs (>= 0 bp)"), kept = row("# contigs")
+            assert [kept, all].transpose().every { k, a -> 0 < k && k < a }
+        }
+    }
+
+    test("barrnap takes ext.args") {
+
+        config "./ext_args_barrnap.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                annotate = false
+                summarize = false
+                qc = true
+                anno_dbs = ""
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("I don't recognise --kingdom 'nonsense'")
+        }
+    }
+
+    test("tRNAscan-SE takes ext.args") {
+
+        config "./ext_args_trnascan.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                annotate = false
+                summarize = false
+                qc = true
+                anno_dbs = ""
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert path("${metaDir}/nextflow.log").text.contains("Could not find /no/such/gencode.txt")
+        }
+    }
+}

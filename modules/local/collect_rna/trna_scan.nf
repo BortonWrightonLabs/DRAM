@@ -20,12 +20,16 @@ process TRNA_SCAN {
     def batch_inputs = groovy.json.JsonOutput.toJson(
         sample_names.withIndex().collect { name, index -> [name, fastas[index].toString()] }
     )
+    def tool_args = groovy.json.JsonOutput.toJson(task.ext.args ?: '')
     """
     #!/usr/bin/env python
 
     import pandas as pd
+    import shlex
     import subprocess
     import os
+
+    TOOL_ARGS = shlex.split(${tool_args})  # task.ext.args, defaults in conf/modules.config
 
     # Set TMPDIR to ./tmp
     os.environ['TMPDIR'] = './tmp'
@@ -80,7 +84,7 @@ process TRNA_SCAN {
     for input_fasta, fasta in batch_inputs:
         # Run tRNAscan-SE with the necessary input to avoid prompts
         trna_out = f"{input_fasta}_trna_out.txt"
-        subprocess.run(["tRNAscan-SE", "-G", "-o", trna_out, "--thread", "${task.cpus}", fasta], input=b'O\\n', check=True)
+        subprocess.run(["tRNAscan-SE", *TOOL_ARGS, "-o", trna_out, "--thread", "${task.cpus}", fasta], input=b'O\\n', check=True)
 
         # Process tRNAscan-SE output
         process_trnascan_output(trna_out, f"{input_fasta}_processed_trnas.tsv", input_fasta)
