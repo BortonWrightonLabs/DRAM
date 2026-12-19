@@ -6,6 +6,9 @@
 A Hook may add columns, change values and drop rows. It may not drop the key columns
 or add genes DRAM doesn't have.
 
+- gene_caller: IN holds a batch of genomes' contigs as <genome>.fa; a custom Gene Caller writes
+  OUT/<genome>.faa, .fna and .gff, with Prodigal's .faa headers and genes named <contig>_<number>,
+  and a .fna record and a GFF ID= for each .faa gene. RESULT gets <genome>_called_genes.*.
 - after_call: IN holds one genome's called genes (.faa, and .fna and .gff when DRAM has them);
   each must come back under its name. A Hook may drop genes, but a gene in two of the files
   stays in both or leaves both.
@@ -31,6 +34,10 @@ import polars as pl
 FASTA_COLUMN = os.getenv("FASTA_COLUMN", "input_fasta")
 KEYS = ["query_id", FASTA_COLUMN]
 EXTRA = "extra_annotations.tsv"
+# What parse_faa.sh and combine read from a .faa header: the gene <contig>_<number>, start, stop,
+# strand, and Prodigal's ID=<anything>_<number>
+PRODIGAL_HEADER = re.compile(r"\S+_\d+ # \d+ # \d+ # -?1 # ID=[^;\s]*_\d+(;|\s|$)")
+GENE_FILES = (".faa", ".fna", ".gff")
 
 
 def read(path, separator="\t"):
@@ -133,6 +140,55 @@ def check_after_call(in_dir, out_dir, result_dir):
     return problems
 
 
+def check_gene_caller(in_dir, out_dir, result_dir):
+    """Copy each genome's checked genes to result_dir as <genome>_called_genes.*; the reasons they fail, if any."""
+    genomes = {p.stem: p for p in in_dir.iterdir()}
+    expected = {f"{g}{ext}" for g in genomes for ext in GENE_FILES}
+    written = {p.name for p in out_dir.iterdir()}
+    problems = []
+    if written - expected:
+        problems.append(
+            f"it wrote files DRAM doesn't read ({listed(written - expected)}); "
+            "write <genome>.faa, .fna and .gff for each <genome>.fa in IN, and nothing else"
+        )
+    if expected - written:
+        problems.append(f"it wrote no {listed(expected - written)}")
+    if problems:
+        return problems
+    for genome in sorted(genomes):
+        faa = out_dir / f"{genome}.faa"
+        headers = [
+            line[1:] for line in faa.read_text().splitlines() if line.startswith(">")
+        ]
+        bad = [h for h in headers if not PRODIGAL_HEADER.match(h)]
+        if bad:
+            problems.append(
+                f"its {faa.name} has headers not in Prodigal's format ({listed(bad, most=2)}); "
+                "write >GENE # START # STOP # STRAND # ID=..._N, like >k121_3_1 # 2 # 580 # -1 # ID=1_1;partial=10"
+            )
+        genes = gene_ids(faa)
+        contigs = gene_ids(genomes[genome])
+        strays = {g for g in genes if g.rsplit("_", 1)[0] not in contigs}
+        if strays:
+            problems.append(
+                f"its {faa.name} has genes not named <contig>_<number> for a contig in {genome}.fa ({listed(strays)})"
+            )
+        for ext in GENE_FILES[1:]:
+            missing = genes - gene_ids(out_dir / f"{genome}{ext}")
+            if missing:
+                problems.append(
+                    f"its {genome}{ext} has no {'record' if ext == '.fna' else 'ID='} for genes in {faa.name} ({listed(missing)})"
+                )
+    if not problems:
+        for genome in genomes:
+            for ext in GENE_FILES:
+                shutil.copy(
+                    out_dir / f"{genome}{ext}",
+                    result_dir / f"{genome}_called_genes{ext}",
+                )
+    return problems
+
+
 def check_after_search(in_dir, out_dir, result_dir):
     """Copy each genome's checked hits to result_dir; the reasons they fail, if any."""
     names, problems = returned_files(
@@ -229,6 +285,8 @@ def merge_extra(annotations, path):
 def main(hook_point, name, in_dir, out_dir, result_dir):
     if hook_point == "custom_search":
         problems = check_custom_search(name, in_dir, out_dir, result_dir)
+    elif hook_point == "gene_caller":
+        problems = check_gene_caller(in_dir, out_dir, result_dir)
     elif hook_point == "after_call":
         problems = check_after_call(in_dir, out_dir, result_dir)
     elif hook_point == "after_search":
@@ -244,11 +302,10 @@ def main(hook_point, name, in_dir, out_dir, result_dir):
     else:
         raise click.UsageError(f"unknown Hook Point {hook_point}")
     if problems:
-        what = (
-            f"Custom Search {name}"
-            if hook_point == "custom_search"
-            else f"Hook {name} ({hook_point})"
-        )
+        what = {
+            "custom_search": f"Custom Search {name}",
+            "gene_caller": f"Gene Caller {name}",
+        }.get(hook_point, f"Hook {name} ({hook_point})")
         sys.exit(f"{what} broke its contract: " + "; ".join(problems) + ".")
 
 

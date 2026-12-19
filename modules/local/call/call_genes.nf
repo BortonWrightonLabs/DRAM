@@ -1,3 +1,10 @@
+// DRAM's gene-calling image; a custom Gene Caller runs in it too unless it names its own.
+def callGenesImage() {
+    workflow.containerEngine in ['singularity', 'apptainer'] ?
+        'oras://community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:0f98b311869017fd' :
+        'community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:3a397b03baa0f6fb'
+}
+
 process CALL_GENES {
     label 'process_call_genes'
     label 'process_array'
@@ -5,9 +12,7 @@ process CALL_GENES {
     tag { sample_names.join(',') }
 
     conda "${moduleDir}/call_genes_environment.yml"
-    container "${ workflow.containerEngine in ['singularity', 'apptainer'] ?
-        'oras://community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:0f98b311869017fd' :
-        'community.wave.seqera.io/library/bbmap_prodigal_pyrodigal_pyrodigal-gv:3a397b03baa0f6fb' }"
+    container "${callGenesImage()}"
 
     input:
     tuple val(resource_class), val(sample_names),
@@ -23,6 +28,7 @@ process CALL_GENES {
 
     script:
     // All three write Prodigal's formats; prodigal has no threads option.
+    // With --gene_caller custom, this task only filters the contigs, for CUSTOM_GENE_CALLER.
     def gene_caller = [
         prodigal: 'prodigal',
         pyrodigal: "pyrodigal -j ${task.cpus}",
@@ -31,18 +37,7 @@ process CALL_GENES {
 
     sample_names.withIndex().collect { input_fasta, index ->
         def fasta = fastas[index]
-        """
-
-    reformat.sh \\
-    in=${fasta} \\
-    out="${input_fasta}_${params.min_contig_len}.fa" \\
-    minlength=${params.min_contig_len}
-
-    if [ ! -s "${input_fasta}_${params.min_contig_len}.fa" ]; then
-        echo "Sample ${input_fasta} - Error: no contigs after filtering for minimum contig length (${params.min_contig_len})"
-        exit 1
-    else
-
+        def call_genes = !gene_caller ? '' : """
         ${gene_caller} \\
         -i "${input_fasta}_${params.min_contig_len}.fa" \\
         -o "${input_fasta}_called_genes.gff" \\
@@ -65,7 +60,54 @@ process CALL_GENES {
             gff_replace_id_with_scaffold_gene_number.sh "${input_fasta}_called_genes.gff" "${input_fasta}_called_genes_renamed.gff"
             mv "${input_fasta}_called_genes_renamed.gff" "${input_fasta}_called_genes.gff"
         fi
+        """
+        """
+
+    reformat.sh \\
+    in=${fasta} \\
+    out="${input_fasta}_${params.min_contig_len}.fa" \\
+    minlength=${params.min_contig_len}
+
+    if [ ! -s "${input_fasta}_${params.min_contig_len}.fa" ]; then
+        echo "Sample ${input_fasta} - Error: no contigs after filtering for minimum contig length (${params.min_contig_len})"
+        exit 1
     fi
+${call_genes}
         """
     }.join('\n')
+}
+
+// A custom Gene Caller (params.custom_gene_caller): `script IN OUT [files...] [args]` on one batch of
+// genomes. IN holds each genome's contigs, filtered by --min_contig_len, as <genome>.fa; the script
+// writes OUT/<genome>.faa, .fna and .gff in Prodigal's formats, which CHECK_HOOK then checks.
+process CUSTOM_GENE_CALLER {
+    tag { sample_names.join(',') }
+    label 'process_call_genes'
+
+    conda { caller.conda ?: "${moduleDir}/call_genes_environment.yml" }
+    container { caller.container ?: callGenesImage() }
+
+    input:
+    tuple val(sample_names), path(fastas, stageAs: 'staged/*', arity: '1..*')
+    val(caller)
+    path(script, stageAs: 'caller_script/*')
+    path(files, stageAs: 'caller_files/*')
+
+    output:
+    // CHECK_HOOK's input: the group, no single in_name, IN, OUT
+    tuple val(sample_names), val(''), path('IN/*'), path('OUT'), emit: out
+
+    script:
+    def extra = files instanceof List ? files.join(' ') : files
+    def link_in = sample_names.collect { "ln -s ../staged/${it}_${params.min_contig_len}.fa IN/${it}.fa" }.join('\n')
+    """
+    if [ "\$(head -c 2 ${script})" != '#!' ]; then
+        echo "Gene Caller ${caller.name}: ${script.name} must start with a #! line (e.g. #!/usr/bin/env python3), so DRAM can run it." >&2
+        exit 1
+    fi
+    cp ${script} run_caller && chmod +x run_caller
+    mkdir IN OUT
+    ${link_in}
+    DRAM_CPUS=${task.cpus} ./run_caller IN OUT ${extra} ${caller.args ?: ''}
+    """
 }

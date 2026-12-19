@@ -113,9 +113,13 @@
             "properties": {
                 "gene_caller": {
                     "type": "string",
-                    "description": "Gene Caller: prodigal, pyrodigal (Prodigal reimplemented, faster, can use several threads) or pyrodigal_gv (pyrodigal plus models for giant viruses and phages with alternative genetic codes).",
+                    "description": "Gene Caller: prodigal, pyrodigal (Prodigal reimplemented, faster, can use several threads), pyrodigal_gv (pyrodigal plus models for giant viruses and phages with alternative genetic codes) or custom (your own, set in params.custom_gene_caller).",
                     "default": "pyrodigal",
-                    "enum": ["prodigal", "pyrodigal", "pyrodigal_gv"]
+                    "enum": ["prodigal", "pyrodigal", "pyrodigal_gv", "custom"]
+                },
+                "custom_gene_caller": {
+                    "type": "object",
+                    "description": "Your own Gene Caller, run with --gene_caller custom, set in a config file. See the usage docs, Your own Gene Caller."
                 },
                 "prodigal_mode": {
                     "type": "string",

@@ -390,6 +390,29 @@ process {
 }
 ```
 
+## Your own Gene Caller
+
+`--gene_caller custom` runs your own script in place of DRAM's Gene Caller. Set it in a config file:
+
+```groovy
+params.gene_caller = 'custom'
+params.custom_gene_caller = [script: '/path/to/bakta_caller.py', files: ['/dbs/bakta'],
+                             container: '<an image with bakta>']
+```
+
+The fields are a Hook's (see [Hooks](#hooks)), without `name`: `script`, and optionally `files`, `args`, and `container` or `conda`. Without `container` or `conda`, the script runs in DRAM's gene-calling environment, which has Python 3 and pyrodigal.
+
+DRAM runs the script as `script IN OUT [files...] [args]` on a batch of genomes (`--call_batch_size`). `IN` holds each genome's contigs as `<genome>.fa`, after DRAM drops contigs shorter than `--min_contig_len`. For each, the script writes `OUT/<genome>.faa`, `OUT/<genome>.fna` and `OUT/<genome>.gff`, in Prodigal's formats; converting another tool's output is the script's job:
+
+- Each gene is named `<contig>_<number>`, after a contig in `<genome>.fa`.
+- Each `.faa` header is Prodigal's: the gene, its start, stop and strand (`1` or `-1`), and an `ID=` field ending in `_<number>`, separated by ` # `:
+  ```
+  >k121_3157_1 # 2 # 580 # -1 # ID=1_1;partial=10
+  ```
+- The `.fna` has a record for each `.faa` gene, and the `.gff` a line whose `ID=` is the gene.
+
+DRAM checks the files and stops the run, naming the Gene Caller, if one is missing or breaks these rules. It publishes them as DRAM's own (`<genome>_called_genes.*` in `ANNOTATE/PRODIGAL` and `ANNOTATE/RENAMED_GFFS`), and `after_call` Hooks run on them. The environment variable `DRAM_CPUS` holds the task's CPUs; set them, and memory and time, for `process_call_genes` in your config. [tests/custom_gene_caller](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/custom_gene_caller) has a working example, run by the tests.
+
 ## Your own databases
 
 `--custom_mmseqs_dbs` and `--custom_hmm_dbs` search your own MMseqs2 and HMM databases alongside the built-in ones. Each takes comma-separated paths:
@@ -556,11 +579,12 @@ Prefix assembly or protein FASTA headers with the sample filename to make identi
 
 Call genes without requiring annotation. Gene calling is also enabled automatically when `--annotate` is combined with `--input_fasta`.
 
-`--gene_caller` picks the Gene Caller; one runs for the whole run, and `--prodigal_mode` and `--prodigal_trans_table` apply to each:
+`--gene_caller` picks the Gene Caller; one runs for the whole run, and `--prodigal_mode` and `--prodigal_trans_table` apply to each built-in one:
 
 - `prodigal`: Prodigal itself.
 - `pyrodigal`: a reimplementation of Prodigal. On a 10 Mb Bradyrhizobium genome it called the same genes as Prodigal 2.5 times faster, in both modes. Raise the CPUs of `process_call_genes` and it uses them, one contig per thread.
 - `pyrodigal_gv`: pyrodigal plus gene models for giant viruses and phages that use alternative genetic codes. On that Bradyrhizobium genome it too called the same genes as Prodigal, so it suits runs that mix viral and bacterial contigs.
+- `custom`: your own Gene Caller, such as a wrapper around Bakta; see [Your own Gene Caller](#your-own-gene-caller). `--prodigal_mode` and `--prodigal_trans_table` don't reach it.
 
 `--annotate`
 
