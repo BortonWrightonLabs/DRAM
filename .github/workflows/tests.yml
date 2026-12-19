@@ -45,6 +45,9 @@ jobs:
       fail-fast: false
       matrix:
         engine: [docker, apptainer]
+        # The nf-tests split into parallel jobs per engine; the shard count in the run step must match
+        shard: [1, 2]
+    name: test (${{ matrix.engine }}, shard ${{ matrix.shard }}/2)
     env:
       DRAM_ENGINE: ${{ matrix.engine }}
     steps:
@@ -67,9 +70,12 @@ jobs:
           # One image cache for all tests; by default each nf-test gets its own and re-downloads
           NXF_APPTAINER_CACHEDIR: ${{ runner.temp }}/apptainer
         run: |
-          pixi run test 2>&1 | tee "$RUNNER_TEMP/test.log" && exit 0
+          # pytest once per engine, on the first shard
+          if [ "${{ matrix.shard }}" = 1 ]; then pixi run test-py; fi
+          shard="--shard ${{ matrix.shard }}/2 --shard-strategy round-robin"
+          pixi run test-nf $shard 2>&1 | tee "$RUNNER_TEMP/test.log" && exit 0
           # Nextflow doesn't retry a failed apptainer image download (docker's are retried by
           # conf/base.config on exit 125), so rerun once if that is what failed; cached images stay
           grep -q "Failed to pull singularity image" "$RUNNER_TEMP/test.log" || exit 1
           echo "::warning::an image download failed; running the nf-tests again"
-          pixi run test-nf
+          pixi run test-nf $shard
