@@ -84,7 +84,8 @@ nextflow_pipeline {
                 annotate = false
                 qc = true
                 anno_dbs = ""
-                annotations = "${projectDir}/tests/data/dram1/annotations.tsv"
+                annotations = "${projectDir}/tests/data/synthetic/annotations.tsv"
+                // the DRAM1 fixture's tRNAs, named for its genomes: passed to Refine, they'd add genome_01
                 trnas = "${projectDir}/tests/data/dram1/trnas"
                 summarize = true
                 fasta_column = "scaffold"
@@ -94,10 +95,10 @@ nextflow_pipeline {
         then {
             assert workflow.success
             def table = path("${params.outdir}/SUMMARIZE/topic_summary.tsv").csv(sep: "\t")
-            def scaffolds = path("${projectDir}/tests/data/dram1/annotations.tsv").csv(sep: "\t").columns["scaffold"].unique()
+            def scaffolds = path("${projectDir}/tests/data/synthetic/annotations.tsv").csv(sep: "\t").columns["scaffold"].unique()
             assert table.columnNames.containsAll(scaffolds)
             assert !table.columnNames.contains("genome_01")
-            // tRNAs are counted per genome, so Refine leaves them out (the DRAM1 test counts Ala (CGC))
+            // tRNAs are counted per genome, so Refine leaves them out
             def ala = table.rows.find { it.gene_id.contains("Ala (CGC)") }
             assert scaffolds.every { ala[it] as int == 0 }
         }
