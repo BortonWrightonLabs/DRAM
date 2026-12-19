@@ -31,8 +31,8 @@ def test_current_and_refine_layouts_give_the_same_values(tmp_path):
     # Refine: one table per Summary Collection, label column first; ecosystem ones derived
     write(
         refine / "SUMMARIZE/topic_summary.tsv",
-        "gene_id\tgene_description\ttopic_ecosystem\tmodule\theader\tsheet\tg1\tg2\n"
-        "K00001\td\tEnergy\tm\tE\tenergy\t2\t0\n",
+        "gene_id\tgene_description\ttopic_ecosystem\tmodule\theader\ttier\tsheet\tg1\tg2\n"
+        "K00001\td\tEnergy\tm\tE\tA\tenergy\t2\t0\n",
     )
     write(
         refine / "SUMMARIZE/ecosystem_summary.tsv",

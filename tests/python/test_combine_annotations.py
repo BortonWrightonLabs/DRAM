@@ -205,7 +205,7 @@ def test_mapping_matching_nothing_fails(tmp_path, kofam_hits, vogdb_hits):
         tmp_path, kofam_hits + vogdb_hits, "--mapping", str(mapping)
     )
     assert result.exit_code != 0
-    assert "can't be mapped" in str(result.exception)
+    assert "not_a_gene" in str(result.exception)
     assert not output.exists()
 
 

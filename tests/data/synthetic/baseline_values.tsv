@@ -1,4 +1,5 @@
 kind	sheet	label	genome	value
+gene_count		AA3;EC:1.1.99.18	synthetic_01	1
 gene_count		AlkB	synthetic_01	1
 gene_count		Cyc2_repCluster1	synthetic_01	1
 gene_count		Cyc2_repCluster1	synthetic_02	1
@@ -7,6 +8,8 @@ gene_count		D00001	synthetic_01	1
 gene_count		D00014	synthetic_01	1
 gene_count		D00014|K22432	synthetic_01	1
 gene_count		EC:1.14.13.2	synthetic_01	1
+gene_count		EC:6.2.1.25	synthetic_01	1
+gene_count		EC:6.2.1.27	synthetic_01	1
 gene_count		ExtA_pcc_cyt	synthetic_01	1
 gene_count		ExtA_pcc_cyt	synthetic_02	1
 gene_count		ExtB_porin	synthetic_01	1

@@ -31,8 +31,8 @@ sheets: one row per Gene ID their rules look up.
 | `dsrA`, `dsrB` | sulfur | summarize `K11180 \| dsrA`, `K11181 \| dsrB` (topic sheets; the ecosystem sheets use `@DsrAB*` aliases of KOs) | 1 each | `dsrA` only |
 | `SoxY`, `SoxZ`, `sqr_alignment` | sulfur | summarize each; trait `sulfur-oxidizer` needs `@SoxCore` (`K17224` …), which no gene has | trait ✘ | trait ✘ |
 | `GH1`, `GH5`, `GH9` in `dbcan_id`, with `dbcan_sub_id` (dbCAN-sub clusters such as `GH5_e40`) and `dbcan_sub_ec` | dbCAN | summarize `GH5_e40`, `GH9;EC:3.2.1.4`; no sheet names a bare family | `GH5_e40`, `GH9;EC:3.2.1.4` 1 each | 0 (`dbcan_sub_ec` = `-`) |
-| `AA3_1` as the `dbcan_id` best hit, no `AA3` gene | dbCAN | no sheet names `AA3` or `AA3_1` (see below) | — | — |
-| `dbcan_EC` `EC:6.2.1.27; EC:6.2.1.25` (family `CBM50`, which no rule names) | dbCAN | summarize `EC:6.2.1.27`, `EC:6.2.1.25` | **0** (see below) | 0 |
+| `AA3_1` as the `dbcan_id` best hit, no `AA3` gene, `dbcan_sub_ec` `1.1.99.18` | dbCAN | summarize `AA3;EC:1.1.99.18` (a subfamily hit counts toward its family) | 1 | — |
+| `dbcan_EC` `EC:6.2.1.27; EC:6.2.1.25` (family `CBM50`, which no rule names) | dbCAN | summarize `EC:6.2.1.27`, `EC:6.2.1.25` (one Gene ID per EC in the cell) | 1 each | 0 |
 | `dbcan_EC` `EC:1.14.13.2` alone (family `GT41`, which no rule names) | dbCAN | summarize `EC:1.14.13.2` | 1 | 0 |
 | `METHYL_0016` | methyl | no rule references methyl IDs; checks the column is read | — | — |
 | one gene with no annotations | — | must not count anywhere | — | — |
@@ -51,8 +51,6 @@ values but nothing in summarize or traits reads them; ranks are applied during a
 
 These are dram-rules parsing gaps, tracked in the dram-rules tracker under `id-parsing/`. The fixture holds today's values, so fixing them shows up as reviewable diffs at the `bin/rules` bump.
 
-- **`AA3`** (dram-rules `id-parsing` 01): a gene whose dbCAN best hit is a subfamily (`AA3_1`) doesn't count for the family. Real DRAM2 often writes subfamily best hits to `dbcan_id`. No built-in sheet names `AA3`, so the fixture no longer shows this; a sheet that does would.
-- **`EC:6.2.1.27`, `EC:6.2.1.25` = 0** (`id-parsing` 03): `dbcan_EC` isn't parsed as EC numbers, so a cell with two ECs matches neither. The single-EC gene matches only because the whole cell equals the Gene ID.
 - **CAMPER mmseqs form** (`id-parsing` 02), below.
 
 ### CAMPER mmseqs IDs

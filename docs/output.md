@@ -51,6 +51,8 @@ From `--summarize`; each table is written as a `.tsv` (every sheet in one table,
   - `df_sample.tsv`, `df_vertical_sample.tsv` — per-sample values, with `--mapping` or Sample Columns
 - `TRAITS/` — from `--traits`, the same tables for the built-in traits sheet; with `--traits_custom`, one folder per sheet inside it (`default` and each custom file)
 
+A rule sheet with a `tier` column keeps it in these tables and in its summary; see Rule Tiers in the [dram-rules README](https://github.com/BortonWrightonLabs/dram-rules#rules-file).
+
 </details>
 
 <details>

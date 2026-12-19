@@ -4,47 +4,47 @@
             {
                 "SUMMARIZE/TRAITS/df_genome.tsv": {
                     "rows": 25,
-                    "md5": "7c13c4632aaeda161c8633367f0c3d13"
+                    "md5": "e9bfe1cfdcd4961d9327d3c2bf896ec6"
                 },
                 "SUMMARIZE/TRAITS/df_sample.tsv": {
                     "rows": 25,
-                    "md5": "b6303cfdc3910815fe873f07ab079340"
+                    "md5": "fb828022c9292030342d77a8c84eb936"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
                     "rows": 49,
-                    "md5": "6605e0c454484e1672d10924478df92f"
+                    "md5": "677a853159eaf2084243c2b1b1634662"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_sample.tsv": {
                     "rows": 49,
-                    "md5": "ae292d812fe48a600492fe41a65ccef1"
+                    "md5": "4ae8e3a4f1e778082cbad1faa2010c7f"
                 },
                 "SUMMARIZE/default/df_genome.tsv": {
                     "rows": 100,
-                    "md5": "f5f883beed2dfd9b556530e7eb6a8815"
+                    "md5": "063eafbaf626c3e70e30c0b2ad4d882c"
                 },
                 "SUMMARIZE/default/df_sample.tsv": {
                     "rows": 100,
-                    "md5": "dc78eddb4f7fa1939f0c5f7ed1cd8e64"
+                    "md5": "7d488d2304fa63c2ac9ddb3f39bd7a23"
                 },
                 "SUMMARIZE/default/df_vertical_genome.tsv": {
                     "rows": 199,
-                    "md5": "98bd488d1620b93366474c6ef236b824"
+                    "md5": "fb0178d13b23442587110531958ab09a"
                 },
                 "SUMMARIZE/default/df_vertical_sample.tsv": {
                     "rows": 199,
-                    "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
+                    "md5": "8c1c09dcb650aa795e8bfcbf999b703a"
                 },
                 "SUMMARIZE/ecosystem_summary.tsv": {
                     "rows": 4874,
-                    "md5": "3b426e4cfe8f26a7599e44e440ec8ab5"
+                    "md5": "061e7e0b1ef3c7d821105ed61bebc9a3"
                 },
                 "SUMMARIZE/topic_summary.tsv": {
-                    "rows": 6823,
-                    "md5": "78d3146de5f9ec63a84e05ac546ee365"
+                    "rows": 6822,
+                    "md5": "63eadb4317d5d532f00140d9e46d221f"
                 }
             }
         ],
-        "timestamp": "2026-12-16T13:21:30.742924282",
+        "timestamp": "2026-12-18T16:28:26.985407734",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
@@ -55,47 +55,47 @@
             {
                 "SUMMARIZE/TRAITS/df_genome.tsv": {
                     "rows": 25,
-                    "md5": "7c13c4632aaeda161c8633367f0c3d13"
+                    "md5": "e9bfe1cfdcd4961d9327d3c2bf896ec6"
                 },
                 "SUMMARIZE/TRAITS/df_sample.tsv": {
                     "rows": 25,
-                    "md5": "b6303cfdc3910815fe873f07ab079340"
+                    "md5": "fb828022c9292030342d77a8c84eb936"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_genome.tsv": {
                     "rows": 49,
-                    "md5": "6605e0c454484e1672d10924478df92f"
+                    "md5": "677a853159eaf2084243c2b1b1634662"
                 },
                 "SUMMARIZE/TRAITS/df_vertical_sample.tsv": {
                     "rows": 49,
-                    "md5": "ae292d812fe48a600492fe41a65ccef1"
+                    "md5": "4ae8e3a4f1e778082cbad1faa2010c7f"
                 },
                 "SUMMARIZE/default/df_genome.tsv": {
                     "rows": 100,
-                    "md5": "f5f883beed2dfd9b556530e7eb6a8815"
+                    "md5": "063eafbaf626c3e70e30c0b2ad4d882c"
                 },
                 "SUMMARIZE/default/df_sample.tsv": {
                     "rows": 100,
-                    "md5": "dc78eddb4f7fa1939f0c5f7ed1cd8e64"
+                    "md5": "7d488d2304fa63c2ac9ddb3f39bd7a23"
                 },
                 "SUMMARIZE/default/df_vertical_genome.tsv": {
                     "rows": 199,
-                    "md5": "98bd488d1620b93366474c6ef236b824"
+                    "md5": "fb0178d13b23442587110531958ab09a"
                 },
                 "SUMMARIZE/default/df_vertical_sample.tsv": {
                     "rows": 199,
-                    "md5": "534d1fb091ef0827e6550b9c5acf2b0f"
+                    "md5": "8c1c09dcb650aa795e8bfcbf999b703a"
                 },
                 "SUMMARIZE/ecosystem_summary.tsv": {
                     "rows": 4874,
-                    "md5": "9a2c3cf2a414d88c239b39de61836a75"
+                    "md5": "ba6ea6552ff7f99ad0194273b6344129"
                 },
                 "SUMMARIZE/topic_summary.tsv": {
-                    "rows": 6823,
-                    "md5": "e04ba710330f3d69835997c7f5640872"
+                    "rows": 6822,
+                    "md5": "6eaca9125e1fa7f8bade41e4df01bf14"
                 }
             }
         ],
-        "timestamp": "2026-12-16T13:21:04.817520382",
+        "timestamp": "2026-12-18T16:27:59.802785302",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
