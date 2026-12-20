@@ -16,27 +16,26 @@ def hookPoints() { ['after_call', 'after_search', 'after_combine', 'after_refine
 
 // What a Hook may need besides IN (needs: [...]): files DRAM publishes anyway, in their published
 // format, so offering them promises nothing new.
-// assets/hook_needs.tsv says what each need is, and docs/usage.md shows it as is; this says when a run has it.
-def hookNeedChecks() {
-    [
-        fastas: { params.annotate && params.input_fasta },
-        genes:  { params.annotate },
-        gffs:   { params.annotate && params.input_fasta },
-        rnas:   { params.qc && (params.input_fasta || params.trnas || params.rrnas) },
-    ]
-}
-
-// Each need: its folder next to IN, when a run has it, and the docs' words for that.
+// assets/hook_needs.tsv says what each need is and when a run has it: the params it needs all of, and
+// one of. docs/usage.md shows that file as is, so the docs and this check can't disagree.
 def hookNeeds() {
     def plain = { String cell -> cell.replace('`', '') }
+    def flags = { String cell -> plain(cell ?: '').tokenize() }
     def rows = file("${projectDir}/assets/hook_needs.tsv").splitCsv(sep: '\t', header: true)
-    def needs = rows.collectEntries { row ->
-        [(plain(row.Need)): [folder: plain(row.Folder), run_needs: plain(row['The run needs']), when: hookNeedChecks()[plain(row.Need)]]]
+    rows.collectEntries { row ->
+        def all_of = flags(row['The run needs all of'])
+        def one_of = flags(row['and one of'])
+        def unknown = (all_of + one_of).findAll { !params.containsKey(it - '--') }
+        if (unknown) {
+            error("assets/hook_needs.tsv: need ${plain(row.Need)} names ${unknown.join(', ')}, which are not DRAM params.")
+        }
+        def words = all_of.join(' and ') + (one_of ? " and one of ${one_of.join(', ')}" : '')
+        [(plain(row.Need)): [
+            folder: plain(row.Folder),
+            run_needs: words,
+            when: { all_of.every { params[it - '--'] } && (!one_of || one_of.any { params[it - '--'] }) },
+        ]]
     }
-    if (needs.keySet() != hookNeedChecks().keySet()) {
-        error("assets/hook_needs.tsv lists needs ${needs.keySet()}, but hookNeedChecks() in subworkflows/local/hooks.nf checks ${hookNeedChecks().keySet()}: give each need a row and a check.")
-    }
-    needs
 }
 
 def hooksAt(hook_point) {
@@ -68,7 +67,7 @@ def checkScriptEntry(entry, String what, String where, List fields) {
 
 // Called with the other option checks before the run starts.
 def checkHooks() {
-    hookNeeds()  // fails if assets/hook_needs.tsv and hookNeedChecks() disagree
+    hookNeeds()  // fails if assets/hook_needs.tsv names a param DRAM doesn't have
     def hooks = params.hooks ?: [:]
     if (!(hooks instanceof Map)) {
         error("params.hooks must be a map of Hook Point to a list of Hooks, set in a config file (see the usage docs, Hooks).")

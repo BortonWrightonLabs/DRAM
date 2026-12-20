@@ -1,5 +1,5 @@
-Need	Folder	Holds	The run needs
-`fastas`	`FASTAS`	`<genome>.fa`: the contigs DRAM called genes on, after `--min_contig_len`, renamed with `--rename`	`--annotate` with `--input_fasta`
+Need	Folder	Holds	The run needs all of	and one of
+`fastas`	`FASTAS`	`<genome>.fa`: the contigs DRAM called genes on, after `--min_contig_len`, renamed with `--rename`	`--annotate` `--input_fasta`
 `genes`	`GENES`	The `.faa` and `.fna` as `after_call` Hooks left them (`ANNOTATE/PRODIGAL`)	`--annotate`
-`gffs`	`GFFS`	The genes' GFFs (`ANNOTATE/RENAMED_GFFS`)	`--annotate` with `--input_fasta`
-`rnas`	`RNAS`	`collected_trnas.tsv` and `collected_rrnas.tsv`, whichever the run made	`--qc` with `--input_fasta`, `--trnas` or `--rrnas`
+`gffs`	`GFFS`	The genes' GFFs (`ANNOTATE/RENAMED_GFFS`)	`--annotate` `--input_fasta`
+`rnas`	`RNAS`	`collected_trnas.tsv` and `collected_rrnas.tsv`, whichever the run made	`--qc`	`--input_fasta` `--trnas` `--rrnas`
