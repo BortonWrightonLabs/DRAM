@@ -124,6 +124,8 @@ MMSEQS_DBS = {
     ),
     "camper_mmseqs": ("camper/mmseqs/camper.mmsdb", "camper/mmseqs/camper_scores.tsv"),
 }
+# MMseqs2 profile databases: kept as profiles (a FASTA can't hold them), cut with createsubdb.
+PROFILE_DBS = {"pfam": ("pfam/mmseqs/pfam.mmspro", "pfam/mmseqs/pfam_descriptions.tsv")}
 NEAR_MISSES = 3
 TOP_TARGETS = 5
 DECOYS = 3
@@ -186,6 +188,24 @@ def mmseqs(*args, cwd):
     subprocess.run(["mmseqs", *map(str, args), "-v", "1"], cwd=cwd, check=True)
 
 
+def targets(source):
+    """(key, accession) of every entry in mmseqs database `source`, in key order.
+
+    From its .lookup when it has one; a profile database built by msa2profile doesn't,
+    so from its headers (`source`_h), whose first word is the accession.
+    """
+    if Path(f"{source}.lookup").exists():
+        with open(f"{source}.lookup") as lookup:
+            return [tuple(line.split("\t")[:2]) for line in lookup]
+    found = []
+    with open(f"{source}_h.index") as index, open(f"{source}_h", "rb") as headers:
+        for line in index:
+            key, offset, length = line.split("\t")
+            headers.seek(int(offset))
+            found.append((key, headers.read(int(length)).split()[0].decode()))
+    return sorted(found, key=lambda kv: int(kv[0]))
+
+
 def select_mmseqs(source, proteins, work):
     """Return the target accessions to keep from mmseqs database `source`."""
     work = Path(work)
@@ -213,23 +233,16 @@ def select_mmseqs(source, proteins, work):
         target for hits in by_query.values() for _, target in sorted(hits)[:TOP_TARGETS]
     }
     hit = {target for hits in by_query.values() for _, target in hits}
-    decoys = []
-    with open(f"{source}.lookup") as lookup:
-        for line in lookup:
-            accession = line.split("\t")[1]
-            if accession not in hit:  # OWC never matches a decoy
-                decoys.append(accession)
-            if len(decoys) == DECOYS:
-                break
+    decoys = [a for _, a in targets(source) if a not in hit][
+        :DECOYS
+    ]  # OWC never matches a decoy
     return keep | set(decoys)
 
 
 def build_mmseqs(source, ids, out, work):
     """Write out/<name>.faa (sorted) and an mmseqs database built from it."""
     work, out = Path(work), Path(out)
-    with open(f"{source}.lookup") as lookup:
-        keys = [line.split("\t")[0] for line in lookup if line.split("\t")[1] in ids]
-    (work / "keys.txt").write_text("\n".join(keys) + "\n")
+    write_keys(source, ids, work)
     mmseqs("createsubdb", "keys.txt", source, "sub", cwd=work)
     mmseqs("createsubdb", "keys.txt", f"{source}_h", "sub_h", cwd=work)
     mmseqs("convert2fasta", "sub", "sub.faa", cwd=work)
@@ -242,6 +255,32 @@ def build_mmseqs(source, ids, out, work):
     for old in out.glob(f"{name}.mmsdb*"):
         old.unlink()
     mmseqs("createdb", fasta.name, f"{name}.mmsdb", cwd=out)
+
+
+def write_keys(source, ids, work):
+    kept = [(key, a) for key, a in targets(source) if a in ids]
+    require_all(ids, {a for _, a in kept}, Path(source).name)
+    keys = [key for key, _ in kept]
+    (Path(work) / "keys.txt").write_text("\n".join(keys) + "\n")
+
+
+def build_profiles(source, ids, out, work):
+    """Write out/<name>.mmspro (and its headers): the profiles in `ids`, unindexed."""
+    out = Path(out)
+    write_keys(source, ids, work)
+    name = Path(source).name
+    for old in out.glob(f"{name}*"):
+        old.unlink()
+    mmseqs(
+        "createsubdb", Path(work) / "keys.txt", source, out.resolve() / name, cwd=work
+    )
+    mmseqs(
+        "createsubdb",
+        Path(work) / "keys.txt",
+        f"{source}_h",
+        out.resolve() / f"{name}_h",
+        cwd=work,
+    )
 
 
 def build(databases, out):
@@ -268,6 +307,13 @@ def build(databases, out):
             (out / folder / Path(table).name).write_text(
                 subset_rows(databases / table, keys)
             )
+    for folder, (source, table) in PROFILE_DBS.items():
+        ids = read_ids(out / folder)
+        with tempfile.TemporaryDirectory() as work:
+            build_profiles(databases / source, ids, out / folder, work)
+        (out / folder / Path(table).name).write_text(
+            subset_rows(databases / table, ids)
+        )
     build_custom(out)
 
 
@@ -312,6 +358,11 @@ def select(databases, proteins, out):
         (out / folder).mkdir(parents=True, exist_ok=True)
         (out / folder / "ids.txt").write_text("\n".join(ids) + "\n")
     for folder, (source, _) in MMSEQS_DBS.items():
+        with tempfile.TemporaryDirectory() as work:
+            ids = select_mmseqs((databases / source).resolve(), proteins, work)
+        (out / folder).mkdir(parents=True, exist_ok=True)
+        (out / folder / "ids.txt").write_text("\n".join(sorted(ids)) + "\n")
+    for folder, (source, _) in PROFILE_DBS.items():
         with tempfile.TemporaryDirectory() as work:
             ids = select_mmseqs((databases / source).resolve(), proteins, work)
         (out / folder).mkdir(parents=True, exist_ok=True)

@@ -115,3 +115,25 @@ class KofamBuildTests(unittest.TestCase):
             ko_rows.splitlines()[1:],
             ["K1\t10.0\tfull\tone", "K3\t30.0\tfull\tthree [EC:1.1.1.1]"],
         )
+
+
+class TargetsTests(unittest.TestCase):
+    def test_reads_accessions_from_headers_when_there_is_no_lookup(self):
+        # msa2profile writes no .lookup: each header is "<accession> <seed sequence>\n\0"
+        with tempfile.TemporaryDirectory() as work:
+            source = Path(work) / "pfam.mmspro"
+            headers = [
+                (10, b"PF00002.30 B_SEQ/1-9\n\x00"),
+                (2, b"PF00001.25 A_SEQ/3-80\n\x00"),
+            ]
+            index, offset = [], 0
+            with open(f"{source}_h", "wb") as handle:
+                for key, header in headers:
+                    handle.write(header)
+                    index.append(f"{key}\t{offset}\t{len(header)}\n")
+                    offset += len(header)
+            Path(f"{source}_h.index").write_text("".join(index))
+            self.assertEqual(
+                build_mini_dbs.targets(source),
+                [("2", "PF00001.25"), ("10", "PF00002.30")],
+            )
