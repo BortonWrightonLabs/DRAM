@@ -223,7 +223,11 @@ workflow DB_SEARCH {
 
     if (use_kegg)    { addMmseqs.call('kegg', 'kegg', 'kegg', 'KEGG', 'kegg_db', 'kegg_gpu_db', default_sheet) }
     if (use_kofam)   { addHmm.call('kofam', 'kofam', 'KOFAM', params.kofam_db, file(params.kofam_list), params.kofam_e_value, true) }
-    if (use_pfam)    { addMmseqs.call('pfam', 'pfam', 'pfam', 'PFAM', 'pfam_mmseq_db', null, default_sheet) }
+    if (use_pfam) {
+        // optional, as for a custom database: Pfam's family descriptions (id, description), else the profile's header
+        def pfam_sheet = file("${params.pfam_mmseq_db}/pfam_descriptions.tsv")
+        addMmseqs.call('pfam', 'pfam', 'pfam', 'PFAM', 'pfam_mmseq_db', null, pfam_sheet.exists() ? pfam_sheet : default_sheet)
+    }
     // CAMPER and CANT-HYD have an MMseqs2 and an HMM search; each needs its own columns.
     if (use_camper) {
         addHmm.call('camper', 'camper_hmm', 'CAMPER HMM', params.camper_hmm_db, file(params.camper_hmm_list), params.camper_e_value, false)
