@@ -13,8 +13,8 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 anno_dbs = "uniref,camper,canthyd"
-                // canthyd: typed name differs from its db_name (cant_hyd); pfam is skipped with a warning
-                mmseqs_sensitivity_rounds_dbs = "uniref, camper,CANTHYD,pfam"
+                // canthyd: typed name differs from its db_name (cant_hyd); merops is not searched, so skipped with a warning
+                mmseqs_sensitivity_rounds_dbs = "uniref, camper,CANTHYD,merops"
                 summarize = false
             }
         }
@@ -43,7 +43,7 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert workflow.stdout.any { it.contains("--mmseqs_sensitivity_rounds_dbs: unknown database(s) keg. Valid names: kegg, pfam,") }
+            assert workflow.stdout.any { it.contains("--mmseqs_sensitivity_rounds_dbs: unknown database(s) keg. Valid names: kegg, camper,") }
         }
     }
 }

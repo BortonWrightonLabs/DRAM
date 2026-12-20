@@ -30,7 +30,9 @@ process HMM_SEARCH {
     def ec_flag = ec_from_info ? "--ec_from_info" : ""
     // A config can set the cut-off per database: ext.e_value = { db_label == ... } (docs/usage.md)
     def cutoff = task.ext.e_value ?: e_value
-    def cutoff_flag = cutoff ? "--e_value ${cutoff}" : ""
+    // Pfam: each family's own gathering cut-offs, as Pfam and InterPro report them; no E-value
+    def gathering = db_label == 'pfam'
+    def cutoff_flag = gathering ? "--cut_ga" : cutoff ? "--e_value ${cutoff}" : ""
     def filter_args = strict_filters ? task.ext.strict_filters_args : ''
     if (strict_filters && !filter_args) {
         error("--hmm_strict_filters_dbs lists ${db_label}, but ext.strict_filters_args is empty for its search (see conf/modules.config)")
@@ -50,7 +52,7 @@ process HMM_SEARCH {
     hmm_parser.py \\
         --hmm_domtbl ${input_fasta}_hmmsearch.out \\
         --hmm_info_path ${hmm_info_path} \\
-        ${ec_flag} \\
+        ${ec_flag} ${gathering ? '--cut_ga' : ''} \\
         --gene_locs ${prodigal_locs_tsv} \\
         --db_name ${db_label} \\
         --output "${input_fasta}___formatted_${db_label}_hits.csv"

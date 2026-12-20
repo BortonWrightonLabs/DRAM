@@ -275,12 +275,12 @@
                 "mmseqs_gpu_exclude_dbs": {
                     "type": "string",
                     "default": "methyl",
-                    "description": "Comma-separated protein MMseqs databases that remain on CPUs when gpu profile is selected. Use none to send every GPU-capable database to GPUs. PFAM is always CPU-only."
+                    "description": "Comma-separated protein MMseqs databases that remain on CPUs when gpu profile is selected. Use none to send every GPU-capable database to GPUs."
                 },
                 "mmseqs_sensitivity_rounds_dbs": {
                     "type": "string",
                     "default": "none",
-                    "description": "Opt-in: comma-separated MMseqs databases (for example kegg,uniref) to search in rising sensitivity rounds (--start-sens 1 --sens-steps 3 -s 5.7) instead of one -s 5.7 search. Much faster on large databases, at the cost of a few changed best hits; see the usage docs. CPU searches only; Pfam is never searched in rounds. Default none."
+                    "description": "Opt-in: comma-separated MMseqs databases (for example kegg,uniref) to search in rising sensitivity rounds (--start-sens 1 --sens-steps 3 -s 5.7) instead of one -s 5.7 search. Much faster on large databases, at the cost of a few changed best hits; see the usage docs. CPU searches only. Default none."
                 },
                 "hmm_strict_filters_dbs": {
                     "type": "string",
@@ -470,10 +470,10 @@
                     "default": "${launchDir}/databases/tcdb_gpu/",
                     "hidden": true
                 },
-                "pfam_mmseq_db": {
+                "pfam_db": {
                     "type": "string",
-                    "default": "${launchDir}/databases/pfam/mmseqs/",
-                    "description": "Folder holding Pfam's MMseqs2 profile database, pfam.mmspro, and optionally pfam_descriptions.tsv (id, description) for the pfam_description column. Without that file the column holds each profile's header.",
+                    "default": "${launchDir}/databases/pfam/hmm/",
+                    "description": "Folder holding Pfam's profiles, Pfam-A.hmm, and optionally pfam_descriptions.tsv (accession, description) for the pfam_description column. Pfam is searched with HMMER and each family's own gathering cut-offs.",
                     "hidden": true
                 },
                 "merops_db": {

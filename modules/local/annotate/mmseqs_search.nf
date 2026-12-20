@@ -16,10 +16,10 @@ process MMSEQS_SEARCH {
         path(gene_locations, stageAs: 'locations/genes??.tsv', arity: '1..*'),
         // One database's row (mmseqsRow() in subworkflows/local/db_search.nf):
         val( db_label ),  // names the output files and columns (${db_label}_id, ...)
-        val( db_name ),  // the database file: ${db_name}.mmsdb (Pfam: .mmspro)
+        val( db_name ),  // the database file: ${db_name}.mmsdb
         path( mmseqs_database ),
         path( db_descriptions, stageAs: "db_descriptions.tsv" ),
-        val( sensitivity_rounds ),  // search in rounds with task.ext.sensitivity_rounds_args (non-Pfam only)
+        val( sensitivity_rounds ),  // search in rounds with task.ext.sensitivity_rounds_args
         val(target)  // searchTarget(): sizes CPUs, memory and time in conf/base.config
         )
     val( bit_score_threshold)
@@ -41,7 +41,7 @@ process MMSEQS_SEARCH {
     if (sensitivity_rounds && !rounds_args) {
         error("--mmseqs_sensitivity_rounds_dbs lists ${db_name}, but ext.sensitivity_rounds_args is empty for its search (see conf/modules.config)")
     }
-    def target_db = db_name == 'pfam' ? "${db_name}.mmspro" : "${db_name}.mmsdb"
+    def target_db = "${db_name}.mmsdb"
     def memory_bytes = task.memory ? task.memory.toBytes() : 0L
     // Without an index, MMseqs2 builds one in memory; this lets it split the target to fit.
     def split_args = memory_bytes ? "--split-memory-limit ${(long) (memory_bytes * 0.8 / (1024 * 1024))}M" : ''
@@ -78,25 +78,18 @@ process MMSEQS_SEARCH {
     mmseqs createdb ${query_fasta.join(' ')} query.mmsdb
     printf '%s\\n' ${sample_names.join(' ')} > batch_samples.txt
 
-    if [ "${db_name}" != "pfam" ]; then
-        mmseqs search query.mmsdb ${db_name}.mmsdb mmseqs_out/hits.mmsdb mmseqs_out/tmp --threads ${task.cpus} \${split_args} ${rounds_args} ${task.ext.args ?: ''}
+    mmseqs search query.mmsdb ${db_name}.mmsdb mmseqs_out/hits.mmsdb mmseqs_out/tmp --threads ${task.cpus} \${split_args} ${rounds_args} ${task.ext.args ?: ''}
 
-        # Filter to only hits with minimum bit score
-        mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
-        mmseqs rmdb mmseqs_out/hits.mmsdb
+    # Filter to only hits with minimum bit score
+    mmseqs filterdb --filter-column 2 --comparison-operator ge --comparison-value ${bit_score} --threads ${task.cpus} mmseqs_out/hits.mmsdb mmseqs_out/passing.mmsdb
+    mmseqs rmdb mmseqs_out/hits.mmsdb
 
-        # Filter to only best hit
-        mmseqs filterdb mmseqs_out/passing.mmsdb mmseqs_out/best.mmsdb --extract-lines 1
-        mmseqs rmdb mmseqs_out/passing.mmsdb
+    # Filter to only best hit
+    mmseqs filterdb mmseqs_out/passing.mmsdb mmseqs_out/best.mmsdb --extract-lines 1
+    mmseqs rmdb mmseqs_out/passing.mmsdb
 
-        mmseqs convertalis query.mmsdb ${db_name}.mmsdb mmseqs_out/best.mmsdb mmseqs_out/batch_hits.tsv --threads ${task.cpus} --format-mode 4 --format-output "qsetid,query,target,fident,alnlen,mismatch,gapopen,qstart,qend,tstart,tend,evalue,bits,theader"
-        mmseqs rmdb mmseqs_out/best.mmsdb
-    else
-        # Profile search
-        mmseqs search query.mmsdb ${db_name}.mmspro mmseqs_out/hits.mmsdb mmseqs_out/tmp -k 5 -s 7 --threads ${task.cpus} \${split_args}
-        mmseqs convertalis query.mmsdb ${db_name}.mmspro mmseqs_out/hits.mmsdb mmseqs_out/batch_hits.tsv --threads ${task.cpus} --format-mode 4 --format-output "qsetid,query,target,fident,alnlen,mismatch,gapopen,qstart,qend,tstart,tend,evalue,bits,theader"
-        mmseqs rmdb mmseqs_out/hits.mmsdb
-    fi
+    mmseqs convertalis query.mmsdb ${db_name}.mmsdb mmseqs_out/best.mmsdb mmseqs_out/batch_hits.tsv --threads ${task.cpus} --format-mode 4 --format-output "qsetid,query,target,fident,alnlen,mismatch,gapopen,qstart,qend,tstart,tend,evalue,bits,theader"
+    mmseqs rmdb mmseqs_out/best.mmsdb
 
     split_mmseqs_batch.sh mmseqs_out/batch_hits.tsv batch_samples.txt "mmseqs_out" "___mmseqs_${db_label}.tsv"
     rm mmseqs_out/batch_hits.tsv

@@ -125,7 +125,7 @@ workflow DRAM {
         use_methyl = getDBFlag(anno_dbs, 'methyl', value_for_all, params.methyl_db)
         use_canthyd = getDBFlag(anno_dbs, 'canthyd', value_for_all, params.canthyd_hmm_db)
         use_sulfur = getDBFlag(anno_dbs, 'sulfur', value_for_all, params.sulfur_db)
-        use_pfam = getDBFlag(anno_dbs, 'pfam', value_for_all, params.pfam_mmseq_db)
+        use_pfam = getDBFlag(anno_dbs, 'pfam', value_for_all, params.pfam_db)
         use_merops = getDBFlag(anno_dbs, 'merops', value_for_all, params.merops_db)
         use_uniref = getDBFlag(anno_dbs, 'uniref', value_for_all, params.uniref_db)
         use_metals = getDBFlag(anno_dbs, 'metals', value_for_all, params.metals_db)

@@ -30,8 +30,7 @@ database_urls = {
         "annotations_url": "https://fileshare.lisc.univie.ac.at/vog/latest/vog.annotations.tsv.gz",
     },
     "pfam": {
-        "hmm_url": "ftp://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.hmm.dat.gz",
-        "mmseq_url": "ftp://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.full.gz",
+        "hmm_url": "ftp://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.hmm.gz",
     },
     "merops": {
         "mmseqs_url": "ftp://ftp.ebi.ac.uk/pub/databases/merops/current_release/pepunit.lib"
@@ -87,8 +86,7 @@ rename_mapping_vogdb = {
 }
 
 rename_mapping_pfam = {
-    "Pfam-A.hmm.dat.gz": "hmm/Pfam-A.hmm.dat",
-    "Pfam-A.full.gz": "mmseqs/Pfam-A.full.gz",
+    "Pfam-A.hmm.gz": "hmm/Pfam-A.hmm",
 }
 
 rename_mapping_merops = {
@@ -391,6 +389,20 @@ def process_pfam_database(output_dir, num_threads=1):
             )
         else:
             print(f"File {original_file} not found. Skipping.")
+
+    # DRAM names Pfam hits by accession; their descriptions come from the profiles' DESC lines
+    hmm_path = path.join(output_dir, "hmm", "Pfam-A.hmm")
+    if path.exists(hmm_path):
+        with (
+            open(hmm_path) as hmm,
+            open(path.join(output_dir, "hmm", "pfam_descriptions.tsv"), "w") as out,
+        ):
+            out.write("id\tdescription\n")
+            for line in hmm:
+                if line.startswith("ACC "):
+                    accession = line.split()[1]
+                elif line.startswith("DESC "):
+                    out.write(f"{accession}\t{line[6:].strip()}\n")
 
     print("Pfam processed successfully.")
 

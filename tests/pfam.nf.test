@@ -5,7 +5,7 @@ nextflow_pipeline {
     config "./pr.config"
     tag "pr"
 
-    test("--anno_dbs pfam searches Pfam's profiles and writes pfam_* columns") {
+    test("--anno_dbs pfam searches Pfam with HMMER and its gathering cut-offs, and writes pfam_* columns") {
 
         when {
             params {
@@ -26,6 +26,10 @@ nextflow_pipeline {
             def gene = annotations.rows.find { it.query_id == "OWC_0000_k121_3157_2" }
             assert gene.pfam_id == "PF02662.23"
             assert gene.pfam_description == "Methyl-viologen-reducing hydrogenase, delta subunit"
+            // Every family that passes its gathering cut-off is kept, not only the best
+            assert annotations.columns["pfam_ids"].any { it?.contains("; ") }
+            // A Pfam hit over 60 bits ranks a gene D (no KEGG or UniRef hit here)
+            assert gene.rank == "D"
         }
     }
 }

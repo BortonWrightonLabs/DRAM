@@ -23,6 +23,11 @@ alphabet = pyhmmer.easel.Alphabet.amino()
 @click.option("--e_value", type=float, help="e value cutoff for filtering")
 @click.option("--t_value", type=float, help="bitscore cutoff for filtering")
 @click.option(
+    "--cut_ga",
+    is_flag=True,
+    help="Use each profile's own gathering cut-offs (Pfam's GA lines) instead of --e_value/--t_value.",
+)
+@click.option(
     "--output_file",
     type=click.Path(),
     help="Path to output file",
@@ -43,7 +48,7 @@ alphabet = pyhmmer.easel.Alphabet.amino()
     type=float,
     help="Forward filter P-value threshold (HMMER default 1e-5)",
 )
-def main(hmm, input_file, e_value, t_value, output_file, cpus, f1, f2, f3):
+def main(hmm, input_file, e_value, t_value, cut_ga, output_file, cpus, f1, f2, f3):
     t1 = time.time()
 
     hmm = Path(hmm)
@@ -55,7 +60,9 @@ def main(hmm, input_file, e_value, t_value, output_file, cpus, f1, f2, f3):
         hmm_paths = [hmm]
 
     kw = {}
-    if t_value:
+    if cut_ga:
+        kw["bit_cutoffs"] = "gathering"
+    elif t_value:
         kw["T"] = t_value
     elif e_value:
         kw["E"] = e_value
