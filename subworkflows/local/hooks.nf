@@ -57,7 +57,15 @@ def checkHooks() {
         }
         list.each { hook ->
             checkScriptEntry(hook, 'Hook', "params.hooks.${hook_point}",
-                ['name', 'script', 'files', 'args', 'container', 'conda'] + (hook_point == 'after_search' ? ['databases'] : []))
+                ['name', 'script', 'files', 'args', 'container', 'conda'] +
+                (hook_point == 'after_search' ? ['databases'] : []) + (hook_point == 'after_combine' ? ['needs'] : []))
+            def needs = hook.needs ?: []
+            if (!(needs instanceof List) || needs - ['fastas']) {
+                error("Hook ${hook.name}: needs must be a list of what the Hook needs besides IN; DRAM can give it ['fastas'] (got ${hook.needs}).")
+            }
+            if ('fastas' in needs && !(params.annotate && params.input_fasta)) {
+                error("Hook ${hook.name} needs fastas, the contigs DRAM called genes on, so it needs --annotate with --input_fasta; with --annotations or --input_genes DRAM has none.")
+            }
             // Which databases are searched is known only once the search is set up; DB_SEARCH checks the names.
             if (hook_point == 'after_search' && !(hook.databases instanceof List && hook.databases)) {
                 error("Hook ${hook.name}: an after_search Hook needs databases, a list of the databases whose hits it changes, e.g. databases: ['kofam'].")
@@ -84,6 +92,10 @@ def hookInputs(ch_files, hook, hook_point) {
     [split.hook_input.groupTuple().map { group, files -> tuple(group, in_name, files) }, split.passed_by]
 }
 
+def needsFastas(hook) {
+    'fastas' in (hook.needs ?: [])
+}
+
 def ungroup(ch) {
     ch.flatMap { group, files -> (files instanceof List ? files : [files]).collect { tuple(group, it) } }
 }
@@ -93,15 +105,16 @@ workflow HOOKS {
     hook_point  // val: a Hook Point name
     hooks       // list: its Hooks (at after_search, with databases given as search labels)
     ch_files    // channel: [ val(group), path(file) ]: the Hook Point's files
+    fastas      // channel or list: the contigs genes were called on, for Hooks with needs: ['fastas'] ([] elsewhere)
 
     main:
     def ch = ch_files
     def hook_input, passed_by
-    if (hooks.size() > 0) { (hook_input, passed_by) = hookInputs(ch, hooks[0], hook_point); ch = passed_by.mix(ungroup(SLOT_1(hook_point, hooks[0], hook_input))) }
-    if (hooks.size() > 1) { (hook_input, passed_by) = hookInputs(ch, hooks[1], hook_point); ch = passed_by.mix(ungroup(SLOT_2(hook_point, hooks[1], hook_input))) }
-    if (hooks.size() > 2) { (hook_input, passed_by) = hookInputs(ch, hooks[2], hook_point); ch = passed_by.mix(ungroup(SLOT_3(hook_point, hooks[2], hook_input))) }
-    if (hooks.size() > 3) { (hook_input, passed_by) = hookInputs(ch, hooks[3], hook_point); ch = passed_by.mix(ungroup(SLOT_4(hook_point, hooks[3], hook_input))) }
-    if (hooks.size() > 4) { (hook_input, passed_by) = hookInputs(ch, hooks[4], hook_point); ch = passed_by.mix(ungroup(SLOT_5(hook_point, hooks[4], hook_input))) }
+    if (hooks.size() > 0) { (hook_input, passed_by) = hookInputs(ch, hooks[0], hook_point); ch = passed_by.mix(ungroup(SLOT_1(hook_point, hooks[0], hook_input, needsFastas(hooks[0]) ? fastas : []))) }
+    if (hooks.size() > 1) { (hook_input, passed_by) = hookInputs(ch, hooks[1], hook_point); ch = passed_by.mix(ungroup(SLOT_2(hook_point, hooks[1], hook_input, needsFastas(hooks[1]) ? fastas : []))) }
+    if (hooks.size() > 2) { (hook_input, passed_by) = hookInputs(ch, hooks[2], hook_point); ch = passed_by.mix(ungroup(SLOT_3(hook_point, hooks[2], hook_input, needsFastas(hooks[2]) ? fastas : []))) }
+    if (hooks.size() > 3) { (hook_input, passed_by) = hookInputs(ch, hooks[3], hook_point); ch = passed_by.mix(ungroup(SLOT_4(hook_point, hooks[3], hook_input, needsFastas(hooks[3]) ? fastas : []))) }
+    if (hooks.size() > 4) { (hook_input, passed_by) = hookInputs(ch, hooks[4], hook_point); ch = passed_by.mix(ungroup(SLOT_5(hook_point, hooks[4], hook_input, needsFastas(hooks[4]) ? fastas : []))) }
 
     emit:
     files = ch  // [ val(group), path(file) ]
