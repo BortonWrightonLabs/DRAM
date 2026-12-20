@@ -258,6 +258,10 @@ def build(databases, out):
             (out / folder / Path(table).name).write_text(
                 subset_rows(databases / table, ids)
             )
+        # The pipeline checks a database's version.txt (checkDBVersion), so the mini keeps it
+        version = (databases / source).parent / "version.txt"
+        if version.exists():
+            (out / folder / "version.txt").write_text(version.read_text())
     for folder, (source, table) in MMSEQS_DBS.items():
         ids = read_ids(out / folder)
         with tempfile.TemporaryDirectory() as work:

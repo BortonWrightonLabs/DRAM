@@ -212,6 +212,7 @@ workflow DB_SEARCH {
         def gpu = gpu_dbs.contains(key)
         def path = gpu ? params[gpu_path] : params[cpu_path]
         addMmseqsRow.call(key, label, name, requireDb(path, "${what}${gpu_path ? (gpu ? ' gpu' : ' cpu') : ''}"), descriptions)
+        checkDBVersion(key, path)
     }
     // key: the name in --anno_dbs and --hmm_strict_filters_dbs. label: names the columns.
     addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info ->
@@ -219,6 +220,7 @@ workflow DB_SEARCH {
         def strict = filters_dbs.contains(key)
         if (strict) { filters_searched << key }
         hmm_rows << [label, requireDb(path, what), hmm_info, e_value, ec_from_info, strict]
+        checkDBVersion(key, path)
     }
 
     if (use_kegg)    { addMmseqs.call('kegg', 'kegg', 'kegg', 'KEGG', 'kegg_db', 'kegg_gpu_db', default_sheet) }
@@ -301,7 +303,7 @@ workflow DB_SEARCH {
     // dbCAN3 annotation
     if  (use_dbcan) {
         ch_dbcan_db = requireDb(params.dbcan_db, 'DBCAN')
-        checkDBVersion(params.dbcan_version_file, params.dbcan_version, "dbcan")
+        checkDBVersion('dbcan', params.dbcan_db)
         if (params.save_cgc && call) {
             ch_dbcan_inputs = ch_called_proteins
                 .join(ch_gene_gff, by: [0])

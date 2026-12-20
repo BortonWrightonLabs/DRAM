@@ -512,10 +512,17 @@
                 },
                 "dbcan_version": {
                     "type": "string",
+                    "description": "The version this DRAM expects in version.txt in the dbcan database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
                     "hidden": true
                 },
-                "dbcan_version_file": {
+                "fegenie_version": {
                     "type": "string",
+                    "description": "The version this DRAM expects in version.txt in the fegenie database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
+                    "hidden": true
+                },
+                "dram_db_version": {
+                    "type": "string",
+                    "description": "The version this DRAM expects in version.txt in the dram_db database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
                     "hidden": true
                 },
                 "vog_db": {
