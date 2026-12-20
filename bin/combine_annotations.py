@@ -49,10 +49,11 @@ def assign_rank_expr(columns: list[str]) -> pl.Expr:
     uniref_score = (
         bit_score_expr("uniref_bitScore") if "uniref_bitScore" in columns else pl.lit(0)
     )
+    # Pfam is an HMM search, so its score is pfam_full_bitScore
     motif_checks = [
-        bit_score_expr(f"{db}_bitScore") > 60
-        for db in ["pfam", "dbcan", "merops"]
-        if f"{db}_bitScore" in columns
+        bit_score_expr(column) > 60
+        for column in ["pfam_full_bitScore", "dbcan_bitScore", "merops_bitScore"]
+        if column in columns
     ]
     motif_expr = pl.any_horizontal(motif_checks) if motif_checks else pl.lit(False)
 

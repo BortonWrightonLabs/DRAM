@@ -23,6 +23,11 @@ alphabet = pyhmmer.easel.Alphabet.amino()
 @click.option("--e_value", type=float, help="e value cutoff for filtering")
 @click.option("--t_value", type=float, help="bitscore cutoff for filtering")
 @click.option(
+    "--cut_ga",
+    is_flag=True,
+    help="Use each profile's own gathering cut-offs (Pfam's GA lines) instead of --e_value/--t_value.",
+)
+@click.option(
     "--output_file",
     type=click.Path(),
     help="Path to output file",
@@ -43,7 +48,7 @@ alphabet = pyhmmer.easel.Alphabet.amino()
     type=float,
     help="Forward filter P-value threshold (HMMER default 1e-5)",
 )
-def main(hmm, input_file, e_value, t_value, output_file, cpus, f1, f2, f3):
+def main(hmm, input_file, e_value, t_value, cut_ga, output_file, cpus, f1, f2, f3):
     t1 = time.time()
 
     hmm = Path(hmm)
@@ -55,7 +60,9 @@ def main(hmm, input_file, e_value, t_value, output_file, cpus, f1, f2, f3):
         hmm_paths = [hmm]
 
     kw = {}
-    if t_value:
+    if cut_ga:
+        kw["bit_cutoffs"] = "gathering"
+    elif t_value:
         kw["T"] = t_value
     elif e_value:
         kw["E"] = e_value
@@ -72,9 +79,14 @@ def main(hmm, input_file, e_value, t_value, output_file, cpus, f1, f2, f3):
             seqs = pyhmmer.easel.DigitalSequenceBlock(alphabet)
             seqs.extend(sf)
             first = True
-            for hits in pyhmmer.hmmer.hmmsearch(hmms, seqs, cpus=cpus, **kw):
-                hits.write(out_fh, format="domains", header=first)
-                first = False
+            try:
+                for hits in pyhmmer.hmmer.hmmsearch(hmms, seqs, cpus=cpus, **kw):
+                    hits.write(out_fh, format="domains", header=first)
+                    first = False
+            except pyhmmer.errors.MissingCutoffs as error:
+                raise click.ClickException(
+                    f"{error}. --cut_ga (ext.cut_ga on HMM_SEARCH) needs a GA line in every profile of {hmm}."
+                ) from error
             # total = sum(len(hits) for hits in pyhmmer.hmmer.hmmsearch(hmms, seqs, cpus=8, E=1e-15))
             print(f"pyhmmer search completed in {time.time() - t1:.3} seconds")
 

@@ -205,7 +205,7 @@
                 "use_pfam": {
                     "type": "boolean",
                     "hidden": true,
-                    "description": "Use the PFAM database for annotation. Currently disabled for this release as a bug was discovered with the pfam DRAM2 implementation. It will be re-enabled in the next release."
+                    "description": "Use the PFAM database for annotation."
                 },
                 "use_sulfur": {
                     "type": "boolean",
@@ -280,12 +280,12 @@
                 "mmseqs_gpu_exclude_dbs": {
                     "type": "string",
                     "default": "methyl",
-                    "description": "Comma-separated protein MMseqs databases that remain on CPUs when gpu profile is selected. Use none to send every GPU-capable database to GPUs. PFAM is always CPU-only."
+                    "description": "Comma-separated protein MMseqs databases that remain on CPUs when gpu profile is selected. Use none to send every GPU-capable database to GPUs."
                 },
                 "mmseqs_sensitivity_rounds_dbs": {
                     "type": "string",
                     "default": "none",
-                    "description": "Opt-in: comma-separated MMseqs databases (for example kegg,uniref) to search in rising sensitivity rounds (--start-sens 1 --sens-steps 3 -s 5.7) instead of one -s 5.7 search. Much faster on large databases, at the cost of a few changed best hits; see the usage docs. CPU searches only; Pfam is never searched in rounds. Default none."
+                    "description": "Opt-in: comma-separated MMseqs databases (for example kegg,uniref) to search in rising sensitivity rounds (--start-sens 1 --sens-steps 3 -s 5.7) instead of one -s 5.7 search. Much faster on large databases, at the cost of a few changed best hits; see the usage docs. CPU searches only. Default none."
                 },
                 "hmm_strict_filters_dbs": {
                     "type": "string",
@@ -475,9 +475,15 @@
                     "default": "${launchDir}/databases/tcdb_gpu/",
                     "hidden": true
                 },
-                "pfam_mmseq_db": {
+                "pfam_db": {
                     "type": "string",
-                    "default": "${launchDir}/databases/pfam/mmseqs/",
+                    "default": "${launchDir}/databases/pfam/hmm/",
+                    "description": "Folder holding Pfam's profiles, Pfam-A.hmm, and optionally pfam_descriptions.tsv (accession, description) for the pfam_description column. Pfam is searched with HMMER and each family's own gathering cut-offs.",
+                    "hidden": true
+                },
+                "pfam_version": {
+                    "type": ["string", "number"],
+                    "description": "The version this DRAM expects in version.txt in the pfam database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
                     "hidden": true
                 },
                 "merops_db": {
@@ -516,11 +522,18 @@
                     "hidden": true
                 },
                 "dbcan_version": {
-                    "type": "string",
+                    "type": ["string", "number"],
+                    "description": "The version this DRAM expects in version.txt in the dbcan database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
                     "hidden": true
                 },
-                "dbcan_version_file": {
-                    "type": "string",
+                "fegenie_version": {
+                    "type": ["string", "number"],
+                    "description": "The version this DRAM expects in version.txt in the fegenie database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
+                    "hidden": true
+                },
+                "dram_db_version": {
+                    "type": ["string", "number"],
+                    "description": "The version this DRAM expects in version.txt in the dram_db database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
                     "hidden": true
                 },
                 "vog_db": {

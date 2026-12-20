@@ -1,0 +1,78 @@
+nextflow_pipeline {
+
+    name "Pfam"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    test("--anno_dbs pfam searches Pfam with HMMER and its gathering cut-offs, and writes pfam_* columns") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "pfam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            def ids = annotations.columns["pfam_id"].findAll { it }
+            assert ids
+            // Accessions keep their Pfam version (PF00005.34), as DRAM v1 wrote them
+            assert ids.every { it ==~ /PF\d{5}\.\d+/ }
+            // Descriptions come from pfam_descriptions.tsv next to the profiles, not their headers
+            def gene = annotations.rows.find { it.query_id == "OWC_0000_k121_3157_2" }
+            assert gene.pfam_id == "PF02662.23"
+            assert gene.pfam_description == "Methyl-viologen-reducing hydrogenase, delta subunit"
+            // Every family that passes its gathering cut-off is kept, not only the best
+            assert annotations.columns["pfam_ids"].any { it?.contains("; ") }
+            // A Pfam hit over 60 bits ranks a gene D (no KEGG or UniRef hit here)
+            assert gene.rank == "D"
+        }
+    }
+
+    test("ext.cut_ga gives a custom HMM database gathering cut-offs and accession ids") {
+
+        config "./cut_ga.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                // three Pfam profiles under a custom name (tests/data/db/custom/gathering_ids.txt)
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_gathering.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            def ids = annotations.columns["my_gathering_id"].findAll { it }
+            // Accessions, not profile names (FlpD): the custom database was searched as Pfam is
+            assert ids.every { it ==~ /PF\d{5}\.\d+/ }
+            assert annotations.rows.find { it.query_id == "OWC_0000_k121_3157_2" }.my_gathering_id == "PF02662.23"
+        }
+    }
+
+    test("ext.cut_ga on a database whose profiles have no GA line stops the run, naming the profile") {
+
+        config "./cut_ga.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("is missing 'gathering' bitscore cutoff") && it.contains("needs a GA line in every profile") }
+        }
+    }
+}

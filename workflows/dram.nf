@@ -124,6 +124,7 @@ workflow DRAM {
         methyl: params.methyl_db,
         canthyd: params.canthyd_hmm_db,
         sulfur: params.sulfur_db,
+        pfam: params.pfam_db,
         merops: params.merops_db,
         uniref: params.uniref_db,
         metals: params.metals_db,
@@ -158,6 +159,7 @@ workflow DRAM {
         use_methyl = annoDb('methyl')
         use_canthyd = annoDb('canthyd')
         use_sulfur = annoDb('sulfur')
+        use_pfam = annoDb('pfam')
         use_merops = annoDb('merops')
         use_uniref = annoDb('uniref')
         use_metals = annoDb('metals')

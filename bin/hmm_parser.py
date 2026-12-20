@@ -179,10 +179,19 @@ def extract_ec_numbers(definition):
     type=click.Path(exists=True),
     help="Path to the gene locations TSV file.",
 )
+@click.option(
+    "--cut_ga",
+    is_flag=True,
+    help="The search used each profile's gathering cut-offs (hmm_search.py --cut_ga): keep every hit, "
+    "and name hits by the profile's accession (PF01609.24), not its name.",
+)
 @click.option("--db_name", type=str, help="Name of the HMM database.")
 @click.option("--output", type=click.Path(), help="Path to the formatted output file.")
-def main(hmm_domtbl, hmm_info_path, ec_from_info, gene_locs, db_name, output):
+def main(hmm_domtbl, hmm_info_path, ec_from_info, cut_ga, gene_locs, db_name, output):
     hits = parse_hmmsearch_domtblout(hmm_domtbl)
+    if cut_ga:
+        # The descriptions sheet and {db_name}_id use the accession, as DRAM v1 and rule sheets do
+        hits["query_name"] = hits["query_accession"]
 
     hits = hits.drop(columns=["description"])
     if hits.empty:
@@ -262,7 +271,7 @@ def main(hmm_domtbl, hmm_info_path, ec_from_info, gene_locs, db_name, output):
             hits_sig = sig_scores_row_by_row(hits, db_name=db_name)
         else:
             # A sheet with descriptions but no cut-offs: keep hits as without a sheet.
-            hits_sig = hits[hits["perc_cov"] >= 0.35]
+            hits_sig = hits if cut_ga else hits[hits["perc_cov"] >= 0.35]
         drop_cols = [
             col
             for col in merge_cols
@@ -275,7 +284,7 @@ def main(hmm_domtbl, hmm_info_path, ec_from_info, gene_locs, db_name, output):
         ]
         hits_sig = hits_sig.drop(columns=drop_cols)
     else:
-        hits_sig = hits[hits["perc_cov"] >= 0.35]
+        hits_sig = hits if cut_ga else hits[hits["perc_cov"] >= 0.35]
 
     if len(hits_sig) == 0:
         # if nothing significant then return nothing, don't get descriptions

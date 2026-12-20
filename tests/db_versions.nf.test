@@ -1,0 +1,24 @@
+nextflow_pipeline {
+
+    name "Database versions"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    test("A database whose version.txt doesn't match stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "fegenie"
+                fegenie_version = "2099-01-01"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("fegenie: the database at") && it.contains("is version 2026-12-14, but this DRAM expects 2099-01-01") }
+        }
+    }
+}

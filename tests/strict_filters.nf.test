@@ -40,7 +40,7 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert workflow.stdout.any { it.contains("--hmm_strict_filters_dbs: unknown database(s) kofm. Valid names: kofam, camper,") }
+            assert workflow.stdout.any { it.contains("--hmm_strict_filters_dbs: unknown database(s) kofm. Valid names: kofam, pfam,") }
         }
     }
 }

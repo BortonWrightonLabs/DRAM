@@ -13,6 +13,7 @@ lists such as `kofam_ids` follow that order). Per database:
 - **CAMPER-HMM, dram_db:** OWC gets no annotations, so the 3 best-scoring models within the pipeline's e-value are kept to exercise the "scored but below threshold" path.
 - **CANT-HYD-HMM:** OWC has no hit within E ≤ 1e-5, so only decoys. It's there because `--use_canthyd` loads both CANT-HYD databases.
 - **UniRef, CANT-HYD-mmseqs, CAMPER-mmseqs:** each gene's top 5 targets. CAMPER-mmseqs has no hit ≥ 60 bits; it's there because `--use_camper` loads both CAMPER databases.
+- **Pfam:** each gene's top 5 families that pass their gathering cut-offs, selected and kept by accession, and their rows of `pfam_descriptions.tsv`.
 - **Every database:** 3 small models or sequences OWC never matches (decoys).
 
 ## Commands
