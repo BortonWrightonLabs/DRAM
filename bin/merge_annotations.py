@@ -17,7 +17,16 @@ def assign_rank(row):
         rank = "B"
     elif row.get("kegg_bitScore", 0) > 60 or row.get("uniref_bitScore", 0) > 60:
         rank = "C"
-    elif any(row.get(f"{db}_bitScore", 0) > 60 for db in ["pfam", "dbcan", "merops"]):
+    # pfam_bitScore: Pfam's MMseqs2 search, in annotations from before it moved to HMMER
+    elif any(
+        row.get(column, 0) > 60
+        for column in [
+            "pfam_full_bitScore",
+            "pfam_bitScore",
+            "dbcan_bitScore",
+            "merops_bitScore",
+        ]
+    ):
         rank = "D"
     return rank
 

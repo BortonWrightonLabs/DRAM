@@ -31,13 +31,13 @@ include { bucketSearchBatches; batchMaxBytes } from './utils_batches.nf'
 // The MMseqs2 databases, by the name users type in --anno_dbs and the *_dbs
 // options. The GPU flags and the sensitivity-rounds check both read this.
 def mmseqsDatabases() {
-    ['kegg', 'pfam', 'camper', 'methyl', 'canthyd', 'merops', 'uniref', 'card', 'tcdb', 'viral']
+    ['kegg', 'camper', 'methyl', 'canthyd', 'merops', 'uniref', 'card', 'tcdb', 'viral']
 }
 
 // The HMM databases searched with bin/hmm_search.py, by the name users type in --anno_dbs.
 // --hmm_strict_filters_dbs is checked against this. dbCAN runs its own search.
 def hmmDatabases() {
-    ['kofam', 'camper', 'canthyd', 'fegenie', 'sulfur', 'metals', 'dram_db', 'vog']
+    ['kofam', 'pfam', 'camper', 'canthyd', 'fegenie', 'sulfur', 'metals', 'dram_db', 'vog']
 }
 
 // A comma-separated list of database names, lowercased; empty or 'none' gives [].
@@ -105,7 +105,7 @@ def checkSearchDbOptions() {
     if (repeated_searches) {
         error("Custom Searches share a name, so their columns would overwrite each other: ${repeated_searches.join(', ')}.")
     }
-    // Searches branch on built-in names (Pfam's profile search, KEGG's and MEROPS' descriptions),
+    // Searches branch on built-in names (Pfam's gathering cut-offs, KEGG's and MEROPS' descriptions),
     // so a custom database can't take one, even when the built-in isn't searched.
     def reserved = (custom_mmseqs + custom_hmm).intersect(mmseqsDatabases() + hmmDatabases())
     if (reserved) {
@@ -127,9 +127,9 @@ def checkSearchDbOptions() {
     }
 }
 
-// The MMseqs2 databases this run searches on GPU. Pfam has no GPU database.
+// The MMseqs2 databases this run searches on GPU.
 def mmseqsGpuDatabases() {
-    workflow.profile.contains('gpu') ? mmseqsDatabases() + customDatabases('mmseqs')*.label - 'pfam' - parseDbList(params.mmseqs_gpu_exclude_dbs) : []
+    workflow.profile.contains('gpu') ? mmseqsDatabases() + customDatabases('mmseqs')*.label - parseDbList(params.mmseqs_gpu_exclude_dbs) : []
 }
 
 /*
@@ -204,7 +204,7 @@ workflow DB_SEARCH {
     addMmseqsRow = { String key, String label, String name, database, descriptions ->
         searches << [key, label]
         def gpu = gpu_dbs.contains(key)
-        def rounds = !gpu && key != 'pfam' && rounds_dbs.contains(key)
+        def rounds = !gpu && rounds_dbs.contains(key)
         if (rounds) { rounds_searched << key }
         (gpu ? mmseqs_gpu_rows : mmseqs_rows) << [label, name, database, descriptions, rounds]
     }
@@ -225,7 +225,12 @@ workflow DB_SEARCH {
 
     if (use_kegg)    { addMmseqs.call('kegg', 'kegg', 'kegg', 'KEGG', 'kegg_db', 'kegg_gpu_db', default_sheet) }
     if (use_kofam)   { addHmm.call('kofam', 'kofam', 'KOFAM', params.kofam_db, file(params.kofam_list), params.kofam_e_value, true) }
-    if (use_pfam)    { addMmseqs.call('pfam', 'pfam', 'pfam', 'PFAM', 'pfam_mmseq_db', null, default_sheet) }
+    if (use_pfam) {
+        // optional: Pfam's family descriptions (accession, description); the search itself has none
+        def pfam_sheet = file("${params.pfam_db}/pfam_descriptions.tsv")
+        // Pfam's gathering cut-offs decide its hits (hmmsearch.nf), so no E-value
+        addHmm.call('pfam', 'pfam', 'PFAM', params.pfam_db, pfam_sheet.exists() ? pfam_sheet : default_sheet, '', false)
+    }
     // CAMPER and CANT-HYD have an MMseqs2 and an HMM search; each needs its own columns.
     if (use_camper) {
         addHmm.call('camper', 'camper_hmm', 'CAMPER HMM', params.camper_hmm_db, file(params.camper_hmm_list), params.camper_e_value, false)
@@ -374,8 +379,7 @@ workflow DB_SEARCH {
     }
 
     (rounds_dbs - rounds_searched).each { name ->
-        def reason = name == 'pfam' ? 'Pfam is a profile search, and rounds were not measured on it'
-            : gpu_dbs.contains(name) ? 'it searches on GPU, which has its own prefilter'
+        def reason = gpu_dbs.contains(name) ? 'it searches on GPU, which has its own prefilter'
             : 'it is not searched in this run (check --anno_dbs)'
         log.warn("--mmseqs_sensitivity_rounds_dbs: ignoring ${name}: ${reason}.")
     }

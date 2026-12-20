@@ -38,7 +38,10 @@ def checkDBVersion(db_name, db_path) {
         error("${db_name}: no version.txt at ${version_file}, so its version can't be checked against the expected ${expected}. Download the database again from Globus, or, to search this copy anyway, write its version into that file.")
     }
     def found = version_file.text.trim()
-    if (found != expected) {
+    // On the command line Nextflow reads --pfam_version 39.0 as the number 39, so numbers compare by value
+    def numbers = found.isBigDecimal() && expected.toString().isBigDecimal()
+    def same = numbers ? found.toBigDecimal() == expected.toString().toBigDecimal() : found == expected.toString()
+    if (!same) {
         error("${db_name}: the database at ${db} is version ${found}, but this DRAM expects ${expected}. Download the current database from Globus (and update DRAM if need be), or pass --${key} ${found} to search it anyway.")
     }
 }

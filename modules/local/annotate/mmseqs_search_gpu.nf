@@ -46,11 +46,6 @@ process MMSEQS_SEARCH_GPU {
     """
     set -euo pipefail
 
-    if [ "${db_name}" = "pfam" ]; then
-        echo "ERROR: PFAM profile searches are CPU-only and cannot use MMSEQS_SEARCH_GPU." >&2
-        exit 1
-    fi
-
     ln -s ${mmseqs_database}/* ./
 
     target_db="${db_name}.mmsdb"

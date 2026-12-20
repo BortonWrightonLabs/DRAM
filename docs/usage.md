@@ -277,7 +277,7 @@ This checks config loading but does not validate every selector against running 
 
 | Selector | Tool | Notes |
 | --- | --- | --- |
-| `withName: MMSEQS_SEARCH` | `mmseqs search` | Non-Pfam databases; see [sensitivity rounds](#optional-mmseqs2-sensitivity-rounds) for `-s` |
+| `withName: MMSEQS_SEARCH` | `mmseqs search` | See [sensitivity rounds](#optional-mmseqs2-sensitivity-rounds) for `-s` |
 | `withName: MMSEQS_SEARCH_GPU` | `mmseqs search --gpu 1` | Every database |
 | `withName: HMM_SEARCH` | `hmm_search.py` | DRAM's HMMER wrapper; see [stricter HMMER filters](#optional-stricter-hmmer-filters) |
 | `withName: RRNA_SCAN` | barrnap | Has a default in `conf/modules.config` |
@@ -348,7 +348,7 @@ The trade-off, measured on KEGG with 15 genomes (53,980 genes, one merged search
 - About 32 of 52,660 annotated genes (0.06%) change. 23 genes lost their hit, none of which had a KO; most were close to the 60-bit cutoff. Of the 9 genes whose KO changed, 3 lost their KO, 4 gained a KO from a weaker hit, and 2 swapped to a closely related KO.
 - Rounds can only make a best hit weaker, never stronger: a gene that finds a passing hit in an early round never reaches the later rounds, where a better hit might be.
 
-Rounds pay off on large databases such as KEGG and UniRef. On small databases they save little and can still swap in weaker hits. They apply to CPU searches only: a listed database that runs on GPU, Pfam (a profile search), or a database not in `--anno_dbs` is skipped with a warning. An unknown name stops the run.
+Rounds pay off on large databases such as KEGG and UniRef. On small databases they save little and can still swap in weaker hits. They apply to CPU searches only: a listed database that runs on GPU or a database not in `--anno_dbs` is skipped with a warning. An unknown name stops the run.
 
 The flags come from `ext.sensitivity_rounds_args` on `MMSEQS_SEARCH` in `conf/modules.config`. To try other rounds, override it in your own config; the closure can read `db_name`, so the change can apply to one database (note that CANT-HYD's `db_name` is `cant_hyd`). The measured trade-off above applies only to the default flags.
 
@@ -361,7 +361,7 @@ process {
 }
 ```
 
-`ext.args` on `MMSEQS_SEARCH` adds any other options to the `mmseqs search` step for non-Pfam databases, whether or not rounds are on. MMseqs2 rejects a flag given twice (`Duplicate parameter`), so change the rounds through `ext.sensitivity_rounds_args`, not by repeating `-s` in `ext.args`.
+`ext.args` on `MMSEQS_SEARCH` adds any other options to the `mmseqs search` step, whether or not rounds are on. MMseqs2 rejects a flag given twice (`Duplicate parameter`), so change the rounds through `ext.sensitivity_rounds_args`, not by repeating `-s` in `ext.args`.
 
 ## Optional stricter HMMER filters
 
@@ -377,7 +377,7 @@ The trade-off, measured on KOfam with 3 genomes (4,845 genes with a KO), 6 threa
 | `--F1 0.002 --F2 1e-4` (the default for this option) | 20% | 6 | 0 | 1 |
 | `--F1 0.001 --F2 1e-5 --F3 1e-6` | 26% | 7 | 0 | 1 |
 
-KOfam is where this pays off: it takes most of the HMM search time. The other HMM databases (VOG, FeGenie, metals, sulfur, CAMPER, CANT-HYD, DRAM_DB) take much less, and the trade-off wasn't measured on them. Metals keeps weaker hits (`--metals_e_value 1e-3`), which stricter filters are more likely to drop. dbCAN runs its own search and isn't affected. A listed database not in `--anno_dbs` is skipped with a warning. An unknown name stops the run.
+KOfam is where this pays off: it takes most of the HMM search time. Pfam takes about 40% of KOfam's time, the other HMM databases (VOG, FeGenie, metals, sulfur, CAMPER, CANT-HYD, DRAM_DB) much less, and the trade-off wasn't measured on them. Metals keeps weaker hits (`--metals_e_value 1e-3`), which stricter filters are more likely to drop. dbCAN runs its own search and isn't affected. A listed database not in `--anno_dbs` is skipped with a warning. An unknown name stops the run.
 
 The thresholds come from `ext.strict_filters_args` on `HMM_SEARCH` in `conf/modules.config`. To try others, override it in your own config; the closure can read `db_label`, the search's column prefix (note that CANT-HYD's is `cant_hyd_hmm`, CAMPER's `camper_hmm` and VOG's `vogdb`). The measured trade-off above applies only to the default thresholds.
 
@@ -451,7 +451,7 @@ Custom MMseqs2 database mydb: /dbs/mydb.mmsdb; descriptions: /dbs/mydb_descripti
 
 ### Per-database cut-offs
 
-To give one database its own cut-off, set `ext.bit_score_threshold` on `MMSEQS_SEARCH` (and `MMSEQS_SEARCH_GPU` with `-profile gpu`), or `ext.e_value` on `HMM_SEARCH`, in your own config. The closure reads `db_name` (MMseqs2) or `db_label` (HMM). Returning `null` keeps the option's cut-off. This works for built-in databases too.
+To give one database its own cut-off, set `ext.bit_score_threshold` on `MMSEQS_SEARCH` (and `MMSEQS_SEARCH_GPU` with `-profile gpu`), or `ext.e_value` on `HMM_SEARCH`, in your own config. The closure reads `db_name` (MMseqs2) or `db_label` (HMM). Returning `null` keeps the option's cut-off. This works for built-in databases too, except Pfam: each Pfam family's own gathering cut-off decides its hits.
 
 ```groovy
 process {
@@ -460,6 +460,16 @@ process {
     }
     withName: HMM_SEARCH {
         ext.e_value = { db_label == 'myhmms' ? 1e-10 : null }
+    }
+}
+```
+
+Profiles that carry their own gathering cut-offs (GA lines, as in Pfam, TIGRFAM or NCBIfam) can use them instead of an E-value: set `ext.cut_ga` on `HMM_SEARCH` to a closure that is true for those databases. Pfam always uses them. Such a database keeps every hit that passes its profile's cut-off, with no coverage filter, and names hits by the profile's accession (`TIGR00001.1`) rather than its name, so a descriptions sheet next to it is keyed by accession. Every profile of the database needs a GA line, or the search stops naming the first one without.
+
+```groovy
+process {
+    withName: HMM_SEARCH {
+        ext.cut_ga = { db_label == 'myhmms' }
     }
 }
 ```

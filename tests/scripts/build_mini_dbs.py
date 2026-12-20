@@ -11,26 +11,28 @@ import tempfile
 from typing import NamedTuple
 
 
-def hmm_records(handle):
-    """Yield (name, record text) for each record of a text HMM stream."""
+def hmm_records(handle, key="NAME"):
+    """Yield (name, record text) for each record of a text HMM stream; `key` "ACC" names it by accession."""
     record, name = [], None
     for line in handle:
         record.append(line)
-        if line.startswith("NAME  "):
+        if line.startswith(f"{key}  "):
             name = line.split()[1]
         elif line.startswith("//"):
             yield name, "".join(record)
             record, name = [], None
 
 
-def subset_hmm(source, names):
-    """Return the records of the text HMM file `source` whose NAME is in `names`, in file order.
+def subset_hmm(source, names, key="NAME"):
+    """Return the records of the text HMM file `source` whose NAME (or `key`) is in `names`, in file order.
 
     File order matters: hit lists such as fegenie_ids follow database order.
     """
     wanted = set(names)
     with open(source) as handle:
-        kept = [(name, text) for name, text in hmm_records(handle) if name in wanted]
+        kept = [
+            (name, text) for name, text in hmm_records(handle, key) if name in wanted
+        ]
     require_all(wanted, {name for name, _ in kept}, source)
     return "".join(text for _, text in kept)
 
@@ -124,6 +126,8 @@ MMSEQS_DBS = {
     ),
     "camper_mmseqs": ("camper/mmseqs/camper.mmsdb", "camper/mmseqs/camper_scores.tsv"),
 }
+# Pfam: searched with each family's gathering cut-offs, and named by accession (PF01609.24).
+PFAM = ("pfam/hmm/Pfam-A.hmm", "pfam/hmm/pfam_descriptions.tsv")
 NEAR_MISSES = 3
 TOP_TARGETS = 5
 DECOYS = 3
@@ -180,6 +184,35 @@ def select_hmm(source, proteins, mode, e_value, table=None):
     unscored = sorted((lengths[name], name) for name in lengths if name not in best)
     keep |= {name for _, name in unscored[:DECOYS]}
     return [name for name in lengths if name in keep]  # database order, see build_kofam
+
+
+def select_pfam(source, proteins):
+    """Return the Pfam accessions to keep: each OWC gene's top families within GA, plus decoys."""
+    import pyhmmer
+
+    by_gene, lengths = {}, {}
+    for fasta in proteins:  # one search per sample, as the pipeline does
+        with pyhmmer.easel.SequenceFile(fasta, digital=True) as handle:
+            seqs = handle.read_block()
+        with pyhmmer.plan7.HMMFile(source) as hmms:
+            for hits in pyhmmer.hmmer.hmmsearch(
+                hmms, seqs, cpus=8, bit_cutoffs="gathering"
+            ):
+                accession = hits.query.accession
+                accession = (
+                    accession.decode() if isinstance(accession, bytes) else accession
+                )
+                lengths[accession] = hits.query.M
+                for hit in hits.included:
+                    by_gene.setdefault(hit.name, []).append((-hit.score, accession))
+    keep = {
+        accession
+        for hits in by_gene.values()
+        for _, accession in sorted(hits)[:TOP_TARGETS]
+    }
+    hit = {accession for hits in by_gene.values() for _, accession in hits}
+    unscored = sorted((lengths[a], a) for a in lengths if a not in hit)
+    return keep | {a for _, a in unscored[:DECOYS]}
 
 
 def mmseqs(*args, cwd):
@@ -272,15 +305,21 @@ def build(databases, out):
             (out / folder / Path(table).name).write_text(
                 subset_rows(databases / table, keys)
             )
+    source, table = PFAM
+    ids = read_ids(out / "pfam")
+    (out / "pfam" / Path(source).name).write_text(
+        subset_hmm(databases / source, ids, key="ACC")
+    )
+    (out / "pfam" / Path(table).name).write_text(subset_rows(databases / table, ids))
     build_custom(out)
 
 
 def build_custom(out):
     """Write the custom-database fixtures in out/custom/ from committed mini databases.
 
-    Renamed subsets of the VOG and UniRef mini databases (the entries in
-    hmm_ids.txt and mmseqs_ids.txt), so custom labels (my_hmms, my_mmseqs)
-    can't collide with a built-in's. my_mmseqs_descriptions.tsv is the
+    Renamed subsets of the VOG, Pfam and UniRef mini databases (the entries in
+    hmm_ids.txt, gathering_ids.txt and mmseqs_ids.txt), so custom labels
+    (my_hmms, my_gathering, my_mmseqs) can't collide with a built-in's. my_mmseqs_descriptions.tsv is the
     optional sheet found next to an MMseqs2 database by name.
     """
     out = Path(out)
@@ -288,6 +327,14 @@ def build_custom(out):
     hmm_ids = (custom / "hmm_ids.txt").read_text().split()
     (custom / "my_hmms.hmm").write_text(
         subset_hmm(out / "vogdb" / "vog_latest_hmms.hmm", hmm_ids)
+    )
+    # Pfam profiles under a custom name, for a custom database searched with ext.cut_ga
+    (custom / "my_gathering.hmm").write_text(
+        subset_hmm(
+            out / "pfam" / "Pfam-A.hmm",
+            (custom / "gathering_ids.txt").read_text().split(),
+            key="ACC",
+        )
     )
     wanted = set((custom / "mmseqs_ids.txt").read_text().split())
     records = [
@@ -320,6 +367,9 @@ def select(databases, proteins, out):
             ids = select_mmseqs((databases / source).resolve(), proteins, work)
         (out / folder).mkdir(parents=True, exist_ok=True)
         (out / folder / "ids.txt").write_text("\n".join(sorted(ids)) + "\n")
+    ids = select_pfam(databases / PFAM[0], proteins)
+    (out / "pfam").mkdir(parents=True, exist_ok=True)
+    (out / "pfam" / "ids.txt").write_text("\n".join(sorted(ids)) + "\n")
     build(databases, out)
 
 

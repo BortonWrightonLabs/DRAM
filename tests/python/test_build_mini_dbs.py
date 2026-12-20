@@ -46,6 +46,20 @@ class SubsetHmmTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "K9"):
                 build_mini_dbs.subset_hmm(source, {"K1", "K9"})
 
+    def test_key_acc_selects_by_accession(self):
+        # Pfam is kept by accession (PF00001.25), which its descriptions sheet is keyed by.
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "all.hmm"
+            records = [
+                hmm_record(name, 10).replace("LENG", f"ACC   {acc}\nLENG")
+                for name, acc in [("A", "PF00001.25"), ("B", "PF00002.30")]
+            ]
+            source.write_text("".join(records))
+
+            subset = build_mini_dbs.subset_hmm(source, {"PF00002.30"}, key="ACC")
+
+        self.assertEqual(subset, records[1])
+
 
 KO_LIST = (
     "knum\tthreshold\tscore_type\tdefinition\n"

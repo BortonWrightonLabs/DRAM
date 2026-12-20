@@ -9,7 +9,6 @@
 */
 
 include { UTILS_NFSCHEMA_PLUGIN     } from '../../nf-core/utils_nfschema_plugin'
-include { getDBFlag                 } from '../../local/utils_pipeline_setup.nf'
 include { checkSearchDbOptions      } from '../../local/db_search.nf'
 include { checkHooks                } from '../../local/hooks.nf'
 include { checkCustomGeneCaller     } from '../../local/call.nf'
@@ -60,24 +59,6 @@ workflow PIPELINE_INITIALISATION {
     // Check pipeline params that need to be validated outside of the nf-schema plugin
     //
 
-    use_kegg = params.use_kegg
-    use_fegenie = params.use_fegenie
-    use_sulfur = params.use_sulfur
-    use_pfam = params.use_pfam
-    use_kofam = params.use_kofam
-
-
-    if (params.anno_dbs != "") {
-        anno_dbs = params.anno_dbs.tokenize(',').collect { it.trim().toLowerCase() }
-        value_for_all = 'all'
-        use_kegg = getDBFlag(anno_dbs, 'kegg', value_for_all, params.kegg_db)
-        use_kofam = getDBFlag(anno_dbs, 'kofam', value_for_all, params.kofam_db)
-        use_fegenie = getDBFlag(anno_dbs, 'fegenie', value_for_all, params.fegenie_db)
-        use_sulfur = getDBFlag(anno_dbs, 'sulfur', value_for_all, params.sulfur_db)
-        // use_pfam = getDBFlag(anno_dbs, 'pfam', value_for_all)
-        // PFAM database is currently disabled in this pipeline due to a bug in the DRAM2 implementation with the PFAM database. It will be re-enabled in a future release.
-    }
-
     if (params.annotate && params.annotations) {
         error("--annotations cannot be used with --annotate. Annotations file is used when you are running without annotate.")
     }
@@ -120,10 +101,6 @@ workflow PIPELINE_INITIALISATION {
     checkSearchDbOptions()
     checkHooks()
     checkCustomGeneCaller()
-
-    if (use_pfam) {
-        error("PFAM database is currently disabled in this pipeline due to a bug in the DRAM2 implementation with the PFAM database. It will be re-enabled in a future release.")
-    }
 
     //
     // Validate parameters and generate parameter summary to stdout
