@@ -130,3 +130,17 @@ Each `tests/data/*/README.md` describes its fixture: where it came from and what
 1. Re-record the snapshot and baselines, and remove allowlist lines that no longer differ.
 1. If dram-rules added or renamed a command-line option, mirror it in `nextflow.config`, `nextflow_schema.json`, `workflows/dram.nf` and `modules/local/refine/refine.nf`.
 1. Summarize the differences and the commits they come from in the commit message.
+
+### Updating a database
+
+The preformatted databases on Globus carry a version, so that a DRAM release only searches the database copies it was tested with. A database is versioned when `nextflow.config` has a `<db>_version` param for it (`dbcan_version`, `fegenie_version`, ...). A run that searches it reads `version.txt` from the database's folder (for DRAM DB, whose param names the `.hmm` file, the folder holding that file) and stops if the file is missing or doesn't match. The error tells the user to download the current copy, or to pass `--<db>_version <found>` to search their copy anyway.
+
+To update a versioned database:
+
+1. Build the new copy. For Pfam, `assets/internal/prepare_databases.py` downloads it and writes `version.txt` itself, from EBI's `Pfam.version` (the release, such as `39.0`). For the others, write `version.txt` yourself: one line, the date you updated the database as `YYYY-MM-DD`, unless the database has a release name of its own (dbCAN's `5-2_9-13-2025`).
+1. In the same PR, set `<db>_version` in `nextflow.config` to the same text. The two must change together: that is what makes a new DRAM refuse an old copy, and an old DRAM refuse a new one.
+1. Copy the new `version.txt` into your local `databases/` copy and rebuild the mini test databases (`tests/data/db/README.md`); `build_mini_dbs.py` copies `version.txt` into them. Run `pixi run test`, and `pixi run test-full` if the database is in the full tier.
+1. Upload the database and its `version.txt` to Globus when the DRAM release with the new `<db>_version` is published, not before: users on the previous release can't search the new copy without updating DRAM or passing `--<db>_version`.
+1. Say in the commit message which database changed and why (`feat: FeGenie's iron cut-offs ...`), so the changelog tells users to download it again.
+
+To version a database that isn't yet, add its `<db>_version` param to `nextflow.config` and `nextflow_schema.json` (hidden, with a description like the others), add `version.txt` to its Globus folder, and follow the steps above. Databases set up with `addHmm` or `addMmseqs` in `subworkflows/local/db_search.nf` are checked without further code; dbCAN calls `checkDBVersion` itself, and antiSMASH and RGI aren't checked.
