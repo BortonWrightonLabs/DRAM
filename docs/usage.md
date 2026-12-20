@@ -495,7 +495,7 @@ A Hook is your own script that DRAM runs at a Hook Point: it gets the files DRAM
 | --- | --- | --- |
 | `after_call` | After gene calling, or on `--input_genes`, before anything reads the genes; once per genome | The genome's `.faa`, and its `.fna` and `.gff` when DRAM has them, under their names (`<genome>_called_genes.faa` from gene calling) |
 | `after_search` | After an MMseqs2, HMM or [Custom Search](#your-own-search-tools) (not dbCAN or RGI, which run their own tools), before its hits are combined; once per database the Hook names | That database's hits, one CSV per genome, named `<genome>___...csv` |
-| `after_combine` | Just before Refine, with `--annotate` or `--annotations` | `raw-annotations.tsv`; with `needs: ['fastas']`, also the contigs (below) |
+| `after_combine` | Just before Refine, with `--annotate` or `--annotations` | `raw-annotations.tsv` |
 | `after_refine` | After Refine; needs `--summarize`, `--visualize`, `--traits` or `--refine` | Refine's folders as it publishes them (`SUMMARIZE/`, `VISUALIZE/`, `TRAITS/`), tables and HTML |
 
 Set Hooks in a config file, as a map of Hook Point to a list of Hooks:
@@ -520,8 +520,18 @@ params.hooks = [
 | `files` | Optional: other files the script needs |
 | `args` | Optional: options for the script, as one string |
 | `container` or `conda` | Optional: where the script's software comes from |
-| `needs` | `after_combine` only: `['fastas']` links the contigs DRAM called genes on into the folder `FASTAS`, next to `IN`, as `FASTAS/<genome>.fa` (after `--min_contig_len`, and renamed with `--rename`). Needs `--annotate` with `--input_fasta`. For contig lengths alone, `raw-annotations.tsv` already has `scaffold_length` |
+| `needs` | `after_combine` and `after_refine` only: other files of the run the Hook needs, e.g. `['fastas', 'rnas']` (below) |
 | `databases` | `after_search` only: the databases whose hits the Hook changes, by `--anno_dbs` name (`camper` is both its searches) or column prefix (`camper_hmm`). Each must be searched in the run |
+
+A Hook's `needs` are linked into folders next to `IN`, in the formats DRAM publishes them:
+
+```{csv-table}
+:file: ../assets/hook_needs.tsv
+:delim: tab
+:header-rows: 1
+```
+
+A Hook that needs what the run lacks stops the run before it starts. Needs are only ever files DRAM publishes anyway, never its intermediate files, which may change between releases. For contig lengths alone, `raw-annotations.tsv` already has `scaffold_length`.
 
 DRAM runs a Hook as `script IN OUT [files...] [args]`. `IN` is a folder of the Hook Point's files; the script writes its version of each to the empty folder `OUT`, under the same name (at `after_refine`, under the same folder). Hooks at one Hook Point run in the order listed, each getting the last one's output, so Hooks from different sources stack; DRAM runs at most 5 at one Hook Point. For more, combine some into one script whose container has all their dependencies.
 

@@ -109,7 +109,7 @@ workflow ANNOTATE {
             .join(ch_called_genes, remainder: true)
             .join(ch_gene_gff, remainder: true)
         AFTER_CALL('after_call', after_call_hooks,
-            ch_genome_genes.flatMap { name, faa, fna, gff -> [faa, fna, gff].findAll { it }.collect { tuple(name, it) } }, [])
+            ch_genome_genes.flatMap { name, faa, fna, gff -> [faa, fna, gff].findAll { it }.collect { tuple(name, it) } }, [:])
         // Files keep their names through a Hook, so match each back to its kind by name.
         ch_hooked = AFTER_CALL.out.files.groupTuple()
             .join(ch_genome_genes)
@@ -164,6 +164,10 @@ workflow ANNOTATE {
     emit:
     ch_combined_annotations
     ch_filtered_fasta  // [ val(input_fasta name), path(fasta), val(bytes) ]: the contigs genes were called on
+    // the genes as after_call Hooks left them, for Hooks' needs
+    ch_called_proteins  // [ val(input_fasta name), path(faa), val(bytes) ]
+    ch_called_genes     // [ val(input_fasta name), path(fna) ]
+    ch_gene_gff         // [ val(input_fasta name), path(gff) ]
     ch_quast_stats
 
 }

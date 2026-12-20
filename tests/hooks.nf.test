@@ -107,13 +107,13 @@ nextflow_pipeline {
         }
     }
 
-    test("An after_call Hook's dropped gene is gone everywhere; an after_search Hook changes only the databases it names; an after_combine Hook with needs: ['fastas'] reads the contigs") {
+    test("An after_call Hook's dropped gene is gone everywhere; an after_search Hook changes only the databases it names; an after_combine Hook with needs: ['fastas'] reads the contigs; an after_refine Hook gets the genes, GFFs and RNAs") {
 
         when {
             params {
                 outdir = "$outputDir"
                 anno_dbs = "kofam,vog,uniref"
-                summarize = false
+                summarize = true
                 hooks = [
                     after_call: [
                         [name: "drop_gene", script: "${projectDir}/tests/hooks/drop_gene.py",
@@ -127,6 +127,9 @@ nextflow_pipeline {
                     after_combine: [
                         [name: "contig_lengths", script: "${projectDir}/tests/hooks/contig_lengths.py", needs: ["fastas"]],
                     ],
+                    after_refine: [
+                        [name: "list_needs", script: "${projectDir}/tests/hooks/list_needs.sh", needs: ["genes", "gffs", "rnas"]],
+                    ],
                 ]
             }
         }
@@ -136,6 +139,13 @@ nextflow_pipeline {
             def out = params.outdir
             def rows = path("${out}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").rows
             assert rows && rows.every { it.hook_contig_length == it.scaffold_length }
+            assert path("${out}/HOOKS/after_refine/list_needs/needs.txt").readLines() == [
+                "GENES/OWC_0000_called_genes.faa", "GENES/OWC_0000_called_genes.fna",
+                "GENES/OWC_0001_called_genes.faa", "GENES/OWC_0001_called_genes.fna",
+                "GFFS/OWC_0000_called_genes.gff", "GFFS/OWC_0001_called_genes.gff",
+                // OWC has no tRNAs, so no collected_trnas.tsv (the OWC snapshot has none either)
+                "RNAS/collected_rrnas.tsv",
+            ]
 
             // after_call: without the Hook every called gene is in raw-annotations.tsv, this one included
             def gene = "OWC_0000_k121_3157_1"

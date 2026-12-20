@@ -18,6 +18,20 @@ mmseqs2 = "18.8cc5c.*"
 # tests/scripts/anonymize_dram1.py rewrites DRAM1 metabolism_summary.xlsx
 openpyxl = "*"
 
+# The docs as Read the Docs builds them (.readthedocs.yaml, environment.yml): keep these in step
+# with environment.yml's docs packages. `pixi run docs`, then open docs/_build/html/index.html.
+[feature.docs.dependencies]
+sphinx = ">=8"
+myst-parser = "*"
+sphinx_rtd_theme = "*"
+nf-core = "3.5.2.*"
+
+[feature.docs.tasks]
+docs = "bash scripts/pre_docs_install.sh && sphinx-build -b html docs docs/_build/html"
+
+[environments]
+docs = ["docs"]
+
 # Container engine: singularity by default (apptainer's `singularity` shim satisfies it);
 # set DRAM_ENGINE=docker or apptainer to switch.
 [tasks]

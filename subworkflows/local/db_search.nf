@@ -387,7 +387,7 @@ workflow DB_SEARCH {
     }
 
     // Grouped by database label for after_search Hooks
-    AFTER_SEARCH('after_search', after_search_hooks, formattedOutputChannels.map { _name, label, file -> tuple(label, file) }, [])
+    AFTER_SEARCH('after_search', after_search_hooks, formattedOutputChannels.map { _name, label, file -> tuple(label, file) }, [:])
     fastas = AFTER_SEARCH.out.files.map { it[1] }.toList()
     genes = ch_called_proteins.map { it[1] }.toList()
     dbcan_output = dbcanOutputChannels.map { it[1] }.toList()
