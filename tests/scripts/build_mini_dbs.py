@@ -11,26 +11,28 @@ import tempfile
 from typing import NamedTuple
 
 
-def hmm_records(handle):
-    """Yield (name, record text) for each record of a text HMM stream."""
+def hmm_records(handle, key="NAME"):
+    """Yield (name, record text) for each record of a text HMM stream; `key` "ACC" names it by accession."""
     record, name = [], None
     for line in handle:
         record.append(line)
-        if line.startswith("NAME  "):
+        if line.startswith(f"{key}  "):
             name = line.split()[1]
         elif line.startswith("//"):
             yield name, "".join(record)
             record, name = [], None
 
 
-def subset_hmm(source, names):
-    """Return the records of the text HMM file `source` whose NAME is in `names`, in file order.
+def subset_hmm(source, names, key="NAME"):
+    """Return the records of the text HMM file `source` whose NAME (or `key`) is in `names`, in file order.
 
     File order matters: hit lists such as fegenie_ids follow database order.
     """
     wanted = set(names)
     with open(source) as handle:
-        kept = [(name, text) for name, text in hmm_records(handle) if name in wanted]
+        kept = [
+            (name, text) for name, text in hmm_records(handle, key) if name in wanted
+        ]
     require_all(wanted, {name for name, _ in kept}, source)
     return "".join(text for _, text in kept)
 
@@ -124,8 +126,8 @@ MMSEQS_DBS = {
     ),
     "camper_mmseqs": ("camper/mmseqs/camper.mmsdb", "camper/mmseqs/camper_scores.tsv"),
 }
-# MMseqs2 profile databases: kept as profiles (a FASTA can't hold them), cut with createsubdb.
-PROFILE_DBS = {"pfam": ("pfam/mmseqs/pfam.mmspro", "pfam/mmseqs/pfam_descriptions.tsv")}
+# Pfam: searched with each family's gathering cut-offs, and named by accession (PF01609.24).
+PFAM = ("pfam/hmm/Pfam-A.hmm", "pfam/hmm/pfam_descriptions.tsv")
 NEAR_MISSES = 3
 TOP_TARGETS = 5
 DECOYS = 3
@@ -184,26 +186,37 @@ def select_hmm(source, proteins, mode, e_value, table=None):
     return [name for name in lengths if name in keep]  # database order, see build_kofam
 
 
+def select_pfam(source, proteins):
+    """Return the Pfam accessions to keep: each OWC gene's top families within GA, plus decoys."""
+    import pyhmmer
+
+    by_gene, lengths = {}, {}
+    for fasta in proteins:  # one search per sample, as the pipeline does
+        with pyhmmer.easel.SequenceFile(fasta, digital=True) as handle:
+            seqs = handle.read_block()
+        with pyhmmer.plan7.HMMFile(source) as hmms:
+            for hits in pyhmmer.hmmer.hmmsearch(
+                hmms, seqs, cpus=8, bit_cutoffs="gathering"
+            ):
+                accession = hits.query.accession
+                accession = (
+                    accession.decode() if isinstance(accession, bytes) else accession
+                )
+                lengths[accession] = hits.query.M
+                for hit in hits.included:
+                    by_gene.setdefault(hit.name, []).append((-hit.score, accession))
+    keep = {
+        accession
+        for hits in by_gene.values()
+        for _, accession in sorted(hits)[:TOP_TARGETS]
+    }
+    hit = {accession for hits in by_gene.values() for _, accession in hits}
+    unscored = sorted((lengths[a], a) for a in lengths if a not in hit)
+    return keep | {a for _, a in unscored[:DECOYS]}
+
+
 def mmseqs(*args, cwd):
     subprocess.run(["mmseqs", *map(str, args), "-v", "1"], cwd=cwd, check=True)
-
-
-def targets(source):
-    """(key, accession) of every entry in mmseqs database `source`, in key order.
-
-    From its .lookup when it has one; a profile database built by msa2profile doesn't,
-    so from its headers (`source`_h), whose first word is the accession.
-    """
-    if Path(f"{source}.lookup").exists():
-        with open(f"{source}.lookup") as lookup:
-            return [tuple(line.split("\t")[:2]) for line in lookup]
-    found = []
-    with open(f"{source}_h.index") as index, open(f"{source}_h", "rb") as headers:
-        for line in index:
-            key, offset, length = line.split("\t")
-            headers.seek(int(offset))
-            found.append((key, headers.read(int(length)).split()[0].decode()))
-    return sorted(found, key=lambda kv: int(kv[0]))
 
 
 def select_mmseqs(source, proteins, work):
@@ -233,16 +246,23 @@ def select_mmseqs(source, proteins, work):
         target for hits in by_query.values() for _, target in sorted(hits)[:TOP_TARGETS]
     }
     hit = {target for hits in by_query.values() for _, target in hits}
-    decoys = [a for _, a in targets(source) if a not in hit][
-        :DECOYS
-    ]  # OWC never matches a decoy
+    decoys = []
+    with open(f"{source}.lookup") as lookup:
+        for line in lookup:
+            accession = line.split("\t")[1]
+            if accession not in hit:  # OWC never matches a decoy
+                decoys.append(accession)
+            if len(decoys) == DECOYS:
+                break
     return keep | set(decoys)
 
 
 def build_mmseqs(source, ids, out, work):
     """Write out/<name>.faa (sorted) and an mmseqs database built from it."""
     work, out = Path(work), Path(out)
-    write_keys(source, ids, work)
+    with open(f"{source}.lookup") as lookup:
+        keys = [line.split("\t")[0] for line in lookup if line.split("\t")[1] in ids]
+    (work / "keys.txt").write_text("\n".join(keys) + "\n")
     mmseqs("createsubdb", "keys.txt", source, "sub", cwd=work)
     mmseqs("createsubdb", "keys.txt", f"{source}_h", "sub_h", cwd=work)
     mmseqs("convert2fasta", "sub", "sub.faa", cwd=work)
@@ -255,32 +275,6 @@ def build_mmseqs(source, ids, out, work):
     for old in out.glob(f"{name}.mmsdb*"):
         old.unlink()
     mmseqs("createdb", fasta.name, f"{name}.mmsdb", cwd=out)
-
-
-def write_keys(source, ids, work):
-    kept = [(key, a) for key, a in targets(source) if a in ids]
-    require_all(ids, {a for _, a in kept}, Path(source).name)
-    keys = [key for key, _ in kept]
-    (Path(work) / "keys.txt").write_text("\n".join(keys) + "\n")
-
-
-def build_profiles(source, ids, out, work):
-    """Write out/<name>.mmspro (and its headers): the profiles in `ids`, unindexed."""
-    out = Path(out)
-    write_keys(source, ids, work)
-    name = Path(source).name
-    for old in out.glob(f"{name}*"):
-        old.unlink()
-    mmseqs(
-        "createsubdb", Path(work) / "keys.txt", source, out.resolve() / name, cwd=work
-    )
-    mmseqs(
-        "createsubdb",
-        Path(work) / "keys.txt",
-        f"{source}_h",
-        out.resolve() / f"{name}_h",
-        cwd=work,
-    )
 
 
 def build(databases, out):
@@ -307,13 +301,12 @@ def build(databases, out):
             (out / folder / Path(table).name).write_text(
                 subset_rows(databases / table, keys)
             )
-    for folder, (source, table) in PROFILE_DBS.items():
-        ids = read_ids(out / folder)
-        with tempfile.TemporaryDirectory() as work:
-            build_profiles(databases / source, ids, out / folder, work)
-        (out / folder / Path(table).name).write_text(
-            subset_rows(databases / table, ids)
-        )
+    source, table = PFAM
+    ids = read_ids(out / "pfam")
+    (out / "pfam" / Path(source).name).write_text(
+        subset_hmm(databases / source, ids, key="ACC")
+    )
+    (out / "pfam" / Path(table).name).write_text(subset_rows(databases / table, ids))
     build_custom(out)
 
 
@@ -362,11 +355,9 @@ def select(databases, proteins, out):
             ids = select_mmseqs((databases / source).resolve(), proteins, work)
         (out / folder).mkdir(parents=True, exist_ok=True)
         (out / folder / "ids.txt").write_text("\n".join(sorted(ids)) + "\n")
-    for folder, (source, _) in PROFILE_DBS.items():
-        with tempfile.TemporaryDirectory() as work:
-            ids = select_mmseqs((databases / source).resolve(), proteins, work)
-        (out / folder).mkdir(parents=True, exist_ok=True)
-        (out / folder / "ids.txt").write_text("\n".join(sorted(ids)) + "\n")
+    ids = select_pfam(databases / PFAM[0], proteins)
+    (out / "pfam").mkdir(parents=True, exist_ok=True)
+    (out / "pfam" / "ids.txt").write_text("\n".join(sorted(ids)) + "\n")
     build(databases, out)
 
 

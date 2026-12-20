@@ -46,6 +46,20 @@ class SubsetHmmTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "K9"):
                 build_mini_dbs.subset_hmm(source, {"K1", "K9"})
 
+    def test_key_acc_selects_by_accession(self):
+        # Pfam is kept by accession (PF00001.25), which its descriptions sheet is keyed by.
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "all.hmm"
+            records = [
+                hmm_record(name, 10).replace("LENG", f"ACC   {acc}\nLENG")
+                for name, acc in [("A", "PF00001.25"), ("B", "PF00002.30")]
+            ]
+            source.write_text("".join(records))
+
+            subset = build_mini_dbs.subset_hmm(source, {"PF00002.30"}, key="ACC")
+
+        self.assertEqual(subset, records[1])
+
 
 KO_LIST = (
     "knum\tthreshold\tscore_type\tdefinition\n"
@@ -115,25 +129,3 @@ class KofamBuildTests(unittest.TestCase):
             ko_rows.splitlines()[1:],
             ["K1\t10.0\tfull\tone", "K3\t30.0\tfull\tthree [EC:1.1.1.1]"],
         )
-
-
-class TargetsTests(unittest.TestCase):
-    def test_reads_accessions_from_headers_when_there_is_no_lookup(self):
-        # msa2profile writes no .lookup: each header is "<accession> <seed sequence>\n\0"
-        with tempfile.TemporaryDirectory() as work:
-            source = Path(work) / "pfam.mmspro"
-            headers = [
-                (10, b"PF00002.30 B_SEQ/1-9\n\x00"),
-                (2, b"PF00001.25 A_SEQ/3-80\n\x00"),
-            ]
-            index, offset = [], 0
-            with open(f"{source}_h", "wb") as handle:
-                for key, header in headers:
-                    handle.write(header)
-                    index.append(f"{key}\t{offset}\t{len(header)}\n")
-                    offset += len(header)
-            Path(f"{source}_h.index").write_text("".join(index))
-            self.assertEqual(
-                build_mini_dbs.targets(source),
-                [("2", "PF00001.25"), ("10", "PF00002.30")],
-            )
