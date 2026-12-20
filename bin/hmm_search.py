@@ -79,9 +79,14 @@ def main(hmm, input_file, e_value, t_value, cut_ga, output_file, cpus, f1, f2, f
             seqs = pyhmmer.easel.DigitalSequenceBlock(alphabet)
             seqs.extend(sf)
             first = True
-            for hits in pyhmmer.hmmer.hmmsearch(hmms, seqs, cpus=cpus, **kw):
-                hits.write(out_fh, format="domains", header=first)
-                first = False
+            try:
+                for hits in pyhmmer.hmmer.hmmsearch(hmms, seqs, cpus=cpus, **kw):
+                    hits.write(out_fh, format="domains", header=first)
+                    first = False
+            except pyhmmer.errors.MissingCutoffs as error:
+                raise click.ClickException(
+                    f"{error}. --cut_ga (ext.cut_ga on HMM_SEARCH) needs a GA line in every profile of {hmm}."
+                ) from error
             # total = sum(len(hits) for hits in pyhmmer.hmmer.hmmsearch(hmms, seqs, cpus=8, E=1e-15))
             print(f"pyhmmer search completed in {time.time() - t1:.3} seconds")
 

@@ -32,4 +32,47 @@ nextflow_pipeline {
             assert gene.rank == "D"
         }
     }
+
+    test("ext.cut_ga gives a custom HMM database gathering cut-offs and accession ids") {
+
+        config "./cut_ga.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                // three Pfam profiles under a custom name (tests/data/db/custom/gathering_ids.txt)
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_gathering.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            def ids = annotations.columns["my_gathering_id"].findAll { it }
+            // Accessions, not profile names (FlpD): the custom database was searched as Pfam is
+            assert ids.every { it ==~ /PF\d{5}\.\d+/ }
+            assert annotations.rows.find { it.query_id == "OWC_0000_k121_3157_2" }.my_gathering_id == "PF02662.23"
+        }
+    }
+
+    test("ext.cut_ga on a database whose profiles have no GA line stops the run, naming the profile") {
+
+        config "./cut_ga.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("is missing 'gathering' bitscore cutoff") && it.contains("needs a GA line in every profile") }
+        }
+    }
 }

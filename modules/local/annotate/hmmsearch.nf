@@ -30,8 +30,9 @@ process HMM_SEARCH {
     def ec_flag = ec_from_info ? "--ec_from_info" : ""
     // A config can set the cut-off per database: ext.e_value = { db_label == ... } (docs/usage.md)
     def cutoff = task.ext.e_value ?: e_value
-    // Pfam: each family's own gathering cut-offs, as Pfam and InterPro report them; no E-value
-    def gathering = db_label == 'pfam'
+    // Each profile's own gathering cut-offs, as Pfam and InterPro report them, instead of the E-value:
+    // always for Pfam, and for any database a config names with ext.cut_ga (docs/usage.md)
+    def gathering = db_label == 'pfam' || task.ext.cut_ga
     def cutoff_flag = gathering ? "--cut_ga" : cutoff ? "--e_value ${cutoff}" : ""
     def filter_args = strict_filters ? task.ext.strict_filters_args : ''
     if (strict_filters && !filter_args) {

@@ -313,9 +313,9 @@ def build(databases, out):
 def build_custom(out):
     """Write the custom-database fixtures in out/custom/ from committed mini databases.
 
-    Renamed subsets of the VOG and UniRef mini databases (the entries in
-    hmm_ids.txt and mmseqs_ids.txt), so custom labels (my_hmms, my_mmseqs)
-    can't collide with a built-in's. my_mmseqs_descriptions.tsv is the
+    Renamed subsets of the VOG, Pfam and UniRef mini databases (the entries in
+    hmm_ids.txt, gathering_ids.txt and mmseqs_ids.txt), so custom labels
+    (my_hmms, my_gathering, my_mmseqs) can't collide with a built-in's. my_mmseqs_descriptions.tsv is the
     optional sheet found next to an MMseqs2 database by name.
     """
     out = Path(out)
@@ -323,6 +323,14 @@ def build_custom(out):
     hmm_ids = (custom / "hmm_ids.txt").read_text().split()
     (custom / "my_hmms.hmm").write_text(
         subset_hmm(out / "vogdb" / "vog_latest_hmms.hmm", hmm_ids)
+    )
+    # Pfam profiles under a custom name, for a custom database searched with ext.cut_ga
+    (custom / "my_gathering.hmm").write_text(
+        subset_hmm(
+            out / "pfam" / "Pfam-A.hmm",
+            (custom / "gathering_ids.txt").read_text().split(),
+            key="ACC",
+        )
     )
     wanted = set((custom / "mmseqs_ids.txt").read_text().split())
     records = [

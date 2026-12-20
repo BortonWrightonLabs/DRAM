@@ -464,6 +464,16 @@ process {
 }
 ```
 
+Profiles that carry their own gathering cut-offs (GA lines, as in Pfam, TIGRFAM or NCBIfam) can use them instead of an E-value: set `ext.cut_ga` on `HMM_SEARCH` to a closure that is true for those databases. Pfam always uses them. Such a database keeps every hit that passes its profile's cut-off, with no coverage filter, and names hits by the profile's accession (`TIGR00001.1`) rather than its name, so a descriptions sheet next to it is keyed by accession. Every profile of the database needs a GA line, or the search stops naming the first one without.
+
+```groovy
+process {
+    withName: HMM_SEARCH {
+        ext.cut_ga = { db_label == 'myhmms' }
+    }
+}
+```
+
 `ext.args` on `HMM_SEARCH` adds other options to its `hmm_search.py` command.
 
 ## Your own search tools
