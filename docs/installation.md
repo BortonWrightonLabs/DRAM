@@ -68,7 +68,7 @@ params {
 }
 ```
 
-Configure every database you enable, including any associated score/list/version files. See the [Parameters API](params_doc.md) for the full set of database paths. `--anno_dbs all` enables databases whose configured paths exist and warns and skips missing paths. An existing but incomplete database directory can still fail later. Explicit selections such as `--anno_dbs kofam` make the intended database set clear and require those databases to be available.
+Configure every database you enable, including any associated score/list files. Some databases (dbCAN, FeGenie, DRAM DB) carry a `version.txt`: a run that searches one stops if it isn't the version this DRAM expects, so update them from Globus together with DRAM. See the [Parameters API](params_doc.md) for the full set of database paths. `--anno_dbs all` enables databases whose configured paths exist and warns and skips missing paths. An existing but incomplete database directory can still fail later. Explicit selections such as `--anno_dbs kofam` make the intended database set clear and require those databases to be available.
 
 ### 3. Download DRAM2
 
