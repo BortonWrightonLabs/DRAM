@@ -68,7 +68,7 @@ params {
 }
 ```
 
-Configure every database you enable, including any associated score/list/version files. See the [Parameters API](params_doc.md) for the full set of database paths. `--anno_dbs all` enables databases whose configured paths exist and warns and skips missing paths. An existing but incomplete database directory can still fail later. Explicit selections such as `--anno_dbs kofam` make the intended database set clear and require those databases to be available.
+Configure every database you enable, including any associated score/list/version files. See the [Parameters API](params_doc.md) for the full set of database paths. `--anno_dbs all` enables databases whose configured paths exist and warns and skips missing paths. An existing but incomplete database directory can still fail later. `--anno_dbs default`, which `--annotate` uses when no database is chosen, needs every database in `--default_anno_dbs`. Explicit selections such as `--anno_dbs kofam` make the intended database set clear and require those databases to be available.
 
 ### 3. Download DRAM2
 

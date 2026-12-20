@@ -13,7 +13,7 @@ nextflow run BortonWrightonLabs/DRAM -r dev \
     -profile apptainer -c databases.config
 ```
 
-Set the KOfam paths in `databases.config` as described in [installation](installation.md#2-prepare-a-launch-directory-and-databases). `--anno_dbs all` enables databases with existing configured paths and warns and skips missing paths; an incomplete existing database can still fail later. Explicitly name databases to keep the annotation set predictable. Annotation from `--input_fasta` automatically calls genes; `--call` is useful when requesting gene calling on its own.
+Set the KOfam paths in `databases.config` as described in [installation](installation.md#2-prepare-a-launch-directory-and-databases). `--anno_dbs all` enables databases with existing configured paths and warns and skips missing paths; an incomplete existing database can still fail later. `--anno_dbs default` searches the set in `--default_anno_dbs`, and stops the run if one is missing; it is what `--annotate` searches when no database is chosen. Explicitly name databases to keep the annotation set predictable. Annotation from `--input_fasta` automatically calls genes; `--call` is useful when requesting gene calling on its own.
 
 Examples use `-r dev` for DRAM2. Replace it with a DRAM2 tag or commit for a reproducible run. For a local or shared checkout, replace `BortonWrightonLabs/DRAM -r dev` with `/path/to/DRAM` and select the revision with Git.
 
@@ -577,7 +577,7 @@ Run the Nextflow driver in the background. Use it only where cluster policy perm
 
 This is the Nextflow profile to use. The profile determines how software dependencies are handled and what compute environment settings are used. Common profiles include `singularity`, `apptainer`, `docker`, `conda`, and `slurm`. Profiles can be composed as a comma-separated list.
 
-The `full_mode` profile enables annotate, QC, refine (summarize, traits, visualize), and `anno_dbs = 'all'`. It does not enable rename. Runtime and executor profiles can be combined with it; choose one runtime. See `nextflow.config` for all built-in profiles. With the default config parser, profiles are applied in their definition order, not their order in the comma-separated list.
+The `full_mode` profile enables annotate, QC, refine (summarize, traits, visualize), and `anno_dbs = 'default'`. It does not enable rename. Runtime and executor profiles can be combined with it; choose one runtime. See `nextflow.config` for all built-in profiles. With the default config parser, profiles are applied in their definition order, not their order in the comma-separated list.
 
 `-resume`
 
@@ -607,7 +607,7 @@ Call genes without requiring annotation. Gene calling is also enabled automatica
 
 `--annotate`
 
-Annotate called genes. You will need to specify what databases to annotate against with `--anno_dbs [OPTIONS]` or `--use_[DB]`. See the Parameters API documentation for more details, or `--help`.
+Annotate called genes against the databases in `--anno_dbs [OPTIONS]` or `--use_[DB]`. With neither, and no custom database, it searches `--anno_dbs default`. See the Parameters API documentation for more details, or `--help`.
 
 `--qc`
 
