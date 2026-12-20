@@ -31,6 +31,7 @@ database_urls = {
     },
     "pfam": {
         "hmm_url": "ftp://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.hmm.gz",
+        "version_url": "ftp://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam.version.gz",
     },
     "merops": {
         "mmseqs_url": "ftp://ftp.ebi.ac.uk/pub/databases/merops/current_release/pepunit.lib"
@@ -87,6 +88,7 @@ rename_mapping_vogdb = {
 
 rename_mapping_pfam = {
     "Pfam-A.hmm.gz": "hmm/Pfam-A.hmm",
+    "Pfam.version.gz": "hmm/Pfam.version",
 }
 
 rename_mapping_merops = {
@@ -403,6 +405,18 @@ def process_pfam_database(output_dir, num_threads=1):
                     accession = line.split()[1]
                 elif line.startswith("DESC "):
                     out.write(f"{accession}\t{line[6:].strip()}\n")
+
+    # DRAM checks version.txt against pfam_version: Pfam's release, e.g. 39.0
+    release_path = path.join(output_dir, "hmm", "Pfam.version")
+    if path.exists(release_path):
+        with open(release_path) as release:
+            version = next(
+                line.split(":")[1].strip()
+                for line in release
+                if line.startswith("Pfam release")
+            )
+        with open(path.join(output_dir, "hmm", "version.txt"), "w") as out:
+            out.write(f"{version}\n")
 
     print("Pfam processed successfully.")
 

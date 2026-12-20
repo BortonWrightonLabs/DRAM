@@ -476,6 +476,11 @@
                     "description": "Folder holding Pfam's profiles, Pfam-A.hmm, and optionally pfam_descriptions.tsv (accession, description) for the pfam_description column. Pfam is searched with HMMER and each family's own gathering cut-offs.",
                     "hidden": true
                 },
+                "pfam_version": {
+                    "type": "string",
+                    "description": "The version this DRAM expects in version.txt in the pfam database's folder. A run that searches it stops on a mismatch; set this to the found version to search that copy anyway.",
+                    "hidden": true
+                },
                 "merops_db": {
                     "type": "string",
                     "default": "${launchDir}/databases/merops/",
