@@ -68,3 +68,4 @@ tests/data/db/kofam/*
 
 # the anonymized DRAM1 fixture keeps its product.tsv
 !tests/data/dram1/product.tsv
+docs/params_doc.md
