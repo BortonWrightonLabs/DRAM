@@ -15,19 +15,28 @@ def hookSlots() { 5 }
 def hookPoints() { ['after_call', 'after_search', 'after_combine', 'after_refine'] }
 
 // What a Hook may need besides IN (needs: [...]): files DRAM publishes anyway, in their published
-// format, so offering them promises nothing new. Each: the folder it is linked into next to IN,
-// when a run has it, and why not. docs/usage.md, Hooks, lists the same.
-def hookNeeds() {
+// format, so offering them promises nothing new.
+// assets/hook_needs.tsv says what each need is, and docs/usage.md shows it as is; this says when a run has it.
+def hookNeedChecks() {
     [
-        fastas: [folder: 'FASTAS', when: { params.annotate && params.input_fasta },
-                 why: 'the contigs DRAM called genes on, so it needs --annotate with --input_fasta'],
-        genes:  [folder: 'GENES', when: { params.annotate },
-                 why: 'the called genes, so it needs --annotate'],
-        gffs:   [folder: 'GFFS', when: { params.annotate && params.input_fasta },
-                 why: "the genes' GFFs, which DRAM writes when it calls genes, so it needs --annotate with --input_fasta"],
-        rnas:   [folder: 'RNAS', when: { params.qc && (params.input_fasta || params.trnas || params.rrnas) },
-                 why: 'the collected tRNAs and rRNAs, so it needs --qc with --input_fasta, --trnas or --rrnas'],
+        fastas: { params.annotate && params.input_fasta },
+        genes:  { params.annotate },
+        gffs:   { params.annotate && params.input_fasta },
+        rnas:   { params.qc && (params.input_fasta || params.trnas || params.rrnas) },
     ]
+}
+
+// Each need: its folder next to IN, when a run has it, and the docs' words for that.
+def hookNeeds() {
+    def plain = { String cell -> cell.replace('`', '') }
+    def rows = file("${projectDir}/assets/hook_needs.tsv").splitCsv(sep: '\t', header: true)
+    def needs = rows.collectEntries { row ->
+        [(plain(row.Need)): [folder: plain(row.Folder), run_needs: plain(row['The run needs']), when: hookNeedChecks()[plain(row.Need)]]]
+    }
+    if (needs.keySet() != hookNeedChecks().keySet()) {
+        error("assets/hook_needs.tsv lists needs ${needs.keySet()}, but hookNeedChecks() in subworkflows/local/hooks.nf checks ${hookNeedChecks().keySet()}: give each need a row and a check.")
+    }
+    needs
 }
 
 def hooksAt(hook_point) {
@@ -59,6 +68,7 @@ def checkScriptEntry(entry, String what, String where, List fields) {
 
 // Called with the other option checks before the run starts.
 def checkHooks() {
+    hookNeeds()  // fails if assets/hook_needs.tsv and hookNeedChecks() disagree
     def hooks = params.hooks ?: [:]
     if (!(hooks instanceof Map)) {
         error("params.hooks must be a map of Hook Point to a list of Hooks, set in a config file (see the usage docs, Hooks).")
@@ -81,7 +91,7 @@ def checkHooks() {
             }
             needs.each { need ->
                 if (!hookNeeds()[need].when()) {
-                    error("Hook ${hook.name} needs ${need}, ${hookNeeds()[need].why}; this run has none.")
+                    error("Hook ${hook.name} needs ${need}, which a run has only with ${hookNeeds()[need].run_needs}.")
                 }
             }
             // Which databases are searched is known only once the search is set up; DB_SEARCH checks the names.

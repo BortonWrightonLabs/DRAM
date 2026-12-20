@@ -525,12 +525,11 @@ params.hooks = [
 
 A Hook's `needs` are linked into folders next to `IN`, in the formats DRAM publishes them:
 
-| Need | Folder | Holds | The run needs |
-| --- | --- | --- | --- |
-| `fastas` | `FASTAS` | `<genome>.fa`: the contigs DRAM called genes on, after `--min_contig_len`, renamed with `--rename` | `--annotate` with `--input_fasta` |
-| `genes` | `GENES` | The `.faa` and `.fna` as `after_call` Hooks left them (`ANNOTATE/PRODIGAL`) | `--annotate` |
-| `gffs` | `GFFS` | The genes' GFFs (`ANNOTATE/RENAMED_GFFS`) | `--annotate` with `--input_fasta` |
-| `rnas` | `RNAS` | `collected_trnas.tsv` and `collected_rrnas.tsv`, whichever the run made | `--qc` with `--input_fasta`, `--trnas` or `--rrnas` |
+```{csv-table}
+:file: ../assets/hook_needs.tsv
+:delim: tab
+:header-rows: 1
+```
 
 A Hook that needs what the run lacks stops the run before it starts. Needs are only ever files DRAM publishes anyway, never its intermediate files, which may change between releases. For contig lengths alone, `raw-annotations.tsv` already has `scaffold_length`.
 
