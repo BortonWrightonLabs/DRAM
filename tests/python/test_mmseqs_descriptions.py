@@ -139,9 +139,7 @@ def test_camper_hits_get_their_accession_and_rank(tmp_path, table):
     ]
     assert set(found["camper_mmseqs_description"]) == {"CarA transferase"}
     # the accession is in camper_mmseqs_id only
-    assert not {"camper_mmseqs_query_id", "camper_mmseqs_ID_for_distillate"} & set(
-        found
-    )
+    assert [c for c in found if (found[c] == "D00018").all()] == ["camper_mmseqs_id"]
 
 
 def test_no_hit_reaching_its_b_rank_writes_nothing(tmp_path):
@@ -161,6 +159,13 @@ def test_ranked_databases_drop_hits_below_their_lowest_rank(tmp_path):
     found = add_descriptions(tmp_path, "cant_hyd_mmseqs", table, hits)
     ranks = found.set_index("query_id")["cant_hyd_mmseqs_rank"].fillna("")
     assert ranks.to_dict() == {"q1": "B", "q3": "", "q5": "A"}
+
+
+def test_a_table_without_b_ranks_keeps_hits_from_the_a_rank_up(tmp_path):
+    table = "id\tA_rank\tdescription\nt1\t200\tone\n"
+    hits = [("q1", "t1", 200), ("q2", "t1", 199)]
+    found = add_descriptions(tmp_path, "mydb", table, hits)
+    assert found[["query_id", "mydb_rank"]].values.tolist() == [["q1", "A"]]
 
 
 if __name__ == "__main__":
