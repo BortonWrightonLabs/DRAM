@@ -325,14 +325,20 @@ def build_custom(out):
 
     Renamed subsets of the VOG, Pfam and UniRef mini databases (the entries in
     hmm_ids.txt, gathering_ids.txt and mmseqs_ids.txt), so custom labels
-    (my_hmms, my_gathering, my_mmseqs) can't collide with a built-in's. my_mmseqs_descriptions.tsv is the
-    optional sheet found next to an MMseqs2 database by name.
+    (my_hmms, my_gathering, my_mmseqs) can't collide with a built-in's. my_mmseqs_descriptions.tsv and
+    my_hmms_descriptions.tsv are the optional sheets found next to a database by name.
     """
     out = Path(out)
     custom = out / "custom"
     hmm_ids = (custom / "hmm_ids.txt").read_text().split()
     (custom / "my_hmms.hmm").write_text(
         subset_hmm(out / "vogdb" / "vog_latest_hmms.hmm", hmm_ids)
+    )
+    # Cut-offs, which DRAM uses up, and a column of the user's own, which it publishes.
+    # 15 bits keeps each profile's hit.
+    (custom / "my_hmms_descriptions.tsv").write_text(
+        "id\tdescription\tscore_type\tthreshold\tcategory\n"
+        + "".join(f"{i}\tprofile {i}\tfull\t15\tmy {i}\n" for i in hmm_ids)
     )
     # Pfam profiles under a custom name, for a custom database searched with ext.cut_ga
     (custom / "my_gathering.hmm").write_text(

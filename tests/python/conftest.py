@@ -18,7 +18,7 @@ def called_genes(genome):
     return OWC / "called_genes" / f"{genome}_called_genes.faa"
 
 
-def search_hmm(out, db_name, hmm_dir, info, ec_from_info=False):
+def search_hmm(out, db_name, hmm_dir, info, ec_from_info=False, extra_columns=False):
     """hmm_search.py + hmm_parser.py per genome; returns the formatted hits written."""
     out.mkdir(parents=True, exist_ok=True)
     hits = []
@@ -42,7 +42,8 @@ def search_hmm(out, db_name, hmm_dir, info, ec_from_info=False):
             + ["--hmm_info_path", info, "--gene_locs", locs, "--db_name", db_name]
             + ["--output", csv]
             + ["--profile_descriptions", out / f"{genome}_descriptions.tsv"]
-            + (["--ec_from_info"] if ec_from_info else []),
+            + (["--ec_from_info"] if ec_from_info else [])
+            + (["--extra_columns"] if extra_columns else []),
             check=True,
             capture_output=True,
         )

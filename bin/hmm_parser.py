@@ -59,21 +59,6 @@ HMMSCAN_COLUMN_TYPES = [
     float,
     str,
 ]
-# Potential Columns to include in the final output if they are in the DataFrame (depends on the HMM info file provided and how things are process)
-OUTPUT_COLUMNS = [
-    "query_id",
-    "start_position",
-    "stop_position",
-    "strandedness",
-    "{db_name}_id",
-    "{db_name}_acc",
-    "{db_name}_ids",
-    "{db_name}_full_bitScore",
-    "{db_name}_domain_bitScore",
-    "{db_name}_description",
-    "{db_name}_EC",
-    "{db_name}_score_rank",
-]
 
 
 def parse_hmmsearch_domtblout(file):
@@ -192,6 +177,11 @@ def extract_ec_numbers(definition):
     type=click.Path(exists=True),
     help="hmm_search.py --descriptions_file: describes hits the info sheet doesn't.",
 )
+@click.option(
+    "--extra_columns",
+    is_flag=True,
+    help="Write the info sheet's other columns too, as <db_name>_<column>.",
+)
 @click.option("--db_name", type=str, help="Name of the HMM database.")
 @click.option("--output", type=click.Path(), help="Path to the formatted output file.")
 def main(
@@ -201,6 +191,7 @@ def main(
     cut_ga,
     gene_locs,
     profile_descriptions,
+    extra_columns,
     db_name,
     output,
 ):
@@ -217,8 +208,6 @@ def main(
     hits = hits.drop(columns=["description"])
     if hits.empty:
         print("No hits found in the HMM search results.")
-        # df = pd.DataFrame(columns=OUTPUT_COLUMNS)
-        # df.to_csv(output, index=False)
         return
     # Load gene locations TSV file
     print("Loading gene locations TSV file...")
@@ -245,6 +234,7 @@ def main(
             except Exception as e2:
                 print(f"Error reading HMM info file: {e}\n{e2}")
                 hmm_sheet = False
+    extras = []
     if hmm_sheet and not hmm_info.empty:
         merge_cols = [
             "score_type",
@@ -254,21 +244,18 @@ def main(
             "A_rank",
             "B_rank",
         ]
-        raise_on_ec = False
-        if "description" in hmm_info.columns:
-            pass
-        elif "definition" in hmm_info.columns:
-            hmm_info = hmm_info.rename(columns={"definition": "description"})
-        elif (
-            pd.api.types.is_string_dtype(hmm_info.iloc[:, -1])
-            and hmm_info.columns[-1] not in merge_cols
-        ):  # don't need to worry about description in merge cols, cause already checked
-            hmm_info["description"] = hmm_info[hmm_info.columns[-1]].copy()
-        else:
-            raise_on_ec = True
+        if "description" not in hmm_info.columns:
+            # `definition`, or a longer name such as VOGdb's ConsensusFunctionalDescription
+            named = [col for col in hmm_info.columns if "description" in col.lower()]
+            if "definition" in hmm_info.columns:
+                named = ["definition"]
+            hmm_info = hmm_info.rename(
+                columns={col: "description" for col in named[:1]}
+            )
+        extras = [col for col in hmm_info.columns if col not in merge_cols]
 
         if ec_from_info:
-            if raise_on_ec:
+            if "description" not in hmm_info.columns:
                 raise ValueError(
                     "No suitable column found for descriptions in hmm_info_path."
                 )
@@ -309,8 +296,6 @@ def main(
 
     if len(hits_sig) == 0:
         # if nothing significant then return nothing, don't get descriptions
-        # df = pd.DataFrame(columns=OUTPUT_COLUMNS)
-        # df.to_csv(output, index=False)
         print(f"No significant hits founds for {hmm_domtbl}")
         return
 
@@ -344,12 +329,20 @@ def main(
         }
     )
 
-    final_cols = [
-        col
-        for col in [col.format(db_name=db_name) for col in OUTPUT_COLUMNS]
-        if col in hits_sig.columns
-    ]
-    hits_sig = hits_sig[final_cols]
+    own_cols = ["query_id", "start_position", "stop_position", "strandedness"]
+    own_cols += [col for col in hits_sig.columns if col.startswith(f"{db_name}_")]
+    profiles = hits_sig["query_name"]
+    hits_sig = hits_sig[own_cols]
+
+    if extra_columns and extras:
+        unique_info = hmm_info[~hmm_info.index.duplicated()]
+        for col in extras:
+            if f"{db_name}_{col}" in own_cols:
+                print(f"Skipping the info sheet's {col}: the search writes its own.")
+                continue
+            # convert_dtypes: whole numbers stay whole (3, not 3.0) next to blanks
+            values = profiles.map(unique_info[col]).convert_dtypes()
+            hits_sig[f"{db_name}_{col}"] = values
 
     # Save the modified DataFrame to CSV
     hits_sig.to_csv(output, index=False)

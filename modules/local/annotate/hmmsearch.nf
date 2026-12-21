@@ -20,6 +20,7 @@ process HMM_SEARCH {
         val(e_value),
         val(ec_from_info),
         val(strict_filters),  // search with task.ext.strict_filters_args (stricter HMMER filters)
+        val(extra_columns),  // publish hmm_info_path's other columns, as ${db_label}_<column>
         val(target)  // searchTarget(): sizes CPUs, memory and time in conf/base.config
 
     output:
@@ -34,6 +35,8 @@ process HMM_SEARCH {
     // always for Pfam, and for any database a config names with ext.cut_ga (docs/usage.md)
     def gathering = db_label == 'pfam' || task.ext.cut_ga
     def cutoff_flag = gathering ? "--cut_ga" : cutoff ? "--e_value ${cutoff}" : ""
+    // A config can turn a database's extra columns on or off: ext.extra_columns (docs/usage.md)
+    def extras = task.ext.extra_columns != null ? task.ext.extra_columns : extra_columns
     def filter_args = strict_filters ? task.ext.strict_filters_args : ''
     if (strict_filters && !filter_args) {
         error("--hmm_strict_filters_dbs lists ${db_label}, but ext.strict_filters_args is empty for its search (see conf/modules.config)")
@@ -55,7 +58,7 @@ process HMM_SEARCH {
         --hmm_domtbl ${input_fasta}_hmmsearch.out \\
         --hmm_info_path ${hmm_info_path} \\
         --profile_descriptions ${input_fasta}_profile_descriptions.tsv \\
-        ${ec_flag} ${gathering ? '--cut_ga' : ''} \\
+        ${ec_flag} ${gathering ? '--cut_ga' : ''} ${extras ? '--extra_columns' : ''} \\
         --gene_locs ${prodigal_locs_tsv} \\
         --db_name ${db_label} \\
         --output "${input_fasta}___formatted_${db_label}_hits.csv"

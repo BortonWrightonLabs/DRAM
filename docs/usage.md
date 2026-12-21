@@ -449,6 +449,20 @@ The descriptions go in the `<name>_description` column. For MMseqs2 databases, a
 Custom MMseqs2 database mydb: /dbs/mydb.mmsdb; descriptions: /dbs/mydb_descriptions.tsv
 ```
 
+### Extra columns
+
+Any other column in the file, such as a class or category, goes in `raw-annotations.tsv` as `<name>_<column>`. Rules can match on it like any other annotation column. The columns that hold cut-offs (`A_rank` and `B_rank`, and for HMM databases `threshold` and `score_type`) are used by the search and not published. Nor is a column that would take the name of one the search writes, such as `ids` or `full_bitScore`.
+
+Built-in HMM databases don't publish the extra columns of their own sheets. To turn them on for one, or off for a custom HMM database, set `ext.extra_columns` on `HMM_SEARCH`. The closure reads `db_label`; returning `null` keeps the default. This adds VOG's `vogdb_FunctionalCategory`, among others:
+
+```groovy
+process {
+    withName: HMM_SEARCH {
+        ext.extra_columns = { db_label == 'vogdb' ? true : null }
+    }
+}
+```
+
 ### Ranks
 
 For an MMseqs2 database, `A_rank` and `B_rank` columns in the same file give each target its own bit score cut-offs. A hit below its target's `B_rank` (or `A_rank`, when `B_rank` is blank) is dropped, and the others get `A` or `B` in `<name>_rank`. A target the file doesn't list keeps its hits, without a rank.

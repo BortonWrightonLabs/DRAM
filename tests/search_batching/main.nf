@@ -14,10 +14,10 @@ workflow DATABASE_TESTS {
     def info = fixture.resolve('info.tsv')
     def hmm = fixture.resolve('target.hmm')
     def target = fixture.resolve('target')
-    // Rows as db_search.nf builds them: hmm [label, db, info, e_value, ec_from_info, strict],
+    // Rows as db_search.nf builds them: hmm [label, db, info, e_value, ec_from_info, strict, extra_columns],
     // mmseqs [label, name, db, descriptions, rounds]. Two MMseqs2 databases share one call.
-    HMM_SEARCH_WORKFLOW(hmm_queries, channel.of(['kofam', hmm, info, 1e-15, true, false]))
-    HMM_EMPTY(channel.empty(), channel.of(['empty', hmm, info, 1e-15, false, false]))
+    HMM_SEARCH_WORKFLOW(hmm_queries, channel.of(['kofam', hmm, info, 1e-15, true, false, false]))
+    HMM_EMPTY(channel.empty(), channel.of(['empty', hmm, info, 1e-15, false, false, false]))
     MMSEQS_SEARCH_WORKFLOW(mmseqs_queries, channel.fromList([
         ['kegg', 'kegg', target, info, false],
         ['camper_mmseqs', 'camper', target, info, false],

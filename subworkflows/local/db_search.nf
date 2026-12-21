@@ -215,11 +215,13 @@ workflow DB_SEARCH {
         checkDBVersion(key, path)
     }
     // key: the name in --anno_dbs and --hmm_strict_filters_dbs. label: names the columns.
-    addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info ->
+    // extra_columns: publish hmm_info's other columns. Off for the built-in databases, whose sheets carry
+    // columns nobody asked for (as KEGG's ko_list does); a user's own sheet holds what they want.
+    addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info, boolean extra_columns = false ->
         searches << [key, label]
         def strict = filters_dbs.contains(key)
         if (strict) { filters_searched << key }
-        hmm_rows << [label, requireDb(path, what), hmm_info, e_value, ec_from_info, strict]
+        hmm_rows << [label, requireDb(path, what), hmm_info, e_value, ec_from_info, strict, extra_columns]
         checkDBVersion(key, path)
     }
 
@@ -263,7 +265,7 @@ workflow DB_SEARCH {
     }
     customDatabases('hmm').each { db ->
         log.info("Custom HMM database ${db.label}: ${db.path}; descriptions: ${db.sheet ?: 'none'}")
-        addHmm.call(db.label, db.label, 'custom HMM', db.path.toString(), db.sheet ?: default_sheet, params.custom_hmm_e_value, false)
+        addHmm.call(db.label, db.label, 'custom HMM', db.path.toString(), db.sheet ?: default_sheet, params.custom_hmm_e_value, false, true)
     }
 
     // Custom Searches: the user's own tools, on the same gene batches as the built-in searches.

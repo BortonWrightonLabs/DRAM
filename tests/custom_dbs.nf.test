@@ -7,7 +7,8 @@ nextflow_pipeline {
 
     // tests/data/db/custom/ (built by tests/scripts/build_mini_dbs.py custom): my_mmseqs is
     // the UniRef mini's targets that OWC hits, with a descriptions sheet; my_hmms is the
-    // VOG mini's profiles that OWC hits, without one.
+    // VOG mini's profiles that OWC hits, with cut-offs and a category in its sheet;
+    // my_gathering is three Pfam profiles, without a sheet.
     test("Custom databases get columns named after their files") {
 
         when {
@@ -15,7 +16,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 anno_dbs = "uniref"
                 custom_mmseqs_dbs = "${projectDir}/tests/data/db/custom/my_mmseqs.mmsdb"
-                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm"
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm,${projectDir}/tests/data/db/custom/my_gathering.hmm"
                 summarize = false
             }
         }
@@ -29,11 +30,16 @@ nextflow_pipeline {
             assert rows.every { (it.my_mmseqs_id ?: '') == (it.uniref_id ?: '') }
             // its descriptions come from my_mmseqs_descriptions.tsv, not the FASTA headers
             assert rows.findAll { it.my_mmseqs_id }.every { it.my_mmseqs_description == "from my_mmseqs_descriptions.tsv" }
-            assert rows.findAll { it.my_hmms_id }.size() == 5
+            def hmm_rows = rows.findAll { it.my_hmms_id }
+            assert hmm_rows.size() == 5
+            // the sheet's own column is published; its cut-offs were used up by the search
+            assert hmm_rows.every { it.my_hmms_category == "my ${it.my_hmms_id}".toString() }
+            assert !annotations.columnNames.any { it in ["my_hmms_threshold", "my_hmms_score_type"] }
             // nf-test runs Nextflow quietly, so log.info lines reach nextflow.log but not stdout
             def log = path("${metaDir}/nextflow.log").readLines()
             assert log.any { it.contains("Custom MMseqs2 database my_mmseqs:") && it.contains("my_mmseqs_descriptions.tsv") }
-            assert log.any { it.contains("Custom HMM database my_hmms:") && it.contains("descriptions: none") }
+            assert log.any { it.contains("Custom HMM database my_hmms:") && it.contains("my_hmms_descriptions.tsv") }
+            assert log.any { it.contains("Custom HMM database my_gathering:") && it.contains("descriptions: none") }
         }
     }
 
@@ -56,6 +62,29 @@ nextflow_pipeline {
             def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
             assert annotations.columns["uniref_id"].any { it }
             assert !annotations.columnNames.any { it.startsWith("my_mmseqs_") || it.startsWith("my_hmms_") }
+        }
+    }
+
+    test("ext.extra_columns turns a sheet's other columns on for a built-in HMM database, and off for a custom one") {
+
+        config "./extra_columns.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "vog"
+                custom_hmm_dbs = "${projectDir}/tests/data/db/custom/my_hmms.hmm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def annotations = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t")
+            def rows = annotations.rows
+            assert rows.find { it.vogdb_id == "VOG00027" }.vogdb_FunctionalCategory == "XhXs"
+            assert rows.findAll { it.my_hmms_id }.size() == 5
+            assert !annotations.columnNames.contains("my_hmms_category")
         }
     }
 
