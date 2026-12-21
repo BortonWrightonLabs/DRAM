@@ -21,7 +21,7 @@ sheets: one row per Gene ID their rules look up.
 | Genes | Database | Targets | `synthetic_01` | `synthetic_02` |
 |---|---|---|---|---|
 | `D00001` (A rank), `D00014` (B rank) | CAMPER, HMM form | summarize `D00001`, `D00014`, `D00014\|K22432` | 1 each | 0 |
-| `D00014;CarE` | CAMPER, mmseqs form | summarize `D00014` | — | **0** (see below) |
+| `D00014` in `camper_mmseqs_id` | CAMPER, mmseqs form | summarize `D00014`, `D00014\|K22432` | — | 1 each |
 | `AhyA` (A), `AlkB` (B) | CANT-HYD, HMM form | summarize `AlkB` (no sheet names `AhyA`) | `AlkB` 1 | 0 |
 | `BAC0604` | CANT-HYD, mmseqs form | no rule names BAC IDs | — | 0 |
 | `ExtA`–`ExtD` (`_pcc_cyt`, `_porin`, …) | FeGenie | summarize each; trait `iron-reduction` via `@ExtABCD` (`ExtB` plus a cytochrome) | all; trait ✔ | `ExtA` only; trait ✘ |
@@ -40,22 +40,9 @@ sheets: one row per Gene ID their rules look up.
 Traits present: `synthetic_01`: aerobic, iron-reduction, iron-oxidation;
 `synthetic_02`: aerobic, iron-oxidation.
 
-The CAMPER and CANT-HYD rank columns (`camper_score_rank`, `cant_hyd_rank`) hold A/B
+The CAMPER and CANT-HYD rank columns (`camper_score_rank`, `camper_mmseqs_rank`, `cant_hyd_rank`) hold A/B
 values but nothing in summarize or traits reads them; ranks are applied during annotation.
 
 ## Baseline
 
 `baseline_values.tsv` holds the values `tests/refine_values.nf.test` expects (check `synthetic_values`), recorded with every Summarize sheet. Re-recording and allowlisting: `docs/contributing.md` (Testing).
-
-## Known gaps this fixture records
-
-These are dram-rules parsing gaps, tracked in the dram-rules tracker under `id-parsing/`. The fixture holds today's values, so fixing them shows up as reviewable diffs at the `bin/rules` bump.
-
-- **CAMPER mmseqs form** (`id-parsing` 02), below.
-
-### CAMPER mmseqs IDs
-
-CAMPER's mmseqs path writes `camper_id` as `D00014;CarE`, and dram-rules
-(`ID_EXPR_DICT["camper_id"]`) uses it as one unsplit ID, so it never matches a rule
-naming `D00014`. A CAMPER hit found only by mmseqs therefore doesn't count. The
-`synthetic_02` row records today's behaviour (0).

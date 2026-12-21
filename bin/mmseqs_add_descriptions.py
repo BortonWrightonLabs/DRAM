@@ -83,6 +83,18 @@ def main(
 
     if descriptions_path and descriptions_path != "NULL":
         df_descriptions = pd.read_csv(descriptions_path, sep="\t")
+        if db_name == "camper_mmseqs":
+            # Its targets are named "D00018;CarA", as in blast_name. The table's accession column,
+            # whose name depends on the version, repeats camper_mmseqs_id, set below.
+            accessions = df_descriptions["blast_name"].str.split(";").str[0]
+            df_descriptions = df_descriptions.loc[
+                :,
+                [
+                    not (values == accessions).all()
+                    for _, values in df_descriptions.items()
+                ],
+            ]
+            df_descriptions.insert(0, "blast_name", df_descriptions.pop("blast_name"))
         first_column = df_descriptions.columns[0]
         df_descriptions.rename(columns={first_column: f"{db_name}_id"}, inplace=True)
 
@@ -111,7 +123,9 @@ def main(
         df_merged = pd.merge(df_merged, df_descriptions, on=f"{db_name}_id", how="left")
 
         # Assign ranks based on A_rank and B_rank thresholds, directly using them without db_name prefix
-        if "A_rank" in df_descriptions.columns and "B_rank" in df_descriptions.columns:
+        if "A_rank" in df_descriptions.columns:
+            if "B_rank" not in df_merged.columns:
+                df_merged["B_rank"] = float("nan")
             db_name_bit_score = f"{db_name}_bitScore"
             df_merged[f"{db_name}_rank"] = df_merged.apply(
                 lambda row: assign_rank(
@@ -119,9 +133,16 @@ def main(
                 ),
                 axis=1,
             )
+            # As in hmm_parser.py, a hit must reach its target's lowest rank.
+            # A target the table doesn't list has no cut-off: its hits stay, unranked.
+            cutoff = df_merged["B_rank"].fillna(df_merged["A_rank"])
+            df_merged = df_merged[~(df_merged[db_name_bit_score] < cutoff)]
+            if df_merged.empty:
+                print("No hit reaches its lowest rank. Skipping further processing.")
+                return
 
         # Drop A_rank and B_rank columns as they should not be output
-        df_merged.drop(columns=["A_rank", "B_rank"], inplace=True, errors="ignore")
+        df_merged = df_merged.drop(columns=["A_rank", "B_rank"], errors="ignore")
 
     if "theader" in df_merged.columns:
         description_column = f"{db_name}_description"
@@ -132,6 +153,12 @@ def main(
         else:
             df_merged[description_column] = df_merged["theader"]
         df_merged.drop(columns="theader", inplace=True)
+
+    if db_name == "camper_mmseqs":
+        # The accession, as rules name it: D00018, not D00018;CarA
+        df_merged["camper_mmseqs_id"] = (
+            df_merged["camper_mmseqs_id"].str.split(";").str[0]
+        )
 
     description_column = f"{db_name}_description"
     if description_column in df_merged.columns:

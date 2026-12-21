@@ -24,9 +24,10 @@ def read_and_preprocess(
     # "input_fasta___some_information_annotation_file.tsv"
     # input_fasta = input_fasta_from_filepath(path)
     try:
-        lf = pl.scan_csv(path, separator=seperator).with_columns(
-            pl.lit(input_fasta).alias(FASTA_COLUMN)
-        )
+        # Types from every row: a database's own column can turn from numbers to text late in the file
+        lf = pl.scan_csv(
+            path, separator=seperator, infer_schema_length=None
+        ).with_columns(pl.lit(input_fasta).alias(FASTA_COLUMN))
         # Validate here so we can log file-specific parse failures before the final collect.
         lf.collect_schema()
         return lf
