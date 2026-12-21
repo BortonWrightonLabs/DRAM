@@ -11,7 +11,7 @@ process HOOK {
 
     conda { hook.conda ?: "${moduleDir}/../refine/environment.yml" }
     // The default: DRAM's Refine environment, of which DRAM promises only python3, pandas,
-    // polars and click (docs/usage.md, Hooks; tests/hooks/add_column.py imports them)
+    // polars, click and, from run_user_script.sh, dram_rules (docs/usage.md, Hooks; tests/hooks/add_column.py imports them)
     container { hook.container ?: (workflow.containerEngine in ['singularity', 'apptainer'] ?
         'oras://community.wave.seqera.io/library/python_bokeh_panel_click_pruned:eecc2e59dfa7eb96' :
         'community.wave.seqera.io/library/python_bokeh_panel_click_pruned:4aa7aba4b6411bd4') }

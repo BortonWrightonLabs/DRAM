@@ -571,7 +571,7 @@ DRAM checks each Hook's output before using it, and stops the run, naming the Ho
 - `after_combine`: it may not drop `query_id` or `input_fasta`, change a gene's `input_fasta`, or add genes DRAM doesn't have. To add genes, or columns for some genes, write them to `OUT/extra_annotations.tsv` too: `query_id`, `input_fasta` and the new columns. DRAM merges it into `raw-annotations.tsv` by gene.
 - `after_refine`: it must give back every file under its folder. DRAM doesn't read them, so their contents are the Hook's to change. Put new tables in `OUT/extras/`.
 
-Without `container` or `conda`, a Hook runs in an environment that has Python 3 with `pandas`, `polars` and `click`; DRAM promises nothing else in it. A Hook needs no Python if it names its own container.
+Without `container` or `conda`, a Hook runs in an environment that has Python 3 with `pandas`, `polars`, `click` and `dram_rules`; DRAM promises nothing else in it. `dram_rules` is the copy Refine runs, so a Hook can read and match Gene IDs as rules do: see [Reading Gene IDs Outside a Rule](https://github.com/BortonWrightonLabs/dram-rules/blob/main/docs/custom_rule_functions.md#reading-gene-ids-outside-a-rule). A Hook needs no Python if it names its own container.
 
 Each Hook and each check is a small task of its own, so editing a Hook reruns only the Hook. To keep them off your cluster's queue, run them where Nextflow runs:
 

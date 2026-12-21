@@ -15,4 +15,6 @@ if [ "$(head -c 2 "$script")" != '#!' ]; then
 fi
 cp "$script" run_script && chmod +x run_script
 mkdir -p OUT
+# So a script can import dram_rules, the same copy Refine runs
+export PYTHONPATH="$(dirname "$(realpath "${BASH_SOURCE[0]}")")/rules/src${PYTHONPATH:+:$PYTHONPATH}"
 exec ./run_script "$@"
