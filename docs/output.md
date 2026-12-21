@@ -58,6 +58,7 @@ From `--summarize`; each table is written as a `.tsv` (every sheet in one table,
   - `df_genome.tsv`, `df_vertical_genome.tsv` — each rule's Presence or Coverage per genome, wide and long
   - `df_sample.tsv`, `df_vertical_sample.tsv` — per-sample values, with `--mapping` or Sample Columns
   - `df_genome_abundance.tsv`, `df_sample_abundance.tsv` — with `--mapping`, each rule's Mean Sample Abundance per genome and Sample Abundance per sample, wide like `df_genome.tsv`. A rule's abundance sums only the hits that made it true, so one true only through `not(...)` or a row filter has abundance 0
+  - `df_genome_genes.tsv`, `df_sample_genes.tsv` — for a sheet with a rule calling `cluster()`, or a rule function of yours that returns genes: the genes that made each rule true, one row per rule and gene, with their contig, position and Gene IDs
 - `TRAITS/` — from `--traits`, the same tables for the built-in traits sheet; with `--traits_custom`, one folder per sheet inside it (`default` and each custom file)
 
 A rule sheet with a `tier` column keeps it in these tables and in its summary; see Rule Tiers in the [dram-rules README](https://github.com/BortonWrightonLabs/dram-rules#rules-file).
