@@ -13,6 +13,7 @@ from pathlib import Path
 import click  # noqa: F401
 import pandas as pd
 import polars  # noqa: F401
+from dram_rules.rules_api import parse_ids  # noqa: F401
 
 in_dir, out_dir, label_file = map(Path, sys.argv[1:4])
 annotations = pd.read_csv(in_dir / "raw-annotations.tsv", sep="\t", dtype=str)
