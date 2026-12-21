@@ -250,7 +250,11 @@ workflow DB_SEARCH {
     if (use_tcdb)    { addMmseqs.call('tcdb', 'tcdb', 'tcdb', 'TCDB', 'tcdb_db', 'tcdb_gpu_db', default_sheet) }
     // DRAM DB's scores sheet holds each profile's cut-off, so no E-value.
     if (use_dram_db) { addHmm.call('dram_db', 'dram_db', 'dram', params.dram_db, file(params.dram_db_list), '', false) }
-    if (use_vog)     { addHmm.call('vog', 'vogdb', 'VOG', params.vog_db, default_sheet, params.vog_e_value, false) }
+    if (use_vog) {
+        // optional: VOGdb's functional descriptions; older database folders lack the file
+        def vog_sheet = file(params.vog_list)
+        addHmm.call('vog', 'vogdb', 'VOG', params.vog_db, vog_sheet.exists() ? vog_sheet : default_sheet, params.vog_e_value, false)
+    }
     if (params.use_viral) { addMmseqs.call('viral', 'viral', 'viral', 'viral', 'viral_db', 'viral_gpu_db', default_sheet) }
     // The user's own databases: named after their files, and checked in checkSearchDbOptions().
     customDatabases('mmseqs').each { db ->

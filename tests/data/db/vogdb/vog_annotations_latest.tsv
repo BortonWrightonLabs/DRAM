@@ -1,0 +1,19 @@
+#GroupName	ProteinCount	SpeciesCount	FunctionalCategory	ConsensusFunctionalDescription
+VOG00027	38	38	XhXs	sp|P68692|GLRX1_VACCW Glutaredoxin-1
+VOG00052	778	769	XhXp	sp|P04522|EXO2_BPT4 Exonuclease subunit 2
+VOG00104	1474	1202	Xh	sp|P00276|GLRX_BPT4 Glutaredoxin
+VOG00539	26	18	Xu	REFSEQ hypothetical protein
+VOG03328	25	25	Xh	sp|P37747|GLF_ECOLI UDP-galactopyranose mutase
+VOG03577	4	4	Xu	REFSEQ hypothetical protein
+VOG04504	19	14	XhXpXs	sp|P26653|F13_VACCI Envelope phospholipase F13
+VOG07568	2	2	Xu	REFSEQ hypothetical protein
+VOG09693	7	7	Xu	REFSEQ hypothetical protein
+VOG11056	2	2	Xh	sp|P9WEX5|DPASF_ARTSH FAD-dependent oxidoreductase dpasF
+VOG11995	8	8	Xh	sp|P23160|R34K_CLOPA 34.2 kDa protein in rubredoxin operon
+VOG13271	5	5	Xu	REFSEQ hypothetical protein
+VOG13306	3	3	Xs	sp|Q5UPU7|YL264_MIMIV Uncharacterized WD repeat-containing protein L264
+VOG19085	2	2	Xu	REFSEQ hypothetical protein
+VOG19828	18	18	Xh	sp|P44662|Y361_HAEIN Probable iron transport system ATP-binding protein HI_0361
+VOG22239	3	3	Xu	REFSEQ hypothetical protein
+VOG23969	2	2	Xu	REFSEQ hypothetical protein
+VOG26141	6	6	Xu	REFSEQ Zn-finger protein

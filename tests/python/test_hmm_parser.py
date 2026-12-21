@@ -54,6 +54,21 @@ def test_vogdb_without_info_sheet(vogdb_hits):
     )
 
 
+def test_vogdb_annotations_describe_hits(tmp_path, vogdb_hits):
+    # VOGdb's own sheet has no `description` column: its consensus description is used
+    vogdb = DB / "vogdb"
+    hits = search_hmm(tmp_path, "vogdb", vogdb, vogdb / "vog_annotations_latest.tsv")
+    assert rows(hits, "vogdb") == rows(vogdb_hits, "vogdb")
+    sheet = {
+        r["#GroupName"]: r["ConsensusFunctionalDescription"]
+        for r in csv.DictReader(
+            open(vogdb / "vog_annotations_latest.tsv"), delimiter="\t"
+        )
+    }
+    found = [r for path in hits for r in csv.DictReader(open(path))]
+    assert all(r["vogdb_description"] == sheet[r["vogdb_id"]] for r in found)
+
+
 @pytest.mark.parametrize(
     "db_name, folder, sheet",
     [

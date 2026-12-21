@@ -8,7 +8,7 @@ Each folder's `ids.txt` lists what was kept, in the full database's order (hit
 lists such as `kofam_ids` follow that order). Per database:
 
 - **KOfam:** every KO that passes its `kofam_ko_list.tsv` threshold on OWC, plus the 3 best that don't.
-- **VOGdb:** every model with an E ≤ 1e-5 hit. The pipeline gives VOGdb a dummy info sheet.
+- **VOGdb:** every model with an E ≤ 1e-5 hit, and their rows of `vog_annotations_latest.tsv.gz`, unzipped.
 - **FeGenie:** every model with an E ≤ 1e-5 hit, and their rows of `fegenie_iron_cut_offs.txt`. Models below their cutoff exercise the threshold filter.
 - **CAMPER-HMM, dram_db:** OWC gets no annotations, so the 3 best-scoring models within the pipeline's e-value are kept to exercise the "scored but below threshold" path.
 - **CANT-HYD-HMM:** OWC has no hit within E ≤ 1e-5, so only decoys. It's there because `--use_canthyd` loads both CANT-HYD databases.
