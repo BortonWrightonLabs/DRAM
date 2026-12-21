@@ -17,6 +17,9 @@ pyhmmer = "*"
 mmseqs2 = "18.8cc5c.*"
 # tests/scripts/anonymize_dram1.py rewrites DRAM1 metabolism_summary.xlsx
 openpyxl = "*"
+# combine_annotations.py imports dram-rules (bin/rules), which needs these
+lark = ">=1.1,<2"
+xlsxwriter = ">=3,<4"
 
 # The docs as Read the Docs builds them (.readthedocs.yaml, environment.yml): keep these in step
 # with environment.yml's docs packages. `pixi run docs`, then open docs/_build/html/index.html.

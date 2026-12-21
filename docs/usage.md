@@ -443,7 +443,7 @@ id	description
 P12345	nitrogenase iron protein
 ```
 
-The descriptions go in the `<name>_description` column. For MMseqs2 databases, a target the file doesn't list (or lists with a blank description) gets its whole FASTA header instead, and with no file every target does. A wrongly named file is skipped, so the run's log says which file each custom database used, or `none`:
+The descriptions go in the `<name>_description` column. For MMseqs2 databases, a target the file doesn't list (or lists with a blank description) gets its whole FASTA header instead, and with no file every target does. For HMM databases, it gets the profile's own description (its `DESC` line), or, for a profile without one, the description Summarize gives a Gene ID of the same name. Built-in HMM databases are described the same way. A wrongly named file is skipped, so the run's log says which file each custom database used, or `none`:
 
 ```
 Custom MMseqs2 database mydb: /dbs/mydb.mmsdb; descriptions: /dbs/mydb_descriptions.tsv
