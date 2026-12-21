@@ -11,8 +11,8 @@ change values and drop rows. It may not drop the key columns or add genes DRAM d
   stays in both or leaves both.
 - after_search: IN holds one database's formatted hits, one CSV per genome; each must come
   back under its name, keeping query_id (the genome is in the file name).
-- after_combine: IN holds raw-annotations.tsv, keyed by query_id and the FASTA column. New
-  genes go in extra_annotations.tsv instead, merged here by query_id.
+- after_combine: IN holds raw-annotations.tsv, keyed by query_id and the FASTA column: two
+  genomes may share a query_id. New genes go in extra_annotations.tsv instead, merged here by both.
 - after_refine: IN holds Refine's folders (SUMMARIZE/, VISUALIZE/, TRAITS/); every file in them
   must come back under its path. The check reads none of them.
 - custom_search: IN holds a batch of genomes' .faa files; a Custom Search NAME writes
@@ -113,6 +113,16 @@ def gene_ids(path):
     }
 
 
+def changed_genes(before, after):
+    """The query_ids of after's genes that before lacks: (new names, names before has in another genome).
+    A gene is its query_id and genome, since two genomes may share a name (tests/gene_key)."""
+    changed = set(
+        after.select(KEYS).join(before.select(KEYS), on=KEYS, how="anti")["query_id"]
+    )
+    known = set(before["query_id"])
+    return changed - known, changed & known
+
+
 def merge_extra(annotations, extra):
     """raw-annotations.tsv outer-joined with extra_annotations.tsv on the key columns; the reasons it fails, if any."""
     problems = lacks(extra, KEYS, EXTRA)
@@ -123,10 +133,15 @@ def merge_extra(annotations, extra):
         return None, [
             f"its {EXTRA} repeats columns of {RAW} ({listed(shared)}); change those in {RAW}"
         ]
-    merged = annotations.join(extra, on=KEYS, how="full", coalesce=True)
-    if merged["query_id"].is_duplicated().any():
-        return None, [f"its {EXTRA} gives genes a different {FASTA_COLUMN} from {RAW}"]
-    return merged, []
+    _, moved = changed_genes(annotations, extra)
+    if moved:
+        return None, [
+            f"its {EXTRA} gives genes a different {FASTA_COLUMN} from {RAW} ({listed(moved)})"
+        ]
+    repeated = extra.filter(extra.select(KEYS).is_duplicated())["query_id"]
+    if not repeated.is_empty():
+        return None, [f"its {EXTRA} repeats genes ({listed(set(repeated))})"]
+    return annotations.join(extra, on=KEYS, how="full", coalesce=True), []
 
 
 def check_after_call(_name, in_dir, out_dir):
@@ -184,21 +199,14 @@ def check_after_combine(_name, in_dir, out_dir):
     problems = lacks(after, KEYS, RAW)
     if problems:
         return {}, [problems[0] + "; a Hook may not drop the key columns"]
-    before = read(in_dir / RAW)
-    known = dict(zip(before["query_id"], before[FASTA_COLUMN]))
-    new = set(after["query_id"]) - set(known)
+    new, moved = changed_genes(read(in_dir / RAW), after)
     if new:
         problems.append(
             f"it added genes DRAM doesn't have ({listed(new)}); put new genes in {EXTRA}"
         )
-    moved = {
-        q
-        for q, f in zip(after["query_id"], after[FASTA_COLUMN])
-        if q in known and known[q] != f
-    }
     if moved:
         problems.append(f"it changed the {FASTA_COLUMN} of genes ({listed(moved)})")
-    if after["query_id"].is_duplicated().any():
+    if after.select(KEYS).is_duplicated().any():
         problems.append(f"it repeated genes in {RAW}")
     if not problems and (out_dir / EXTRA).exists():
         after, problems = merge_extra(after, read(out_dir / EXTRA))

@@ -13,10 +13,10 @@ from check_hook import main  # noqa: E402
 BEFORE = "query_id\tinput_fasta\tkofam_id\ng1\tA\tK00001\ng2\tA\tK00002\ng3\tB\t\n"
 
 
-def run(tmp_path, after=None, extra=None):
-    (tmp_path / "IN").mkdir()
+def run(tmp_path, after=None, extra=None, before=BEFORE):
+    (tmp_path / "IN").mkdir(parents=True)
     (tmp_path / "OUT").mkdir()
-    (tmp_path / "IN/raw-annotations.tsv").write_text(BEFORE)
+    (tmp_path / "IN/raw-annotations.tsv").write_text(before)
     if after is not None:
         (tmp_path / "OUT/raw-annotations.tsv").write_text(after)
     if extra is not None:
@@ -97,6 +97,33 @@ def test_extra_annotations_may_not_repeat_columns_or_move_genes(tmp_path):
         tmp_path, after=BEFORE, extra="query_id\tinput_fasta\tnote\ng1\tB\tx\n"
     )
     assert outcome.exit_code != 0
+
+
+# Two genomes may share a gene name (tests/gene_key): a gene is its query_id and genome
+SHARED = "query_id\tinput_fasta\tkofam_id\nk1_1\tA\tK00001\nk1_1\tB\tK00002\n"
+
+
+def test_genes_sharing_a_name_pass_unchanged_and_take_extra_columns(tmp_path):
+    extra = "query_id\tinput_fasta\tnote\nk1_1\tA\ta\nk1_1\tB\tb\n"
+    outcome, table = run(tmp_path, after=SHARED, extra=extra, before=SHARED)
+    assert outcome.exit_code == 0, outcome.output
+    rows = {r["input_fasta"]: r for r in table.iter_rows(named=True)}
+    assert rows["A"]["note"] == "a" and rows["A"]["kofam_id"] == "K00001"
+    assert rows["B"]["note"] == "b" and rows["B"]["kofam_id"] == "K00002"
+
+
+def test_genes_sharing_a_name_may_not_move_or_repeat(tmp_path):
+    moved, _ = run(
+        tmp_path / "moved", after=SHARED.replace("1\tB", "1\tC"), before=SHARED
+    )
+    assert moved.exit_code != 0 and "changed the input_fasta" in str(moved.exception)
+    repeated, _ = run(
+        tmp_path / "repeated", after=SHARED + "k1_1\tA\tK00003\n", before=SHARED
+    )
+    assert repeated.exit_code != 0 and "repeated genes" in str(repeated.exception)
+    extra = "query_id\tinput_fasta\tnote\nk1_1\tA\ta\nk1_1\tA\tb\n"
+    twice, _ = run(tmp_path / "twice", after=SHARED, extra=extra, before=SHARED)
+    assert twice.exit_code != 0 and "k1_1" in str(twice.exception)
 
 
 # after_search: one database's formatted hits, one CSV per genome
