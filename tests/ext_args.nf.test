@@ -12,7 +12,9 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                anno_dbs = ""
+                // QUAST runs with gene calling; --annotate with no database would search --anno_dbs default
+                annotate = false
+                call = true
                 summarize = false
             }
         }

@@ -114,27 +114,61 @@ workflow DRAM {
     use_tcdb = params.use_tcdb
     use_dram_db = params.use_dram_db
     use_vog = params.use_vog
-    if (params.anno_dbs != "") {
-        anno_dbs = params.anno_dbs.tokenize(',').collect { it.trim().toLowerCase() }
-        value_for_all = 'all'
-        use_kegg = getDBFlag(anno_dbs, 'kegg', value_for_all, params.kegg_db)
-        use_kofam = getDBFlag(anno_dbs, 'kofam', value_for_all, params.kofam_db)
-        use_dbcan = getDBFlag(anno_dbs, 'dbcan', value_for_all, params.dbcan_db)
-        use_camper = getDBFlag(anno_dbs, 'camper', value_for_all, params.camper_hmm_db)
-        use_fegenie = getDBFlag(anno_dbs, 'fegenie', value_for_all, params.fegenie_db)
-        use_methyl = getDBFlag(anno_dbs, 'methyl', value_for_all, params.methyl_db)
-        use_canthyd = getDBFlag(anno_dbs, 'canthyd', value_for_all, params.canthyd_hmm_db)
-        use_sulfur = getDBFlag(anno_dbs, 'sulfur', value_for_all, params.sulfur_db)
-        use_pfam = getDBFlag(anno_dbs, 'pfam', value_for_all, params.pfam_db)
-        use_merops = getDBFlag(anno_dbs, 'merops', value_for_all, params.merops_db)
-        use_uniref = getDBFlag(anno_dbs, 'uniref', value_for_all, params.uniref_db)
-        use_metals = getDBFlag(anno_dbs, 'metals', value_for_all, params.metals_db)
-        use_antismash = getDBFlag(anno_dbs, 'antismash', value_for_all, params.antismash_db)
-        use_rgi = getDBFlag(anno_dbs, 'rgi', value_for_all, params.card_db)
-        use_card = getDBFlag(anno_dbs, 'card', value_for_all, params.card_db)
-        use_tcdb = getDBFlag(anno_dbs, 'tcdb', value_for_all, params.tcdb_db)
-        use_dram_db = getDBFlag(anno_dbs, 'dram_db', value_for_all, params.dram_db)
-        use_vog = getDBFlag(anno_dbs, 'vog', value_for_all, params.vog_db)
+    // The names --anno_dbs takes, each with the path `all` checks
+    def anno_db_paths = [
+        kegg: params.kegg_db,
+        kofam: params.kofam_db,
+        dbcan: params.dbcan_db,
+        camper: params.camper_hmm_db,
+        fegenie: params.fegenie_db,
+        methyl: params.methyl_db,
+        canthyd: params.canthyd_hmm_db,
+        sulfur: params.sulfur_db,
+        pfam: params.pfam_db,
+        merops: params.merops_db,
+        uniref: params.uniref_db,
+        metals: params.metals_db,
+        antismash: params.antismash_db,
+        rgi: params.card_db,
+        card: params.card_db,
+        tcdb: params.tcdb_db,
+        dram_db: params.dram_db,
+        vog: params.vog_db,
+    ]
+    // --annotate with no database chosen (no --anno_dbs, use_* flag or custom database) searches the default set
+    def chosen = params.anno_dbs || params.any { key, value -> key.startsWith('use_') && value == true } ||
+        params.custom_mmseqs_dbs || params.custom_hmm_dbs || params.custom_searches
+    def anno_dbs_value = params.anno_dbs ?: (params.annotate && !chosen ? 'default' : '')
+    if (anno_dbs_value != "") {
+        anno_dbs = anno_dbs_value.tokenize(',').collect { it.trim().toLowerCase() }
+        if (anno_dbs.contains('default')) {
+            def defaults = params.default_anno_dbs.tokenize(',').collect { it.trim().toLowerCase() }
+            def unknown = defaults - anno_db_paths.keySet()
+            if (unknown) {
+                error("--default_anno_dbs: unknown database(s) ${unknown.join(', ')}. Valid names: ${anno_db_paths.keySet().join(', ')}.")
+            }
+            // Named, unlike `all`: a missing database stops the run
+            anno_dbs = anno_dbs - 'default' + defaults
+        }
+        def annoDb = { String name -> getDBFlag(anno_dbs, name, 'all', anno_db_paths[name]) }
+        use_kegg = annoDb('kegg')
+        use_kofam = annoDb('kofam')
+        use_dbcan = annoDb('dbcan')
+        use_camper = annoDb('camper')
+        use_fegenie = annoDb('fegenie')
+        use_methyl = annoDb('methyl')
+        use_canthyd = annoDb('canthyd')
+        use_sulfur = annoDb('sulfur')
+        use_pfam = annoDb('pfam')
+        use_merops = annoDb('merops')
+        use_uniref = annoDb('uniref')
+        use_metals = annoDb('metals')
+        use_antismash = annoDb('antismash')
+        use_rgi = annoDb('rgi')
+        use_card = annoDb('card')
+        use_tcdb = annoDb('tcdb')
+        use_dram_db = annoDb('dram_db')
+        use_vog = annoDb('vog')
     }
 
 

@@ -1,0 +1,64 @@
+nextflow_pipeline {
+
+    name "--anno_dbs default"
+    script "../main.nf"
+    config "./pr.config"
+    tag "pr"
+
+    test("--annotate with no database chosen searches the databases in --default_anno_dbs") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = ""
+                // The mini databases have no dbCAN; a config sets the default set
+                default_anno_dbs = "kofam,vog"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def columns = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").columnNames
+            assert columns.contains("kofam_id")
+            assert columns.contains("vogdb_id")
+            assert !columns.any { it.startsWith("fegenie_") }
+        }
+    }
+
+    test("default adds to databases named with it") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "default,fegenie"
+                default_anno_dbs = "kofam"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def columns = path("${params.outdir}/ANNOTATE/raw-annotations.tsv").csv(sep: "\t").columnNames
+            assert columns.contains("kofam_id")
+            assert columns.contains("fegenie_id")
+        }
+    }
+
+    test("An unknown name in --default_anno_dbs stops the run") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                anno_dbs = "default"
+                default_anno_dbs = "kofam,kofm"
+                summarize = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains("--default_anno_dbs: unknown database(s) kofm. Valid names: kegg, kofam,") }
+        }
+    }
+}

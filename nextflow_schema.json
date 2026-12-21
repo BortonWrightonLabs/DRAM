@@ -150,7 +150,12 @@
             "properties": {
                 "anno_dbs": {
                     "type": "string",
-                    "description": "Alternative way to specify database list for annotation. Comma sepeterated list of databases to include in the annotates. Use `all` for all. Example: 'kegg,dbcan,kofam,merops,viral,camper,canthyd,fegenie,sulfur,methyl,uniref,pfam,vogdb'. When in doubt, use the name after `use_` for each database. This option overrides individual `use_` database flags. (WARNING, this option name may change in the future)"
+                    "description": "Alternative way to specify database list for annotation. Comma sepeterated list of databases to include in the annotates. Use `all` for every database whose path exists (missing ones are skipped with a warning), or `default` for the set in --default_anno_dbs, which `--annotate` searches when no database is chosen; `default,kegg` adds to it. Example: 'kegg,dbcan,kofam,merops,viral,camper,canthyd,fegenie,sulfur,methyl,uniref,pfam,vogdb'. When in doubt, use the name after `use_` for each database. This option overrides individual `use_` database flags. (WARNING, this option name may change in the future)"
+                },
+                "default_anno_dbs": {
+                    "type": "string",
+                    "default": "kofam,dbcan,dram_db",
+                    "description": "Comma-separated databases that `--anno_dbs default` stands for. Unlike `all`, a missing database stops the run. Set it in your own config to change the default set."
                 },
                 "use_dram_db": {
                     "type": "boolean",
