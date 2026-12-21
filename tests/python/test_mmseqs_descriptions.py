@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 import pandas as pd
+import pytest
 
 
 spec = importlib.util.spec_from_file_location(
@@ -87,6 +88,79 @@ class KeggDescriptionTests(unittest.TestCase):
                     if info != "NULL":
                         self.assertEqual(result.loc[0, "kegg_EC"], "EC:9.8.7.6")
                         self.assertEqual(result.loc[0, "kegg_rank"], "A")
+
+
+# CAMPER's score table in older database folders, and as CAMPER publishes it now
+CAMPER_TABLES = {
+    "older": (
+        "query_id\tA_rank\tB_rank\tscore_type\tdescription\tblast_name\n"
+        "D00018\t200\t120\tfull\tCarA transferase\tD00018;CarA\n"
+    ),
+    "current": (
+        "blast_name\tA_rank\tB_rank\tscore_type\tdefinition\tID_for_distillate\n"
+        "D00018;CarA\t200\t120\tfull\tCarA transferase\tD00018\n"
+    ),
+}
+
+
+def add_descriptions(folder, db_name, table, hits):
+    """The formatted hits, or None if none is left. hits: (gene, target, bits)."""
+    (folder / "table.tsv").write_text(table)
+    (folder / "hits.tsv").write_text(
+        "query\ttarget\tbits\ttheader\n"
+        + "".join(f"{gene}\t{t}\t{bits}\t{t} header\n" for gene, t, bits in hits)
+    )
+    (folder / "loci.tsv").write_text(
+        "query_id\tstart_position\tstop_position\n"
+        + "".join(f"{gene}\t1\t90\n" for gene, _, _ in hits)
+    )
+    output = folder / "output.csv"
+    descriptions.main(
+        "sample",
+        db_name,
+        folder / "table.tsv",
+        60,
+        folder / "loci.tsv",
+        folder / "hits.tsv",
+        output,
+    )
+    return pd.read_csv(output) if output.exists() else None
+
+
+@pytest.mark.parametrize("table", CAMPER_TABLES.values(), ids=CAMPER_TABLES)
+def test_camper_hits_get_their_accession_and_rank(tmp_path, table):
+    hits = [("q1", "D00018;CarA", 300), ("q2", "D00018;CarA", 120)]
+    hits.append(("q3", "D00018;CarA", 72))
+    found = add_descriptions(tmp_path, "camper_mmseqs", table, hits)
+    columns = ["query_id", "camper_mmseqs_id", "camper_mmseqs_rank"]
+    assert found[columns].values.tolist() == [
+        ["q1", "D00018", "A"],
+        ["q2", "D00018", "B"],
+    ]
+    assert set(found["camper_mmseqs_description"]) == {"CarA transferase"}
+    # the accession is in camper_mmseqs_id only
+    assert not {"camper_mmseqs_query_id", "camper_mmseqs_ID_for_distillate"} & set(
+        found
+    )
+
+
+def test_no_hit_reaching_its_b_rank_writes_nothing(tmp_path):
+    hits = [("q1", "D00018;CarA", 72)]
+    table = CAMPER_TABLES["current"]
+    assert add_descriptions(tmp_path, "camper_mmseqs", table, hits) is None
+
+
+def test_ranked_databases_drop_hits_below_their_lowest_rank(tmp_path):
+    # CANT-HYD, whose table lacks a few of its targets: nothing says their hits are too weak
+    table = (
+        "blast_name\tA_rank\tB_rank\tscore_type\tdescription\n"
+        "BAC0001\t200\t120\tfull\tabeM\nBAC0002\t200\t\tfull\tno B rank\n"
+    )
+    hits = [("q1", "BAC0001", 130), ("q2", "BAC0001", 119), ("q3", "BAC0705", 70)]
+    hits += [("q4", "BAC0002", 199), ("q5", "BAC0002", 200)]
+    found = add_descriptions(tmp_path, "cant_hyd_mmseqs", table, hits)
+    ranks = found.set_index("query_id")["cant_hyd_mmseqs_rank"].fillna("")
+    assert ranks.to_dict() == {"q1": "B", "q3": "", "q5": "A"}
 
 
 if __name__ == "__main__":

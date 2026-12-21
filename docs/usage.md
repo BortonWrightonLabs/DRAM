@@ -449,6 +449,10 @@ The descriptions go in the `<name>_description` column. For MMseqs2 databases, a
 Custom MMseqs2 database mydb: /dbs/mydb.mmsdb; descriptions: /dbs/mydb_descriptions.tsv
 ```
 
+### Ranks
+
+For an MMseqs2 database, `A_rank` and `B_rank` columns in the same file give each target its own bit score cut-offs. A hit below its target's `B_rank` (or `A_rank`, when `B_rank` is blank) is dropped, and the others get `A` or `B` in `<name>_rank`. A target the file doesn't list keeps its hits, without a rank.
+
 ### Per-database cut-offs
 
 To give one database its own cut-off, set `ext.bit_score_threshold` on `MMSEQS_SEARCH` (and `MMSEQS_SEARCH_GPU` with `-profile gpu`), or `ext.e_value` on `HMM_SEARCH`, in your own config. The closure reads `db_name` (MMseqs2) or `db_label` (HMM). Returning `null` keeps the option's cut-off. This works for built-in databases too, except Pfam: each Pfam family's own gathering cut-off decides its hits.
