@@ -105,7 +105,12 @@ HMM_DBS = {
     "kofam": HmmDb(
         "kofam/kofam_profiles.hmm", "kofam/kofam_ko_list.tsv", "threshold", 1e-5
     ),
-    "vogdb": HmmDb("vogdb/vog_latest_hmms.hmm", None, "hits", 1e-5),
+    "vogdb": HmmDb(
+        "vogdb/vog_latest_hmms.hmm",
+        "vogdb/vog_annotations_latest.tsv.gz",
+        "hits",
+        1e-5,
+    ),
     "fegenie": HmmDb(
         "fegenie/fegenie.hmm", "fegenie/fegenie_iron_cut_offs.txt", "hits", 1e-5
     ),
@@ -288,7 +293,8 @@ def build(databases, out):
             subset_hmm(databases / source, ids)
         )
         if table:
-            (out / folder / Path(table).name).write_text(
+            # subset_rows unzips, so the mini's table is plain text
+            (out / folder / Path(table).name.removesuffix(".gz")).write_text(
                 subset_rows(databases / table, ids)
             )
         # The pipeline checks a database's version.txt (checkDBVersion), so the mini keeps it
