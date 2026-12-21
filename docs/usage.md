@@ -635,6 +635,16 @@ Sheets: `--ecos` picks built-in ecosystem sheets (`ag`, `aquatic`, `bgc`, `eng_s
 
 The tables report per genome; `--fasta_column` names another annotations column to report per instead, such as a contig column a Hook wrote, for per-contig tables. Its values must be unique across genomes: `scaffold` from `--annotate` drops the genome's name, so two genomes can share a scaffold name and would be counted together. Refine then leaves out tRNAs, which DRAM counts per genome. A column the annotations don't have stops the run.
 
+In an annotations column dram-rules doesn't know, such as one a Hook wrote, a cell is one Gene ID. If its cells hold several, name the separator with dram-rules' `--split_column`, through `ext.args` on `REFINE` in a config file:
+
+```groovy
+process {
+    withName: REFINE {
+        ext.args = "--split_column my_id=';'"
+    }
+}
+```
+
 `--sum_ecos`, `--sum_topics`, `--viz_rules_system`, `--viz_rules_tsv`, `--viz_mapping_file`, `--trait_rules_tsv`, `--product`, `--adjectives` and `--distill_*` still work but are deprecated.
 
 ## Other Command-Line Options Notes
