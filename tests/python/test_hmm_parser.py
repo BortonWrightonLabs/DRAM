@@ -8,7 +8,7 @@ import csv
 
 import pytest
 
-from conftest import DB, search_hmm
+from conftest import DB, DUMMY_SHEET, search_hmm
 
 
 def rows(paths, db_name):
@@ -101,3 +101,22 @@ def test_descriptions_only_sheet_keeps_coverage_filter(tmp_path, vogdb_hits):
     }
     assert described["VOG00027"] == "from the sheet"
     assert described["VOG07568"] == ""
+
+
+def test_profiles_own_descriptions_fill_what_the_sheet_lacks(tmp_path):
+    custom = DB / "custom"
+
+    def described(name, sheet):
+        hits = search_hmm(tmp_path / name, "mine", custom / "my_gathering.hmm", sheet)
+        rows = [r for path in hits for r in csv.DictReader(open(path))]
+        return {r["mine_id"]: r["mine_description"] for r in rows}
+
+    own = described("no_sheet", DUMMY_SHEET)
+    assert own["FlpD"] == "Methyl-viologen-reducing hydrogenase, delta subunit"
+    assert own["ABC_tran"] == "ABC transporter"
+
+    sheet = tmp_path / "descriptions.tsv"
+    sheet.write_text("id\tdescription\nFlpD\tfrom the sheet\nABC_tran\t\n")
+    both = described("sheet", sheet)
+    assert both["FlpD"] == "from the sheet"
+    assert both["ABC_tran"] == "ABC transporter"

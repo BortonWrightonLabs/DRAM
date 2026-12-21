@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 import re
+from pathlib import Path
+
 import pandas as pd
 import click
 import numpy as np
@@ -185,10 +187,29 @@ def extract_ec_numbers(definition):
     help="The search used each profile's gathering cut-offs (hmm_search.py --cut_ga): keep every hit, "
     "and name hits by the profile's accession (PF01609.24), not its name.",
 )
+@click.option(
+    "--profile_descriptions",
+    type=click.Path(exists=True),
+    help="hmm_search.py --descriptions_file: describes hits the info sheet doesn't.",
+)
 @click.option("--db_name", type=str, help="Name of the HMM database.")
 @click.option("--output", type=click.Path(), help="Path to the formatted output file.")
-def main(hmm_domtbl, hmm_info_path, ec_from_info, cut_ga, gene_locs, db_name, output):
+def main(
+    hmm_domtbl,
+    hmm_info_path,
+    ec_from_info,
+    cut_ga,
+    gene_locs,
+    profile_descriptions,
+    db_name,
+    output,
+):
     hits = parse_hmmsearch_domtblout(hmm_domtbl)
+    if profile_descriptions:
+        lines = Path(profile_descriptions).read_text().splitlines()
+        hits["profile_description"] = hits["query_name"].map(
+            dict(line.split("\t", 1) for line in lines)
+        )
     if cut_ga:
         # The descriptions sheet and {db_name}_id use the accession, as DRAM v1 and rule sheets do
         hits["query_name"] = hits["query_accession"]
@@ -301,6 +322,13 @@ def main(hmm_domtbl, hmm_info_path, ec_from_info, cut_ga, gene_locs, db_name, ou
     hits_sig = hits_sig.merge(
         all_hits_sig, how="left", left_on="query_id", right_index=True
     )
+
+    if "profile_description" in hits_sig and hits_sig["profile_description"].any():
+        if "description" not in hits_sig:
+            hits_sig["description"] = pd.NA
+        hits_sig["description"] = hits_sig["description"].fillna(
+            hits_sig["profile_description"]
+        )
 
     # Get the best hit
     # hits_sig = hits_sig.sort_values(['full_evalue', "domain_ievalue", "perc_cov"], ascending=[True, True, False]).drop_duplicates(subset=["query_id"])
