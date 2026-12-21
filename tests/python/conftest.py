@@ -32,7 +32,8 @@ def search_hmm(out, db_name, hmm_dir, info, ec_from_info=False):
         subprocess.run(
             [sys.executable, BIN / "hmm_search.py", "--hmm", hmm_dir]
             + ["--input_file", called_genes(genome), "--e_value", "1e-5"]
-            + ["--output_file", domtbl, "--cpus", "2"],
+            + ["--output_file", domtbl, "--cpus", "2"]
+            + ["--descriptions_file", out / f"{genome}_descriptions.tsv"],
             check=True,
             capture_output=True,
         )
@@ -40,6 +41,7 @@ def search_hmm(out, db_name, hmm_dir, info, ec_from_info=False):
             [sys.executable, BIN / "hmm_parser.py", "--hmm_domtbl", domtbl]
             + ["--hmm_info_path", info, "--gene_locs", locs, "--db_name", db_name]
             + ["--output", csv]
+            + ["--profile_descriptions", out / f"{genome}_descriptions.tsv"]
             + (["--ec_from_info"] if ec_from_info else []),
             check=True,
             capture_output=True,

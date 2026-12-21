@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bin"))
 # so import from a temp dir to keep the log out of the repo.
 _log_dir = tempfile.TemporaryDirectory()
 with contextlib.chdir(_log_dir.name):
-    from combine_annotations import combine_annotations
+    from combine_annotations import combine_annotations, describe_hmm_hits
 
 
 class RgiAnnotationTests(unittest.TestCase):
@@ -234,3 +234,29 @@ def test_scaffold_length_from_the_called_contigs(tmp_path):
         "c1": 7,
         "c2": 2,
     }
+
+
+def test_undescribed_hmm_hits_take_dram_rules_descriptions():
+    described = describe_hmm_hits(
+        pl.DataFrame(
+            {
+                "query_id": ["g1", "g2", "g3"],
+                # HMM searches: the lookup ignores case, and fills only gaps
+                "dram_db_id": ["pmoa_gamma", "NO_SUCH_PROFILE", None],
+                "dram_db_full_bitScore": [90.0, 80.0, None],
+                "sulfur_id": ["SoxY", "SoxY", None],
+                "sulfur_full_bitScore": [90.0, 80.0, None],
+                "sulfur_description": ["its own", None, None],
+                "vogdb_id": ["VOG00001", None, None],
+                "vogdb_full_bitScore": [90.0, None, None],
+                # not an HMM search
+                "kegg_id": ["K00001", None, None],
+                "kegg_bitScore": [90.0, None, None],
+            }
+        )
+    )
+    assert "methane monooxygenase" in described["dram_db_description"][0]
+    assert described["dram_db_description"][1:].to_list() == [None, None]
+    assert described["sulfur_description"][0] == "its own"
+    assert "SoxY" in described["sulfur_description"][1]
+    assert not {"vogdb_description", "kegg_description"} & set(described.columns)

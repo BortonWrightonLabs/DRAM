@@ -7,6 +7,7 @@ import polars as pl
 from skbio.io import read as read_sequence
 
 import _dram_rules_path  # noqa: F401
+from dram_rules.make_summarize import load_descriptions
 from dram_rules.processing.process_annotations import join_mapping
 from utils.columns import order_columns
 from utils.logger import get_logger
@@ -171,6 +172,35 @@ def genes_dict_to_frame(genes_faa_dict: dict) -> pl.DataFrame:
         if rows
         else pl.DataFrame(schema={"query_id": pl.String, FASTA_COLUMN: pl.String})
     )
+
+
+def describe_hmm_hits(annotations: pl.DataFrame) -> pl.DataFrame:
+    """Fill the `<db>_description` an HMM search left empty (neither its sheet nor
+    its profiles describe the hit) from dram-rules' Description Tables, which
+    Summarize uses. Only HMM searches write `<db>_full_bitScore`."""
+    suffix = "_full_bitScore"
+    databases = [
+        c.removesuffix(suffix) for c in annotations.columns if c.endswith(suffix)
+    ]
+    databases = [db for db in databases if f"{db}_id" in annotations.columns]
+    if not databases:
+        return annotations
+    descriptions = load_descriptions([])
+    for db in databases:
+        column = f"{db}_description"
+        found = annotations.select(
+            pl.col(f"{db}_id")
+            .cast(pl.String)
+            .str.to_uppercase()
+            .replace_strict(descriptions, default=None, return_dtype=pl.String)
+            .alias(column)
+        ).to_series()
+        if column in annotations.columns:
+            found = annotations[column].cast(pl.String).fill_null(found)
+        elif found.null_count() == len(found):
+            continue  # nothing describes this database: no empty column
+        annotations = annotations.with_columns(found)
+    return annotations
 
 
 @click.command()
@@ -355,7 +385,7 @@ def combine_annotations(
     combined_data_lf = combined_data_lf.with_columns(
         assign_rank_expr(combined_data_lf.collect_schema().names())
     )
-    combined_data = combined_data_lf.collect()
+    combined_data = describe_hmm_hits(combined_data_lf.collect())
 
     combined_data = combined_data.select(order_columns(combined_data.columns))
 

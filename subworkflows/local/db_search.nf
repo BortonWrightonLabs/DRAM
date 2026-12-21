@@ -226,7 +226,7 @@ workflow DB_SEARCH {
     if (use_kegg)    { addMmseqs.call('kegg', 'kegg', 'kegg', 'KEGG', 'kegg_db', 'kegg_gpu_db', default_sheet) }
     if (use_kofam)   { addHmm.call('kofam', 'kofam', 'KOFAM', params.kofam_db, file(params.kofam_list), params.kofam_e_value, true) }
     if (use_pfam) {
-        // optional: Pfam's family descriptions (accession, description); the search itself has none
+        // optional: Pfam's family descriptions (accession, description); without it, the profiles' own
         def pfam_sheet = file("${params.pfam_db}/pfam_descriptions.tsv")
         // Pfam's gathering cut-offs decide its hits (hmmsearch.nf), so no E-value
         addHmm.call('pfam', 'pfam', 'PFAM', params.pfam_db, pfam_sheet.exists() ? pfam_sheet : default_sheet, '', false)

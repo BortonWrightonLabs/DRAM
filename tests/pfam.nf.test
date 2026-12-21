@@ -53,7 +53,10 @@ nextflow_pipeline {
             def ids = annotations.columns["my_gathering_id"].findAll { it }
             // Accessions, not profile names (FlpD): the custom database was searched as Pfam is
             assert ids.every { it ==~ /PF\d{5}\.\d+/ }
-            assert annotations.rows.find { it.query_id == "OWC_0000_k121_3157_2" }.my_gathering_id == "PF02662.23"
+            def gene = annotations.rows.find { it.query_id == "OWC_0000_k121_3157_2" }
+            assert gene.my_gathering_id == "PF02662.23"
+            // It has no descriptions sheet, so the profile's own DESC line describes the hit
+            assert gene.my_gathering_description == "Methyl-viologen-reducing hydrogenase, delta subunit"
         }
     }
 

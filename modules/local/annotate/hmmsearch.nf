@@ -48,11 +48,13 @@ process HMM_SEARCH {
         --input_file ${fasta} \\
         ${cutoff_flag} ${filter_args} ${args} \\
         --output_file ${input_fasta}_hmmsearch.out \\
+        --descriptions_file ${input_fasta}_profile_descriptions.tsv \\
         --cpus ${task.cpus}
 
     hmm_parser.py \\
         --hmm_domtbl ${input_fasta}_hmmsearch.out \\
         --hmm_info_path ${hmm_info_path} \\
+        --profile_descriptions ${input_fasta}_profile_descriptions.tsv \\
         ${ec_flag} ${gathering ? '--cut_ga' : ''} \\
         --gene_locs ${prodigal_locs_tsv} \\
         --db_name ${db_label} \\
