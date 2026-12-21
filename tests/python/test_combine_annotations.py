@@ -260,3 +260,20 @@ def test_undescribed_hmm_hits_take_dram_rules_descriptions():
     assert described["sulfur_description"][0] == "its own"
     assert "SoxY" in described["sulfur_description"][1]
     assert not {"vogdb_description", "kegg_description"} & set(described.columns)
+
+
+def test_a_column_that_starts_numeric_and_turns_to_text_is_read(tmp_path):
+    # as a database sheet's class column can: 300 hits of class 3, then 3A
+    hits = tmp_path / "hits"
+    hits.mkdir()
+    classes = ["3"] * 300 + ["3A"]
+    (hits / "g___formatted_mine_hits.csv").write_text(
+        "query_id,mine_id,mine_class\n"
+        + "".join(f"g_1_{i},p,{c}\n" for i, c in enumerate(classes))
+    )
+    output = tmp_path / "out.tsv"
+    result = CliRunner().invoke(
+        combine_annotations, ["--annotations_dir", str(hits), "--output", str(output)]
+    )
+    assert result.exit_code == 0, result.exception
+    assert sorted(read_tsv(output)["mine_class"]) == classes
