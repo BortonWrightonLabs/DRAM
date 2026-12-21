@@ -1,2 +1,2 @@
 name	rule	group
-majority_of_three	majority([D00001, D00014, NOT_A_GENE_ID])	Custom functions
+majority_of_three	majority((D00001, D00014, NOT_A_GENE_ID))	Custom functions
