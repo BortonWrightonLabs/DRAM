@@ -216,7 +216,7 @@ workflow DB_SEARCH {
     }
     // key: the name in --anno_dbs and --hmm_strict_filters_dbs. label: names the columns.
     // extra_columns: publish hmm_info's other columns. Off for the built-in databases, whose sheets carry
-    // columns nobody asked for (KEGG's ko_list has eight); a user's own sheet holds what they want.
+    // columns nobody asked for (as KEGG's ko_list does); a user's own sheet holds what they want.
     addHmm = { String key, String label, String what, String path, hmm_info, e_value, boolean ec_from_info, boolean extra_columns = false ->
         searches << [key, label]
         def strict = filters_dbs.contains(key)

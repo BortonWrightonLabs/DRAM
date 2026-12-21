@@ -173,3 +173,34 @@ def test_kofam_publishes_none_of_the_ko_lists_other_columns(kofam_hits):
         "kofam_description",
         "kofam_EC",
     }
+
+
+def test_a_sheet_without_descriptions_leaves_them_to_the_profiles(tmp_path):
+    # `class` is a column of the user's own, not the description; ABC_tran has no level
+    sheet = tmp_path / "sheet.tsv"
+    sheet.write_text("id\tlevel\tclass\nFlpD\t3\tredox\nABC_tran\t\ttransport\n")
+    profiles = DB / "custom" / "my_gathering.hmm"
+    hits = search_hmm(tmp_path / "out", "mine", profiles, sheet, extra_columns=True)
+    found = {r["mine_id"]: r for path in hits for r in csv.DictReader(open(path))}
+    flpd = found["FlpD"]
+    assert (
+        flpd["mine_description"]
+        == "Methyl-viologen-reducing hydrogenase, delta subunit"
+    )
+    assert (flpd["mine_class"], flpd["mine_level"]) == ("redox", "3")
+    assert (found["ABC_tran"]["mine_class"], found["ABC_tran"]["mine_level"]) == (
+        "transport",
+        "",
+    )
+
+
+def test_extra_columns_leaves_out_the_ranks(tmp_path):
+    sheet = tmp_path / "sheet.tsv"
+    sheet.write_text(
+        "id\tA_rank\tB_rank\tscore_type\tdescription\tclass\n"
+        "VOG19828\t100\t70\tfull\ta glutaredoxin\tXr\n"
+    )
+    hits = search_hmm(tmp_path, "vogdb", DB / "vogdb", sheet, extra_columns=True)
+    hits_columns = columns(hits)
+    assert {"vogdb_class", "vogdb_score_rank"} <= hits_columns
+    assert not {"vogdb_A_rank", "vogdb_B_rank", "A_rank", "B_rank"} & hits_columns

@@ -245,21 +245,17 @@ def main(
             "B_rank",
         ]
         if "description" not in hmm_info.columns:
-            hmm_info = hmm_info.rename(columns={"definition": "description"})
+            # `definition`, or a longer name such as VOGdb's ConsensusFunctionalDescription
+            named = [col for col in hmm_info.columns if "description" in col.lower()]
+            if "definition" in hmm_info.columns:
+                named = ["definition"]
+            hmm_info = hmm_info.rename(
+                columns={col: "description" for col in named[:1]}
+            )
         extras = [col for col in hmm_info.columns if col not in merge_cols]
-        raise_on_ec = False
-        if "description" in hmm_info.columns:
-            pass
-        elif (
-            pd.api.types.is_string_dtype(hmm_info.iloc[:, -1])
-            and hmm_info.columns[-1] not in merge_cols
-        ):  # don't need to worry about description in merge cols, cause already checked
-            hmm_info["description"] = hmm_info[hmm_info.columns[-1]].copy()
-        else:
-            raise_on_ec = True
 
         if ec_from_info:
-            if raise_on_ec:
+            if "description" not in hmm_info.columns:
                 raise ValueError(
                     "No suitable column found for descriptions in hmm_info_path."
                 )
@@ -339,11 +335,14 @@ def main(
     hits_sig = hits_sig[own_cols]
 
     if extra_columns and extras:
-        info = hmm_info[~hmm_info.index.duplicated()]
+        unique_info = hmm_info[~hmm_info.index.duplicated()]
         for col in extras:
-            # The search's own columns win over a sheet column of the same name
-            if f"{db_name}_{col}" not in own_cols:
-                hits_sig[f"{db_name}_{col}"] = profiles.map(info[col])
+            if f"{db_name}_{col}" in own_cols:
+                print(f"Skipping the info sheet's {col}: the search writes its own.")
+                continue
+            # convert_dtypes: whole numbers stay whole (3, not 3.0) next to blanks
+            values = profiles.map(unique_info[col]).convert_dtypes()
+            hits_sig[f"{db_name}_{col}"] = values
 
     # Save the modified DataFrame to CSV
     hits_sig.to_csv(output, index=False)

@@ -451,7 +451,7 @@ Custom MMseqs2 database mydb: /dbs/mydb.mmsdb; descriptions: /dbs/mydb_descripti
 
 ### Extra columns
 
-Any other column in the file, such as a class or category, goes in `raw-annotations.tsv` as `<name>_<column>`. Rules can match on it like any other annotation column. The columns that hold cut-offs (`A_rank` and `B_rank`, and for HMM databases `threshold` and `score_type`) are used by the search and not published.
+Any other column in the file, such as a class or category, goes in `raw-annotations.tsv` as `<name>_<column>`. Rules can match on it like any other annotation column. The columns that hold cut-offs (`A_rank` and `B_rank`, and for HMM databases `threshold` and `score_type`) are used by the search and not published. Nor is a column that would take the name of one the search writes, such as `ids` or `full_bitScore`.
 
 Built-in HMM databases don't publish the extra columns of their own sheets. To turn them on for one, or off for a custom HMM database, set `ext.extra_columns` on `HMM_SEARCH`. The closure reads `db_label`; returning `null` keeps the default. This adds VOG's `vogdb_FunctionalCategory`, among others:
 
