@@ -10,12 +10,14 @@ All notable changes to this project will be documented in this file.
 
 DRAM2 can now be extended without a fork: Hooks, your own Gene Callers, searches and databases, and Extensions that package them (see "Extensions" in the usage docs). Pfam is back.
 
+**Download Pfam, FeGenie and DRAM DB again from Globus.** beta48 checks each one's `version.txt` and stops a run on an older copy.
+
 What changes for an existing run:
 
-- **Pfam** is searched again, with HMMER and each family's gathering cut-offs (`--anno_dbs pfam`). `--pfam_db` is now a folder holding `Pfam-A.hmm`; download the current copy.
+- **Pfam** is searched again, with HMMER and each family's gathering cut-offs (`--anno_dbs pfam`). `--pfam_db` is now a folder holding `Pfam-A.hmm`.
 - **`--anno_dbs default`** searches `--default_anno_dbs` (`kofam,dbcan,dram_db`), and `--annotate` with no database chosen now searches that set instead of nothing.
 - **pyrodigal** is the default Gene Caller: the same genes as Prodigal, about 2.7x faster. `--gene_caller prodigal` keeps Prodigal; `pyrodigal_gv` is there for viruses.
-- **Database versions**: FeGenie, DRAM DB and Pfam check `version.txt`, as dbCAN does, and stop a run on an old copy.
+- **Database versions**: FeGenie, DRAM DB and Pfam check `version.txt`, as dbCAN does, and stop a run on an old copy, which is why they need downloading again.
 - **`raw-annotations.tsv`** gains `contig` (genome and scaffold, unique across genomes; `--fasta_column contig` gives per-contig tables), `scaffold_length`, and descriptions for VOG, FeGenie, DRAM DB, Metals and Sulfur hits. CAMPER MMseqs2 hits are named by accession and kept from B rank up.
 - **Summaries**: visualize and traits tables gain a `tier` column; TCDB labels use `-` (`2.A.6.2.2-P31224`); lowercase KOs are capitalised; a dbCAN subfamily counts toward its family and `*_EC` columns count as EC numbers, so some counts go up. Heatmaps are titled by their sheet.
 
