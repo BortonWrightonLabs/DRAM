@@ -2,6 +2,753 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2.0.0-beta48 - 2026-12-22
+
+[9cb128a](https://github.com/BortonWrightonLabs/DRAM/commit/9cb128a4941da28fb12be7934443f4fba707c5d3)...[0fa8391](https://github.com/BortonWrightonLabs/DRAM/commit/0fa839199c837b228415e7404fb07b7f30a1d0d6)
+
+### Highlights
+
+DRAM2 can now be extended without a fork: Hooks, your own Gene Callers, searches and databases, and Extensions that package them (see "Extensions" in the usage docs). Pfam is back.
+
+What changes for an existing run:
+
+- **Pfam** is searched again, with HMMER and each family's gathering cut-offs (`--anno_dbs pfam`). `--pfam_db` is now a folder holding `Pfam-A.hmm`; download the current copy.
+- **`--anno_dbs default`** searches `--default_anno_dbs` (`kofam,dbcan,dram_db`), and `--annotate` with no database chosen now searches that set instead of nothing.
+- **pyrodigal** is the default Gene Caller: the same genes as Prodigal, about 2.7x faster. `--gene_caller prodigal` keeps Prodigal; `pyrodigal_gv` is there for viruses.
+- **Database versions**: FeGenie, DRAM DB and Pfam check `version.txt`, as dbCAN does, and stop a run on an old copy.
+- **`raw-annotations.tsv`** gains `contig` (genome and scaffold, unique across genomes; `--fasta_column contig` gives per-contig tables), `scaffold_length`, and descriptions for VOG, FeGenie, DRAM DB, Metals and Sulfur hits. CAMPER MMseqs2 hits are named by accession and kept from B rank up.
+- **Summaries**: visualize and traits tables gain a `tier` column; TCDB labels use `-` (`2.A.6.2.2-P31224`); lowercase KOs are capitalised; a dbCAN subfamily counts toward its family and `*_EC` columns count as EC numbers, so some counts go up. Heatmaps are titled by their sheet.
+
+On the OWC test genomes, the same command as beta47 gives identical genes, hits and counts; the differences are the new columns, the renamed labels and one duplicate topic row.
+
+Breaking:
+
+- With `--mapping`, abundances move to `df_genome_abundance.tsv` and `df_sample_abundance.tsv`, and sum only the hits that made a rule true.
+- Custom rule sheets group with `(...)`, not `[...]`; `column@id` names an annotation column.
+- Per-database process selectors such as `withName: '.*:MMSEQS_KEGG:SEARCH_LARGE'` no longer match; see "Overriding labels and process resources".
+- A Hook or custom Gene Caller whose `extra_annotations.tsv` writes its own `contig` column now stops the run.
+
+### Features
+
+- Search your own MMseqs2 and HMM databases (--custom_mmseqs_dbs, --custom_hmm_dbs) ([#582](https://github.com/BortonWrightonLabs/DRAM/pull/582)) ([9746775](https://github.com/BortonWrightonLabs/DRAM/commit/974677569b56bb95a08126a62167465d68eb9271))
+
+  * feat: search your own MMseqs2 and HMM databases (--custom_mmseqs_dbs, --custom_hmm_dbs)
+
+  Each option takes comma-separated paths (an .mmsdb file; an .hmm file or a
+  folder of them). Each database is named after its file, which names its
+  columns in raw-annotations.tsv; a name shared by two custom databases or
+  taken from a built-in one stops the run. An optional
+  <name>_descriptions.tsv next to the database adds descriptions, and the
+  log says which file each database used. Custom MMseqs2 searches use
+  --bit_score_threshold and custom HMM searches --custom_hmm_e_value.
+
+  A config can now set the cut-off per database for any search
+  (ext.bit_score_threshold on MMSEQS_SEARCH / MMSEQS_SEARCH_GPU, ext.e_value
+  on HMM_SEARCH), and ext.args on HMM_SEARCH now reaches hmm_search.py.
+
+  * chore: remove the unused kegg, uniref, merops and dbcan e-value options
+
+  Nothing read --kegg_e_value, --uniref_e_value, --merops_e_value or
+  --dbcan_e_value: MMseqs2 searches filter on --bit_score_threshold, as
+  DRAM1 did, and dbCAN runs with run_dbcan's own cut-offs.
+
+  * docs: say MMseqs2 targets missing from a descriptions file get their FASTA header
+
+
+- Pass ext.args to GPU MMseqs2, barrnap, tRNAscan-SE and QUAST ([0e0657f](https://github.com/BortonWrightonLabs/DRAM/commit/0e0657ff78f415639622dea4d53c151e2cb795d9))
+
+  A config's ext.args now reaches every external tool DRAM runs, not only the
+  CPU MMseqs2 search, the HMM search and Refine. barrnap's --kingdom bac and
+  tRNAscan-SE's -G, hard-coded before, are now the ext.args defaults in
+  conf/modules.config, so archaeal runs can set --kingdom arc and -A.
+
+  barrnap's own error now reaches the task log instead of being captured.
+  usage.md has a "Tool options" section with an example.
+
+
+- Run your own scripts on the annotations before Refine (params.hooks, after_combine) ([7986630](https://github.com/BortonWrightonLabs/DRAM/commit/79866308b36b658f172f62a4d93866c4062671a9))
+
+  A Hook is a user's script that DRAM runs at a Hook Point, set in a config
+  file as params.hooks. The first Hook Point is after_combine: the annotations
+  just before Refine. DRAM runs `script IN OUT [files...] [args]`, each Hook in
+  its own task with its own container or conda environment if it names one,
+  and up to 5 Hooks per Hook Point in the order listed.
+
+  A check step, in DRAM's environment, stops the run naming the Hook if its
+  output drops query_id or input_fasta, moves or adds genes. New genes and
+  columns can come through OUT/extra_annotations.tsv, merged by gene.
+  usage.md has a Hooks section; tests/hooks holds working examples.
+
+
+- --gene_caller picks prodigal, pyrodigal or pyrodigal_gv ([535f6c2](https://github.com/BortonWrightonLabs/DRAM/commit/535f6c222315e3be64306029e596463ea66fe990))
+
+  pyrodigal reimplements Prodigal and is faster; pyrodigal-gv adds models
+  for giant viruses and phages with alternative genetic codes. All three
+  write Prodigal's .faa/.fna/.gff, and --prodigal_mode and
+  --prodigal_trans_table apply to each. On a 10 Mb Bradyrhizobium genome
+  both called the same genes as Prodigal, in meta and single mode,
+  pyrodigal 2.5 times faster.
+
+  CALL_GENES gets its own container (bbmap, prodigal, pyrodigal,
+  pyrodigal-gv) so QUAST's is unchanged, and takes ext.args. The GFF
+  renaming took the gene number from the second part of the ID, which
+  pyrodigal writes as <scaffold>_<n>; it now takes the last part, which
+  is the same for Prodigal's <seq>_<n>.
+
+
+- After_search Hooks change one database's hits before combine ([28cd576](https://github.com/BortonWrightonLabs/DRAM/commit/28cd57662c9dd77016efdc26b74f108928c167d6))
+
+  A Hook at after_search names its databases, by --anno_dbs name or column
+  label (camper is both its searches), and runs once per database on every
+  genome's formatted hits. A name the run doesn't search stops the run.
+  Its output must return every file, keep query_id, and add no hits for
+  genes the search didn't hit.
+
+  HOOK and CHECK_HOOK now take [group, files], so one Hook task can hold
+  many files; search outputs carry (name, label, file). Only
+  after_combine's checked raw-annotations.tsv is published.
+
+
+- After_call Hooks change the called genes before searching ([8b889a4](https://github.com/BortonWrightonLabs/DRAM/commit/8b889a4f822eeecd86d7bfbb00f7a2a4f1eb31ee))
+
+  A Hook at after_call runs once per genome on its .faa, and its .fna and
+  .gff when DRAM has them (gene calling or --input_genes). It may drop
+  genes, but a gene in two of the files must stay in both or leave both,
+  and it may add none. The gene location table is rebuilt from the Hook's
+  .faa, so searches and combine see only the genes it kept, and the
+  checked files replace the published called genes.
+
+
+- Pyrodigal is the default Gene Caller ([a035d51](https://github.com/BortonWrightonLabs/DRAM/commit/a035d51b4af1407fec6e1e3cbe1136a067c9e073))
+
+  pyrodigal calls the same genes as Prodigal and is faster, so
+  --gene_caller now defaults to it; --gene_caller prodigal keeps Prodigal.
+
+  On the first 52 genomes of Dataset 3 (228,933 genes), at 1 CPU each:
+  byte-identical .faa, the same coordinates and strands for every gene,
+  2,425 s for Prodigal against 891 s (2.7x; 2.3x to 5.5x per genome).
+
+  The GFFs differ: the source column names pyrodigal, and pyrodigal's
+  score/sscore (and on some genes conf) attributes differ from Prodigal's.
+  Nothing in DRAM reads those. The OWC snapshot's two GFF checksums are
+  re-recorded for that; every other output is unchanged.
+
+
+- Custom Searches run your own search tool next to MMseqs2 and HMM ([b85d7a6](https://github.com/BortonWrightonLabs/DRAM/commit/b85d7a6c9db6e4f9ba52fb99c0284692f1dfbf4d))
+
+  params.custom_searches lists scripts DRAM runs as `script IN OUT
+  [files...] [args]` on each batch of genomes' .faa files, in their own
+  container if they name one. Each writes OUT/<faa stem>.tsv with query_id,
+  <name>_id and only <name>_* columns; CHECK_CUSTOM_SEARCH checks that in
+  DRAM's environment and hands combine <genome>___<name>_hits.csv. A name
+  may not repeat or take a database's; after_search Hooks can name it.
+
+  Hook and Custom Search entries share one check (checkScriptEntry).
+
+
+- --gene_caller custom runs your own Gene Caller ([6901ba4](https://github.com/BortonWrightonLabs/DRAM/commit/6901ba48ae300f028385da66333cfdc4e59c95b3))
+
+  params.custom_gene_caller = [script:, files:, args:, container:/conda:]
+  runs as `script IN OUT [files...] [args]` on each call batch. IN holds
+  the contigs after the --min_contig_len filter, as <genome>.fa; the script
+  writes OUT/<genome>.faa, .fna and .gff in Prodigal's formats.
+
+  CALL_GENES then only filters the contigs. check_hook.py's new gene_caller
+  check (run by CHECK_HOOK under the alias CHECK_GENE_CALLER) requires the
+  three files per genome and nothing else, Prodigal .faa headers, genes
+  named <contig>_<number> for a contig in IN, and a .fna record and a GFF
+  ID= for each gene. The checked files are published as DRAM's own, gene
+  locations are read from the .faa, and after_call Hooks run on them.
+
+  Without its own container the script runs in DRAM's gene-calling image
+  (Python 3 and pyrodigal). extra_annotations.tsv from a Gene Caller is
+  left for a follow-up and is rejected for now.
+
+
+- A custom Gene Caller's extra_annotations.tsv is merged into raw-annotations.tsv ([fa1ca73](https://github.com/BortonWrightonLabs/DRAM/commit/fa1ca737338bb177732734324715197b73cc9632))
+
+  A custom Gene Caller may write OUT/extra_annotations.tsv: query_id,
+  input_fasta and any new columns, for its genes and for features its .faa
+  lacks (tRNAs, CRISPRs: such rows have no sequence or hits). No prefix
+  rule; its columns may not repeat raw-annotations.tsv's.
+
+  The gene_caller check requires the key columns and input_fasta values
+  naming genomes in the batch, and passes the file on. With --annotate,
+  MERGE_EXTRA_ANNOTATIONS (check_hook.py gene_caller_extra) concatenates
+  every batch's file and outer-joins it by gene into raw-annotations.tsv
+  right after combine, before after_combine Hooks, reusing the
+  after_combine merge_extra. It replaces the published raw-annotations.tsv.
+
+
+- --functions passes custom rule functions to Refine ([3a237ec](https://github.com/BortonWrightonLabs/DRAM/commit/3a237ece8a44eb666c69b5f13820659115fc30b4))
+
+  dram-rules could load user rule functions with --functions, but DRAM had no
+  way to give it them: a custom sheet calling one failed. The files are staged
+  into REFINE, so they work in Docker and Apptainer.
+
+  The synthetic fixture test adds a sheet whose rule calls a custom function
+  (its value is in the baseline), and a new test checks that a functions file
+  that fails to load stops the run with dram-rules' error.
+
+
+- After_refine Hook Point, and Hooks' own files in OUT/extras ([d294d9f](https://github.com/BortonWrightonLabs/DRAM/commit/d294d9ff875f5d51bc465fc81e27338d9b66548b))
+
+  A Hook may write anything under OUT/extras/. The check reads none of it;
+  once the Hook's other files pass, DRAM publishes it under
+  HOOKS/<Hook Point>/<Hook name>/[<genome or database>/]. Nothing
+  downstream reads it, so the next Hook still gets the Hook Point's files.
+
+  after_refine is a fourth Hook Point, after Refine. IN holds Refine's
+  folders as published (SUMMARIZE/, VISUALIZE/, TRAITS/). The Hook must
+  give back every file under its folder, and new tables go in
+  OUT/extras. The last Hook's folders replace Refine's. If no refinement
+  step runs, a Hook at after_refine is a usage error.
+
+  REFINE now outputs and publishes its folders whole (out/*), not file by
+  file (out/**): the folders are after_refine's IN, and Nextflow publishes
+  only the folder when an output has both.
+
+  HOOK no longer publishes its unchecked OUT to HOOK/OUT through the
+  default publishDir; CHECK_HOOK publishes what passes.
+
+
+- --fasta_column picks the column Refine reports per ([8ac4322](https://github.com/BortonWrightonLabs/DRAM/commit/8ac432274eec4b75218ee1bdd5e4fca8fde0d231))
+
+  --fasta_column names an annotations column for Refine's tables to
+  report per in place of the genome, such as a contig column, for
+  per-contig tables. Only Refine uses it; DRAM still keys annotations by
+  genome (CONSTANTS.FASTA_COLUMN). With it set, Refine gets no tRNAs,
+  which DRAM collects per genome and which would otherwise appear as
+  genome-named columns beside the chosen column's values.
+
+  DRAM now passes --fasta_column to dram-rules only when the param is
+  set. Without it, dram-rules picks input_fasta, fasta or sample as
+  before, so DRAM1-style annotations still work.
+
+  Bumps bin/rules for dram-rules' "a --fasta_column the user names never
+  falls back", so a column the annotations lack stops the run instead of
+  quietly reporting per genome.
+
+
+- Scaffold_length in raw-annotations.tsv ([68ad772](https://github.com/BortonWrightonLabs/DRAM/commit/68ad7725b8dac3b37b74957aae2e1a52d7d1a18e))
+
+  Each gene's contig length, read from the FASTAs genes were called on
+  (after --min_contig_len and --rename), so Hooks and rule sheets that
+  need it, such as DRAM-v's F flag and per-contig stats, don't need the
+  FASTAs pointed at again. Only with --input_fasta: --input_genes and
+  --annotations runs have no contigs.
+
+
+- An after_combine Hook may need the run's contigs ([ca42383](https://github.com/BortonWrightonLabs/DRAM/commit/ca4238369b2abf4207d6a2fe28e8dd87202eeec4))
+
+  needs: ['fastas'] links the contigs DRAM called genes on into FASTAS/
+  as <genome>.fa, so a Hook that reads sequences gets them from the run
+  instead of an Extension param repeating --input_fasta. Only Hooks that
+  ask stage them. Asking for them without --annotate and --input_fasta
+  stops the run before it starts.
+
+
+- Hooks may need genes, GFFs and RNAs, at after_refine too ([70cc95d](https://github.com/BortonWrightonLabs/DRAM/commit/70cc95dabaf5f3037d9351e8d99bfb1e79f60ba5))
+
+  needs grows from ['fastas'] to fastas, genes, gffs and rnas, each linked
+  into a folder next to IN, at after_combine and after_refine. One table in
+  hooks.nf (hookNeeds) holds each need's folder and when a run has it; a
+  Hook needing what the run lacks stops it before it starts.
+
+  Needs are only files DRAM publishes, in their published format, so
+  offering them promises nothing new, and intermediate files stay free to
+  change.
+
+
+- --anno_dbs default searches the databases in --default_anno_dbs ([2ffb223](https://github.com/BortonWrightonLabs/DRAM/commit/2ffb223dc5d3cb20bbd8fc860a81818dd7d4a888))
+
+  `all` searches whatever happens to be installed. `default` is a chosen set:
+  params.default_anno_dbs in nextflow.config (kofam,dbcan,dram_db, the
+  databases most of DRAM2's ecosystems use), which a lab can change in its own
+  config. `default,kegg` adds to it.
+
+  - Unlike `all`, a missing database in the set stops the run, and an unknown
+    name in --default_anno_dbs stops it with the valid names.
+  - --annotate with no database chosen (no --anno_dbs, use_* flag, custom
+    database or Custom Search) searches the default set; before, it searched
+    nothing.
+  - The full_mode profile uses default instead of all.
+  - workflows/dram.nf keeps one map of the names --anno_dbs takes and the path
+    `all` checks for each.
+
+
+- --anno_dbs pfam searches Pfam again ([01b7ca6](https://github.com/BortonWrightonLabs/DRAM/commit/01b7ca630220e2af09e73b044cef4068bbc40592))
+
+  DRAM turned Pfam off after MMseqs2 went from 12 to 18: the old Pfam 35 profile
+  index gives garbage under 18 (every gene at 100% identity). The search itself
+  was intact. --anno_dbs pfam and all now turn it on, as for the other
+  databases, and the run no longer stops on --use_pfam.
+
+  pfam_description comes from an optional pfam_descriptions.tsv (id,
+  description) next to the profiles, as for a custom database; without it the
+  column holds each profile's header, which names a seed sequence, not the family.
+
+
+- Pfam is searched with HMMER and each family's gathering cut-off ([69af6f5](https://github.com/BortonWrightonLabs/DRAM/commit/69af6f51367c26703bfacf729bdf0dd1f1194fc5))
+
+  On 10 genomes, MMseqs2's Pfam profiles found 71.5% of the hits Pfam's own
+  gathering cut-offs give, and 38 of 144 genes for the commonest transposase
+  family. HMMER with --cut_ga is Pfam's definition of a hit; it costs about
+  40% of KOfam's search time and 0.5 GB.
+
+  - hmm_search.py --cut_ga searches with each profile's GA lines;
+    hmm_parser.py --cut_ga keeps every hit (no coverage filter) and names it
+    by accession (PF01609.24), as DRAM v1 and rule sheets do. HMM_SEARCH
+    turns both on for pfam. pfam_ids now holds every family that passes.
+  - pfam_mmseq_db is now pfam_db: a folder holding Pfam-A.hmm and optionally
+    pfam_descriptions.tsv. Pfam was disabled in every release, so there is
+    no deprecated alias.
+  - Pfam's MMseqs2 special cases (profile search, GPU guard, rounds warning)
+    are gone. --mmseqs_sensitivity_rounds_dbs pfam is now an unknown name;
+    --hmm_strict_filters_dbs pfam is accepted.
+  - Rank D reads pfam_full_bitScore, the HMM path's score column.
+  - prepare_databases.py downloads Pfam-A.hmm and derives
+    pfam_descriptions.tsv from its DESC lines.
+
+
+- Pfam carries its release in version.txt, checked against pfam_version ([6ad8610](https://github.com/BortonWrightonLabs/DRAM/commit/6ad86101603962d89af83c16bd01cdd8bc630a68))
+
+  pfam_version is 39.0, Pfam's own release number. prepare_databases.py
+  downloads Pfam.version.gz alongside the profiles and writes the release
+  into hmm/version.txt, so the label comes from EBI, not a hand-typed date.
+  The mini database carries it too.
+
+  The check itself (checkDBVersion for every built-in database) is on
+  feat/db-versions; until that merges, pfam_version is not read.
+
+
+- Ext.cut_ga gives any HMM database its profiles' gathering cut-offs ([97f535f](https://github.com/BortonWrightonLabs/DRAM/commit/97f535f50a12b1f43eebf4663b4c8a844abd15d6))
+
+  Databases whose profiles carry GA lines (TIGRFAM, NCBIfam, a Pfam subset)
+  can now be searched as Pfam is: a config sets
+
+      withName: HMM_SEARCH { ext.cut_ga = { db_label == 'myhmms' } }
+
+  and the database keeps every hit that passes its profile's cut-off, with
+  no coverage filter, named by accession. Pfam always uses them, so a
+  closure that leaves it out can't turn them off. A profile without a GA
+  line stops the search with an error naming the profile and ext.cut_ga.
+
+  The test fixture my_gathering.hmm is three mini Pfam profiles under a
+  custom name, built by build_mini_dbs.py like the other custom fixtures.
+
+
+- FeGenie and DRAM DB check their version, as dbCAN does ([0052e73](https://github.com/BortonWrightonLabs/DRAM/commit/0052e7350dc14f72d4abee9453e8ea28e92eaf61))
+
+  A database updated on Globus could be searched by a DRAM that expects the
+  old one, or the reverse, and nothing said so. Now any database with a
+  params.<db>_version must carry that version in a version.txt in its folder
+  (next to it, when its param names a file, as DRAM DB's does); a run that
+  searches it stops on a mismatch or a missing file, and the error names the
+  param that accepts the copy anyway.
+
+  - checkDBVersion(db_name, db_path) runs for every built-in database as it is
+    set up, so only searched databases are checked; dbCAN's check uses it.
+  - fegenie_version and dram_db_version are 2026-12-14, when both were updated.
+  - dbcan_version_file is gone: the file is always version.txt in dbcan_db.
+  - build_mini_dbs.py copies version.txt into the mini databases.
+
+
+- An HMM profile's own DESC line describes hits its database's sheet doesn't ([312bf03](https://github.com/BortonWrightonLabs/DRAM/commit/312bf03a2b88cff4d2152c6e949c3058aa29508a))
+
+  For every HMM database, built-in or custom. The sheet still wins.
+
+
+- HMM hits nothing else describes take dram-rules' description ([64fffd8](https://github.com/BortonWrightonLabs/DRAM/commit/64fffd8c30117e46992c53e2f0ce5f12a7b176b2))
+
+  FeGenie, DRAM_DB, Metals and Sulfur have few or no descriptions of their
+  own. combine_annotations.py asks dram-rules' load_descriptions, the lookup
+  Summarize uses, so DRAM keeps no list of where descriptions come from.
+  The dev environment gains lark and xlsxwriter, which dram-rules imports.
+
+
+- Custom HMM databases publish their sheet's extra columns ([feedccf](https://github.com/BortonWrightonLabs/DRAM/commit/feedccff2af51c055d440f8e6495be88dba22620))
+
+  A column such as a class or category in a custom HMM database's
+  descriptions sheet now reaches raw-annotations.tsv as <name>_<column>, as
+  it does for MMseqs2 databases. The cut-off columns don't: the search uses
+  them up. Built-in HMM databases publish none of theirs by default
+  (KOfam's list would add eight).
+
+  ext.extra_columns on HMM_SEARCH turns them on or off per database, for
+  example to get VOG's functional category as vogdb_FunctionalCategory.
+
+
+- Hooks can import dram_rules, the copy Refine runs ([9376e5c](https://github.com/BortonWrightonLabs/DRAM/commit/9376e5c4caab6b86782aeb6e66cfd85a17516bdb))
+
+  A Hook that needs each gene's Gene IDs before Refine had to write its own
+  parsing and matching, which drifted from dram-rules'. run_user_script.sh now
+  puts bin/rules on PYTHONPATH, so every Hook, Custom Search and Gene Caller can
+  import dram_rules without its own install; the default Hook environment has its
+  dependencies.
+
+
+- Raw-annotations.tsv has a contig column, unique across genomes, for --fasta_column ([1920587](https://github.com/BortonWrightonLabs/DRAM/commit/1920587e31b1c78e4652d4763b669c22c8b80e0f))
+
+  BREAKING CHANGE: raw-annotations.tsv has a contig column on --annotate runs. A Hook or custom Gene Caller whose extra_annotations.tsv writes its own contig column now stops the run, as extra_annotations.tsv may not repeat a raw-annotations.tsv column: drop it and use DRAM's, or rename it.
+
+
+
+### Rules
+
+- Bump bin/rules to 4a4e33f ([00c3a16](https://github.com/BortonWrightonLabs/DRAM/commit/00c3a1663f43fbab345bdb777de3c73f2143292a))
+
+  dram-rules 05f4c1e..4a4e33f. No command-line option changed. Value and
+  snapshot differences, by upstream commit:
+
+  - 02b8f10 (Rule Tiers): visualize and traits tables gain a tier column;
+    the built-in traits sheet is tiered. refine_values.py reads tier as
+    summary metadata, not a Genome.
+  - 9adc08f (TCDB ids): built-in sheets write TCDB IDs with "-", so the
+    K... | 2.A.x.y.z-ACC labels are renamed from "_"; their Gene Counts on
+    the DRAM1 fixture are unchanged.
+  - a340f1a (upper-case KOs): k00018, k00830 become K00018, K00830 with the
+    same counts; k08094 merges into the existing K08094 row; the duplicate
+    Hydrocarbons k21802 row is dropped, so topic summaries have one row
+    fewer.
+  - dea3349 (dbCAN subfamilies count toward their family): DRAM1 fixture
+    genome_02 GH13;EC:2.4.1.329, GH13;EC:2.4.1.7 and GH13;EC:3.2.1.48 go
+    from 4 to 5 (genome_02_scaffold_0271_3 has only GH13_16/18/4 hits);
+    synthetic_01 AA3;EC:1.1.99.18 goes from 0 to 1.
+  - 651fb35 (*_EC columns read as EC numbers): synthetic_01 EC:6.2.1.25
+    and EC:6.2.1.27 go from 0 to 1. The synthetic README drops both gaps.
+  - 5536d50 (unmatched mapping rows named): the mapping error test checks
+    that the error names the bad row instead of the old wording.
+
+  No allowlist line covered these labels.
+
+
+- Bump bin/rules; dram-rules writes the published layout itself ([a150670](https://github.com/BortonWrightonLabs/DRAM/commit/a1506705eb52d0885ff270964ab369b7f4c06279))
+
+  dram-rules now writes SUMMARIZE/ and VISUALIZE/ (with TRAITS/ inside
+  each) under its output dir (5d4bcc6), so REFINE's publishDir only drops
+  the out/ prefix instead of re-sorting each file. The published layout is
+  unchanged.
+
+  Value diffs, all in tests/mapping.nf.test (the only run with --mapping):
+  - df_genome.tsv and df_sample.tsv in SUMMARIZE/default/ and
+    SUMMARIZE/TRAITS/ lose their mean_sample_abundance and
+    sample_abundance columns; every other cell is identical (compared
+    against the old dram-rules on the same inputs). The abundances are now
+    wide tables of their own, df_genome_abundance.tsv and
+    df_sample_abundance.tsv (4a3ca1a). Row counts are unchanged here:
+    OWC's rules had no split rows.
+  - No other snapshot or baseline value changed.
+
+  Other upstream changes DRAM users see, documented in usage.md:
+  - a --viz_custom sheet named TRAITS is a usage error with --traits
+    (5d4bcc6)
+  - custom sheets keep their own label column in tables and heatmaps
+    (58f9b44)
+  - saved heatmaps carry the sheet's title (5b27d5d)
+
+  No dram-rules option was added, renamed or removed.
+
+  BREAKING CHANGE: with --mapping, SUMMARIZE/<sheet>/df_genome.tsv and
+  df_sample.tsv no longer carry the abundance columns, and a rule gets one
+  row rather than one per distinct abundance; read the abundances from
+  df_genome_abundance.tsv and df_sample_abundance.tsv.
+
+
+- Bump bin/rules; the CLI names --fasta_column in its error ([82caab4](https://github.com/BortonWrightonLabs/DRAM/commit/82caab4d5e6fbe232cc0cc69fcac7c9991368b07))
+
+  dram-rules' error for a --fasta_column the annotations lack is now
+  click's: "Invalid value for '--fasta_column': the annotations have no
+  contig column". The nf-test matches the new message.
+
+
+- Bump bin/rules to 1feec2a, gene groups and abundance from contributing hits ([52e413a](https://github.com/BortonWrightonLabs/DRAM/commit/52e413a8ca5164127bcaf7157eb45ef8cde46a70))
+
+  Brings in dram-rules #102 to #106:
+
+  - #102, #103: a rule can count a Gene ID only in named annotation columns,
+    `fegenie_id@MtrA` or `fegenie_id+iron_id@[...]`.
+  - #104: `--split_column` names the separator of a column holding several
+    Gene IDs. DRAM adds no param; usage.md shows it through REFINE's ext.args.
+  - #105: `{K1 & EC:1.2.3.4}` holds when one gene satisfies everything inside.
+  - #106: at the genome and sample levels, abundance sums only the hits that
+    made a rule true.
+
+  No test baseline changed: they hold Gene Counts, Presence and Coverage, which
+  these commits leave alone, and no mapped-abundance table is recorded.
+
+  BREAKING CHANGE: with --mapping, a rule's Sample Abundance and Mean Sample
+  Abundance leave out hits of alternatives that are false, and a coverage rule's
+  abundance is no longer scaled by its coverage, so numbers differ from earlier
+  releases. `gene_ids_present` names only the Gene IDs that made the rule true.
+
+  BREAKING CHANGE: in a custom rule sheet, `x@id` always names an annotation
+  column. One the annotations lack omits the rule (only that part inside
+  `a | b`) with a warning, where the qualifier used to be ignored.
+
+
+- Bump bin/rules to 07379ef, cluster(), @id_parser and parentheses-only rules ([bcff5a5](https://github.com/BortonWrightonLabs/DRAM/commit/bcff5a55a1289e7b25fd469257feda5969a1c656))
+
+  Brings in dram-rules #107 to #111:
+
+  - #107: the package is now named dram-rules; the command and imports don't change.
+  - #108: `[...]` in a rule is an error that names the fix, `(...)`. The custom
+    sheet in the tests used it.
+  - #109: descriptions for 19 FeGenie profiles.
+  - #110: `dram_rules.rules_api` reads and matches Gene IDs as Refine does, and
+    an `@id_parser` in a --functions file says how to read a custom column.
+  - #111: `cluster(width, genes, n, mode)` holds when genes sit near each other
+    on a contig. Sheets that use it also get df_genome_genes.tsv, and
+    df_sample_genes.tsv with abundances.
+
+  No command-line option was added or renamed, and no test baseline changed.
+
+  BREAKING CHANGE: custom rule sheets must group with parentheses: write
+  `at_least(2, (A, B, C))` and `(A | B) & C`, not `at_least(2, [A, B, C])` and
+  `[A | B] & C`.
+
+
+- Bump bin/rules to 9d2037e for the Rule Sheet Python API and DRAM-v descriptions ([5c5a91e](https://github.com/BortonWrightonLabs/DRAM/commit/5c5a91efb665b0c5a78fa25a5465d5cfde528a9d))
+
+  dram-rules c772bf0 adds descriptions for 32 Gene IDs in the DRAM-v
+  heatmap. ca35449, f692bf2, c3cf060 and d084f2d let Hooks import built-in
+  functions, compile and evaluate Rule Sheets, and use named row filters
+  as Polars expressions.
+
+  The CLI options, OWC snapshot and Refine value baselines are unchanged.
+
+  BREAKING CHANGE: 5f02f32 removes dram_rules.rule_parser.functions.
+  Import built-in functions from dram_rules.rules_api instead.
+
+
+- Bump bin/rules to bb1c897 so Refine doesn't search contig for Gene IDs ([28719f4](https://github.com/BortonWrightonLabs/DRAM/commit/28719f4410bbda881f2283f9e150b94ce6eaebd3))
+
+  dram-rules 642aafb leaves contig and scaffold_length out of the columns searched for Gene IDs; a rule naming contig@ or scaffold_length@ is an error.
+
+
+
+### Bug Fixes
+
+- VOG hits get their descriptions, from VOGdb's annotations sheet ([3400b11](https://github.com/BortonWrightonLabs/DRAM/commit/3400b11cc3842456e70d0c6184b37527a68ac8e1))
+
+  params.vog_list has pointed at vog_annotations_latest.tsv.gz since VOG was
+  added, but nothing passed it to the search, so vogdb_description was never
+  written. A database folder without the file is searched as before.
+
+
+- CAMPER MMseqs2 hits count under their accession, and only from B rank up ([f48b3c9](https://github.com/BortonWrightonLabs/DRAM/commit/f48b3c9c6dd2f1bf2eabe0f9aad1ea8d38b37444))
+
+  A hit's target is named D00018;CarA. With an older CAMPER score table the
+  hit got no rank or description and matched no rule; with the current one it
+  counted however weak it was. Now camper_mmseqs_id holds the accession
+  (D00018), and hits below their target's B rank are dropped, as HMM hits are.
+
+  The B rank cut-off applies to any MMseqs2 database whose table has A_rank
+  and B_rank: CANT-HYD, and custom databases. Targets the table doesn't list
+  keep their hits, unranked. The redundant camper_mmseqs_ID_for_distillate and
+  camper_mmseqs_blast_name columns are gone.
+
+  The synthetic fixture's CAMPER MMseqs2 hit is now in the column and form
+  DRAM writes, so Summarize counts it (D00014 in synthetic_02, 0 -> 1).
+
+
+- A database column that turns from numbers to text no longer stops the combine step ([82259c4](https://github.com/BortonWrightonLabs/DRAM/commit/82259c449c686b50131c89b2ac28f17d938e5751))
+
+  Column types came from a hits file's first 100 rows, so a class column with
+  3 there and 3A further down failed to parse.
+
+
+- A genome's name is stripped from a contig's only as --rename's prefix, with its _ ([e18604e](https://github.com/BortonWrightonLabs/DRAM/commit/e18604e300ccdf6cf6adff991ae680cb4fb1af29))
+
+  S11 in genome S1 was scaffold 1, as was S1_1, so the two shared a scaffold and its length.
+
+
+
+### Documentation
+
+- Say PRs land with merge commits unless squashed or rebased ([acfdf54](https://github.com/BortonWrightonLabs/DRAM/commit/acfdf542fc32cf59346691be2ae823fe2754858e))
+
+
+- How to update a versioned database ([07c347c](https://github.com/BortonWrightonLabs/DRAM/commit/07c347ce3d0a17dfa847ff99e8edf04a1f33e0d7))
+
+  Developer docs for the database version check: write version.txt, bump
+  <db>_version in the same PR, rebuild the mini databases, and upload to
+  Globus with the release, plus how to version a database that isn't yet.
+
+
+- How to write an Extension ([be717d6](https://github.com/BortonWrightonLabs/DRAM/commit/be717d661b1356203d0864c88c378290febbc0cd))
+
+  usage.md says how an Extension's config finds its own folder, declares its options, pins DRAM, and how two Extensions' Hooks combine (checked: configs' params.hooks merge by Hook Point, a later list replacing an earlier one).
+
+
+
+### Refactor
+
+- Run every MMseqs2 and HMM database through one search call per tool ([#581](https://github.com/BortonWrightonLabs/DRAM/pull/581)) ([091b0f9](https://github.com/BortonWrightonLabs/DRAM/commit/091b0f9c037519872c72543998e77672d02794fb))
+
+  db_search.nf had one workflow alias per built-in database (10 CPU
+  MMseqs2, 9 GPU MMseqs2, 8 HMM) and passed each database's path, name,
+  label, descriptions sheet, cut-off and flags as separate value inputs.
+  Nextflow runs each alias once, so a list of databases of any length
+  (user databases, next) couldn't fit.
+
+  Each database is now a row, added with addMmseqs or addHmm only when
+  it's searched, and all rows of a tool run through one call: CPU
+  MMseqs2, GPU MMseqs2, HMM. MMSEQS_SEARCH, MMSEQS_SEARCH_GPU and
+  HMM_SEARCH take the row in their input tuple, emit the label with their
+  outputs, and tag each task with it ("kegg: sampleA"). DB_CHANNEL_SETUP
+  is replaced by requireDb(), with the same missing-database errors.
+  db_search.nf goes from 670 to 296 lines.
+
+  Outputs are unchanged: the pr nf-test snapshots pass as recorded, and a
+  -profile gpu run on the mini databases (CAMPER and UniRef on GPU,
+  CANT-HYD MMseqs2 on CPU, KOfam/CAMPER/CANT-HYD HMM) writes the same
+  raw-annotations.tsv as dev, e-values included.
+
+  BREAKING CHANGE: per-database process selectors such as
+  withName: '.*:MMSEQS_KEGG:SEARCH_LARGE' no longer match. Select the
+  shared workflow (.*:MMSEQS_SEARCH_WORKFLOW:SEARCH_LARGE) and pick a
+  database with a closure on db_name (MMseqs2) or db_label (HMM), using
+  delegate.get(...), as docs/usage.md now shows. With --job_array_size
+  above 1 an array can mix databases, and its queue is set once for the
+  whole array, so one database can't get its own queue; without arrays
+  (the default) a queue closure works per task.
+
+  tests/search_batching now runs two MMseqs2 databases through one call
+  and checks a queue closure on db_name in place of the MMSEQS_KEGG
+  selector; its Slurm array test passes with the databases mixed.
+
+
+- The Hook needs table is one file, for the docs and the pipeline ([09ad4d4](https://github.com/BortonWrightonLabs/DRAM/commit/09ad4d442ded8eab8d85033092d6932488fb07c0))
+
+  assets/hook_needs.tsv says what each need is; docs/usage.md includes it
+  as is, and hooks.nf reads it for each need's folder and its error
+  message. When a run has a need stays code (hookNeedChecks), and a need
+  in one but not the other stops every run, so the two can't drift.
+
+
+- A Hook need's run condition lives only in assets/hook_needs.tsv ([e7bf989](https://github.com/BortonWrightonLabs/DRAM/commit/e7bf98994fc114120c81ff3444e9f02fc666028c))
+
+  hookNeedChecks() said in Groovy what the TSV's "The run needs" column said
+  in prose; a changed condition in one would not have failed. The TSV now
+  lists the params a need needs all of and one of, and hooks.nf builds the
+  check and the error message from them. A param the TSV names that DRAM
+  doesn't have stops every run.
+
+
+
+#### Internal
+
+Changes to code most users don't run directly; no change to how DRAM is used.
+
+- One shape for the user-script checks and runners ([dcb49fe](https://github.com/BortonWrightonLabs/DRAM/commit/dcb49fe6025b64ef68cb10968e2a4e26b2bc1e4e))
+
+  bin/check_hook.py: each check returns (outputs, problems) and main writes
+  the outputs once; file_problems() and lacks() replace the per-check
+  file-set and key-column code, and a MODE table replaces the if/elif
+  dispatch and the error labels. The unit tests pass unchanged.
+
+  bin/run_user_script.sh runs a Hook, Custom Search or custom Gene Caller
+  the one way (#! check, copy, empty OUT), replacing three inline copies.
+
+  CHECK_HOOK takes the script's name in its input tuple, so one call serves
+  several Custom Searches: CHECK_CUSTOM_SEARCH becomes its alias, like
+  CHECK_GENE_CALLER, and its own process goes.
+
+  The gene-calling image's URIs go back into CALL_GENES's and
+  CUSTOM_GENE_CALLER's container lines: modules keep their URIs inline
+  (container-tags ticket), where a tag-updating hook can rewrite them.
+
+
+
+### Testing
+
+- Share runs between the Hook, Custom Search and Gene Caller nf-tests ([e9f2af1](https://github.com/BortonWrightonLabs/DRAM/commit/e9f2af1216916cd598331fbeb0acb0f05454a58b))
+
+  The PR gate ran a Nextflow pipeline per test; tests that need the same
+  kind of run now share one, with their assertions kept:
+
+  - hooks: after_combine order + extra_annotations.tsv in one run (extra
+    now annotates scaffold_0001_2, as scaffold_0001_1 is dropped); after_call
+    + after_search in one OWC run; the after_call ".faa only" failure goes,
+    as it tested the same CHECK_HOOK stop as the after_combine one and its
+    rule is unit-tested (drop_gene.py loses --faa-only).
+  - custom_search: hits + an after_search Hook naming the search.
+  - custom_gene_caller: genes + extra_annotations.tsv.
+
+  49 -> 44 tests, 1034 s -> 916 s locally.
+
+
+- --fasta_column test on the synthetic annotations ([a181416](https://github.com/BortonWrightonLabs/DRAM/commit/a1814161a6939415b570350ee91a67297dacd956))
+
+  Summarize over the DRAM1 fixture's hundreds of scaffolds took 102 s in
+  CI. The synthetic annotations' two scaffolds take about 25 s. The test
+  keeps the DRAM1 fixture's tRNAs: they are named for its genomes, so if
+  Refine got them, a genome_01 column would appear (checked by passing
+  them: the test fails).
+
+
+- A mini Pfam profile database for the PR gate ([32c42e8](https://github.com/BortonWrightonLabs/DRAM/commit/32c42e82b0662033cd26075f3bf51e2e51cd390c))
+
+  build_mini_dbs.py keeps MMseqs2 profile databases as profiles: a FASTA can't
+  hold them, so they are cut with createsubdb. msa2profile writes no .lookup, so
+  the accessions come from the headers. The mini holds OWC's top 5 Pfam 39
+  profiles per gene plus 3 decoys (26), and their pfam_descriptions.tsv rows.
+
+
+- The mini Pfam database holds HMMs chosen by gathering cut-off ([13a6a07](https://github.com/BortonWrightonLabs/DRAM/commit/13a6a076051dfcff481ee3a3cb6fb06069e6523f))
+
+  Pfam moves to HMMER, so the mini database is a subset of Pfam-A.hmm, not
+  MMseqs2 profiles. build_mini_dbs.py selects each OWC gene's top 5 families
+  that pass their gathering cut-offs, plus 3 decoys (41 profiles), and keeps
+  them by accession, which pfam_descriptions.tsv is keyed by. The MMseqs2
+  profile-database code it replaces is gone.
+
+
+- Give the search batching test's HMM rows the extra_columns field ([1828aaf](https://github.com/BortonWrightonLabs/DRAM/commit/1828aaf7d8a2d528b7b6db453a7147a6a12a2e66))
+
+
+- The OWC snapshot has the contig column ([d96a624](https://github.com/BortonWrightonLabs/DRAM/commit/d96a624f27d0221889929deafa5d24d729d9b563))
+
+  Each raw-annotations row gains contig, which also changes the rows' sorted order; no other value changes.
+
+
+
+### Build
+
+- Pixi run docs builds the docs as Read the Docs does ([4a3f670](https://github.com/BortonWrightonLabs/DRAM/commit/4a3f67025e74bd61aafa364b47fbf499161a3e1d))
+
+  A docs environment (sphinx, myst-parser, sphinx_rtd_theme, nf-core for
+  the params page), separate from the test environment, whose packages it
+  leaves unchanged. docs/params_doc.md is generated, so ignored.
+
+
+
+### Miscellaneous Tasks
+
+- Drop the PR title check ([ffea696](https://github.com/BortonWrightonLabs/DRAM/commit/ffea696ef5d96cbe82afc74a33e19846257a3cd8))
+
+  PRs land with merge commits, so the changelog reads the branch's commits, not the PR title. Commits without a conventional message (version bumps, lint fixes) are left out of the changelog on purpose, so they aren't checked either.
+
+
+- Split the nf-tests into two parallel shards per engine ([9d33cd3](https://github.com/BortonWrightonLabs/DRAM/commit/9d33cd305be70b0fa8b7072ebdb6d66b2bf2e29d))
+
+  The PR gate's nf-tests had grown to ~17 min per engine. Each engine now
+  runs two jobs, nf-test --shard i/2 (round-robin over the test list), and
+  pytest runs once, on shard 1. No required status checks name the old
+  jobs.
+
+
+- Pytest in its own job, nf-tests in 3 shards per engine ([c2234d7](https://github.com/BortonWrightonLabs/DRAM/commit/c2234d780d12bdc83554db4291b0d1eab0b95645))
+
+  pytest needs no container engine, but ran on shard 1 of each engine:
+  twice per PR, adding ~2 min to those shards. It now runs once in its own
+  job. The nf-tests split into 3 shards per engine instead of 2 (12-14 min
+  per shard on #595's run, each with ~30 s setup and ~2 min of image
+  pulls).
+
+
+
 ## 2.0.0-beta47 - 2026-12-16
 
 [9401a32](https://github.com/BortonWrightonLabs/DRAM/commit/9401a328e5650adbea7536063cc4eb54035d66b7)...[b17ece3](https://github.com/BortonWrightonLabs/DRAM/commit/b17ece35ff17dfaac90b3bce464de0fdeabd9fad)
