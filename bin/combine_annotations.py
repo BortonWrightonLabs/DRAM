@@ -175,6 +175,34 @@ def genes_dict_to_frame(genes_faa_dict: dict) -> pl.DataFrame:
     )
 
 
+def contig_names(genes: pl.DataFrame) -> pl.DataFrame:
+    """Add `contig`, the genome and scaffold joined with _, unique across genomes as
+    `scaffold` is not, for --fasta_column. Stops if two contigs would share a name."""
+    if "scaffold" not in genes.columns:
+        return genes
+    genes = genes.with_columns(
+        contig=pl.concat_str(FASTA_COLUMN, "scaffold", separator="_")
+    )
+    clashes = (
+        genes.select("contig", FASTA_COLUMN, "scaffold")
+        .unique()
+        .filter(pl.len().over("contig") > 1)
+        .sort("contig", FASTA_COLUMN)
+    )
+    if clashes.height:
+        contig = clashes["contig"][0]
+        pairs = ", ".join(
+            f"({genome}, {scaffold})"
+            for _, genome, scaffold in clashes.filter(contig=contig).iter_rows()
+        )
+        raise click.ClickException(
+            f"Contigs (genome, scaffold) {pairs} would all be named {contig}: the "
+            "contig column joins genome and scaffold with _. Rename the genomes or "
+            "contigs so that no two pairs join to the same name."
+        )
+    return genes
+
+
 def describe_hmm_hits(annotations: pl.DataFrame) -> pl.DataFrame:
     """Fill the `<db>_description` an HMM search left empty (neither its sheet nor
     its profiles describe the hit) from dram-rules' Description Tables, which
@@ -267,7 +295,7 @@ def combine_annotations(
             gene_path = str(gene_path)
             count_motifs(gene_path, "(C..CH)", genes_faa_dict=genes_faa_dict)
             set_gene_data(gene_path, genes_faa_dict)
-        gene_lf = genes_dict_to_frame(genes_faa_dict).lazy()
+        gene_lf = contig_names(genes_dict_to_frame(genes_faa_dict)).lazy()
         contigs = (
             sorted(Path(contigs_dir).glob(f"*{contigs_suffix}")) if contigs_dir else []
         )

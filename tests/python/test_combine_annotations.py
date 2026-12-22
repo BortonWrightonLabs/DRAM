@@ -277,3 +277,40 @@ def test_a_column_that_starts_numeric_and_turns_to_text_is_read(tmp_path):
     )
     assert result.exit_code == 0, result.exception
     assert sorted(read_tsv(output)["mine_class"]) == classes
+
+
+def combine_genes(tmp_path, genes):
+    """Combine called genes alone: {genome: faa text}."""
+    folder = tmp_path / "genes"
+    folder.mkdir()
+    for genome, faa in genes.items():
+        (folder / f"{genome}_called_genes.faa").write_text(faa)
+    output = tmp_path / "out.tsv"
+    result = CliRunner().invoke(
+        combine_annotations, ["--genes_dir", str(folder), "--output", str(output)]
+    )
+    return result, output
+
+
+def test_contig_names_the_genome_and_scaffold(tmp_path):
+    # g1 renamed, g2 not, both with a contig c1
+    result, output = combine_genes(
+        tmp_path,
+        {"g1": ">g1_c1_1 # 1 # 9 # 1\nMKK\n", "g2": ">c1_1 # 1 # 9 # 1\nMKK\n"},
+    )
+    assert result.exit_code == 0, result.output
+    frame = read_tsv(output)
+    assert sorted(frame.select("input_fasta", "scaffold", "contig").rows()) == [
+        ("g1", "c1", "g1_c1"),
+        ("g2", "c1", "g2_c1"),
+    ]
+
+
+def test_two_contigs_joined_to_one_name_stop_combine(tmp_path):
+    result, output = combine_genes(
+        tmp_path,
+        {"A_B": ">C_1 # 1 # 9 # 1\nMKK\n", "A": ">B_C_1 # 1 # 9 # 1\nMKK\n"},
+    )
+    assert result.exit_code != 0
+    assert "(A, B_C), (A_B, C)" in str(result.exception) + result.output
+    assert not output.exists()

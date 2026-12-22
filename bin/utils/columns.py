@@ -15,6 +15,7 @@ FASTA_COLUMN = os.getenv("FASTA_COLUMN", "input_fasta")
 GENE_COLUMNS = [
     "query_id",
     FASTA_COLUMN,
+    "contig",
     "scaffold",
     "scaffold_length",
     "gene_number",

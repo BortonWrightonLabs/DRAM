@@ -9,6 +9,7 @@ This is a work in progress, but here is an updated list of output files for DRAM
 - `raw-annotations.tsv` — Initial gene annotations; with `--mapping`, one `sample:<name>` column per sample at the end (empty for genes the mapping leaves out)  
   Each search's columns start with its database, e.g. `kofam_id`. CAMPER and CANT-HYD are searched twice, with MMseqs2 and with HMMs, and each search has its own columns: `camper_mmseqs_*` and `camper_hmm_*`, `cant_hyd_mmseqs_*` and `cant_hyd_hmm_*`.  
   With `--input_fasta`, `scaffold_length` is each gene's contig length in bases.  
+  `contig` is the genome and `scaffold` joined with `_`, unique across genomes as `scaffold` is not: `--fasta_column contig` gives per-contig tables. Two contigs that would join to the same name, such as (`A_B`, `C`) and (`A`, `B_C`), stop the run. The check covers one run: annotations from other runs, merged or added to, keep the `contig` they had, which is empty for runs made before DRAM wrote it.  
 - `raw_rrna_scan.tsv` — rRNA scan results  
 - `collected_rrnas.tsv` — Filtered rRNAs  
 - `collected_trnas.tsv` — Filtered tRNAs  
