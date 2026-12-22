@@ -589,6 +589,38 @@ A Hook may also write files of its own, such as a table or a plot, anywhere unde
 
 The Hooks in [tests/hooks](https://github.com/BortonWrightonLabs/DRAM/tree/dev/tests/hooks) are working examples, run by the tests.
 
+## Extensions
+
+An Extension adds one capability to DRAM, such as viral annotation, without a fork: a config file with the Hooks, databases, rule sheets and rule functions it points to, kept in its own repository. It is run with DRAM's own command and its config:
+
+```bash
+nextflow run BortonWrightonLabs/DRAM -r <release> -c /path/to/extension/ext.config \
+    --ext_dir /path/to/extension --input_fasta fastas/ --outdir out/ --annotate
+```
+
+A config can set anything a user can: DRAM's options (`params.gene_caller`, `params.anno_dbs`, [your own databases](#your-own-databases), `params.viz_custom` and the other custom sheets, `params.functions`, `params.fasta_column`), [process settings](#overriding-labels-and-process-resources) such as `ext.args` or `ext.extra_columns`, and [Hooks](#hooks). A few things the config has to do for itself:
+
+- **Find its own folder.** Nextflow gives a config file no way to find its folder (`projectDir` is DRAM's, `launchDir` is where the run started), so take the folder as an option, build the Extension's paths from it, and stop without it:
+
+  ```groovy
+  params.ext_dir = null
+  if (!params.ext_dir) {
+      error("ext.config needs --ext_dir (this Extension's folder).")
+  }
+  params.viz_custom = "${params.ext_dir}/data/my_sheet.tsv"
+  params.hooks = [
+      after_combine: [[name: 'my_flags', script: "${params.ext_dir}/bin/my_flags.py",
+                       files: ["${params.ext_dir}/data"]]],
+  ]
+  ```
+
+- **Declare its own options.** DRAM warns about options its schema doesn't know. Give each of the Extension's options a value in the config and list them in `validation.ignoreParams = ['ext_dir']`; that adds to DRAM's own list rather than replacing it.
+- **Pin DRAM.** `-r` runs one DRAM release, so the Extension's README can say which it was tested with. Hooks only get files DRAM publishes, which are its interface; DRAM's intermediate files may change between releases.
+
+A Hook can read and match Gene IDs as Refine does with `dram_rules`, in the environment Hooks run in (see [Hooks](#hooks)). For tables per contig rather than per genome, `params.fasta_column = 'contig'` reports Refine by DRAM's `contig` column.
+
+Two Extensions run together with one `-c` each. Their `params.hooks` merge by Hook Point, but a later config's list for a Hook Point replaces an earlier one's: to run two Extensions' Hooks at one Hook Point, list them together in a config of your own.
+
 ## Important Core Nextflow Options
 
 Nextflow provides many command-line options to control how the pipeline is run. Below are some of the most important ones for DRAM2 users. You will also notice that all Nextflow options can be seen by running:
