@@ -325,3 +325,13 @@ def test_a_genome_name_only_prefixes_a_contig_with_an_underscore(tmp_path):
         ("1", "S1_1"),
         ("S11", "S1_S11"),
     ]
+
+
+def test_two_contigs_of_one_genome_given_one_name_stop_combine(tmp_path):
+    # unrenamed: S1_c1 is named as if renamed, and c1 joins to the same name
+    result, output = combine_genes(
+        tmp_path, {"S1": ">S1_c1_1 # 1 # 9 # 1\nMKK\n>c1_1 # 1 # 9 # 1\nMKK\n"}
+    )
+    assert result.exit_code != 0
+    assert "S1_c1" in result.output
+    assert not output.exists()

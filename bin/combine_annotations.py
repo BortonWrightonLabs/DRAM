@@ -183,8 +183,11 @@ def contig_names(genes: pl.DataFrame) -> pl.DataFrame:
     genes = genes.with_columns(
         contig=pl.concat_str(FASTA_COLUMN, "scaffold", separator="_")
     )
+    # A gene is <header>_<n>; compare headers, as two can share a scaffold name
     clashes = (
-        genes.select("contig", FASTA_COLUMN, "scaffold")
+        genes.select(
+            "contig", FASTA_COLUMN, header=pl.col("query_id").str.replace(r"_\d+$", "")
+        )
         .unique()
         .filter(pl.len().over("contig") > 1)
         .sort("contig", FASTA_COLUMN)
@@ -192,13 +195,13 @@ def contig_names(genes: pl.DataFrame) -> pl.DataFrame:
     if clashes.height:
         contig = clashes["contig"][0]
         pairs = ", ".join(
-            f"({genome}, {scaffold})"
-            for _, genome, scaffold in clashes.filter(contig=contig).iter_rows()
+            f"({genome}, {header})"
+            for _, genome, header in clashes.filter(contig=contig).iter_rows()
         )
         raise click.ClickException(
-            f"Contigs (genome, scaffold) {pairs} would all be named {contig}: the "
-            "contig column joins genome and scaffold with _. Rename the genomes or "
-            "contigs so that no two pairs join to the same name."
+            f"Contigs (genome, FASTA header) {pairs} would all be named {contig}: the "
+            "contig column is the genome and the header without --rename's prefix, "
+            "joined with _. Rename the genomes or contigs so that no two get one name."
         )
     return genes
 
