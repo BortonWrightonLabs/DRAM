@@ -361,7 +361,7 @@
                 },
                 "fasta_column": {
                     "type": "string",
-                    "description": "Annotations column that Refine's tables report per, in place of the genome, such as a column of contigs unique across genomes. Refine then leaves out tRNAs, which are counted per genome. Refine only: DRAM still keys annotations by genome."
+                    "description": "Annotations column that Refine's tables report per, in place of the genome, such as contig, for per-contig tables. Refine then leaves out tRNAs, which are counted per genome. Refine only: DRAM still keys annotations by genome."
                 },
                 "viz_custom": {
                     "type": "string",
