@@ -314,3 +314,14 @@ def test_two_contigs_joined_to_one_name_stop_combine(tmp_path):
     assert result.exit_code != 0
     assert "(A, B_C), (A_B, C)" in str(result.exception) + result.output
     assert not output.exists()
+
+
+def test_a_genome_name_only_prefixes_a_contig_with_an_underscore(tmp_path):
+    result, output = combine_genes(
+        tmp_path, {"S1": ">S11_1 # 1 # 9 # 1\nMKK\n>S1_1_1 # 1 # 9 # 1\nMKK\n"}
+    )
+    assert result.exit_code == 0, result.output
+    assert sorted(read_tsv(output).select("scaffold", "contig").rows()) == [
+        ("1", "S1_1"),
+        ("S11", "S1_S11"),
+    ]

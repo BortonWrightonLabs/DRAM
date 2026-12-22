@@ -107,7 +107,7 @@ def count_motifs(gene_faa, motif="(C..CH)", genes_faa_dict=None):
 
 # --rename prefixes each contig with "<genome>_"; the scaffold column is the contig without it.
 def scaffold_name(contig, input_fasta):
-    return contig.removeprefix(input_fasta).removeprefix("_")
+    return contig.removeprefix(f"{input_fasta}_")
 
 
 def scaffold_lengths(contigs, suffix) -> pl.DataFrame:
