@@ -621,6 +621,8 @@ A Hook can read and match Gene IDs as Refine does with `dram_rules`, in the envi
 
 Two Extensions run together with one `-c` each. Their `params.hooks` merge by Hook Point, but a later config's list for a Hook Point replaces an earlier one's: to run two Extensions' Hooks at one Hook Point, list them together in a config of your own.
 
+For a worked example, see [dram2-viral-extension](https://github.com/BortonWrightonLabs/dram2-viral-extension): DRAM-v's AMG flags and scores as one `after_combine` Hook, with an AMG heatmap drawn by Refine. It is a showcase, not maintained by the DRAM team.
+
 ## Important Core Nextflow Options
 
 Nextflow provides many command-line options to control how the pipeline is run. Below are some of the most important ones for DRAM2 users. You will also notice that all Nextflow options can be seen by running:
